@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Área restrita · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+</head>
+<body>
+
+<!-- LOGIN -->
+<main class="tela" id="telaLogin" hidden>
+  <div class="cartao">
+    <a href="../" class="logo"><img src="../img/logo-espaco.png" alt="Espaço Terapêutico Bia Barros" width="110" height="114"></a>
+    <h1>Área restrita</h1>
+
+    <form id="formEntrar" novalidate>
+      <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+      <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+      <p class="msg" id="msgEntrar" role="alert"></p>
+      <button class="btn" type="submit">Entrar</button>
+      <button class="link" type="button" id="irEsqueci">Esqueci a senha</button>
+    </form>
+
+    <form id="formEsqueci" novalidate hidden>
+      <p class="ajuda">Digite o seu e-mail. Vamos mandar um link para você criar uma senha nova. No primeiro acesso, use esta opção para criar a sua senha.</p>
+      <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+      <p class="msg" id="msgEsqueci" role="alert"></p>
+      <button class="btn" type="submit">Enviar link</button>
+      <button class="link" type="button" id="voltarEntrar">Voltar para o login</button>
+    </form>
+  </div>
+  <p class="rodape-mini"><a href="../">← Voltar ao site</a></p>
+</main>
+
+<!-- PAINEL -->
+<div id="telaPainel" hidden>
+  <header class="topo">
+    <a href="../" class="marca"><img src="../img/logo-espaco.png" alt="" width="40" height="42"><span>Bia Barros</span></a>
+    <div class="quem"><span id="quemSou"></span><button class="link" id="sair" type="button">Sair</button></div>
+  </header>
+  <main class="painel">
+    <h1 id="ola">Olá</h1>
+    <p class="ajuda" id="papelTxt"></p>
+    <div class="modulos" id="modulos"></div>
+  </main>
+</div>
+
+<p class="carregando" id="carregando">Carregando…</p>
+
+<script src="../firebase-config.js"></script>
+<script type="module" src="area.js"></script>
+</body>
+</html>

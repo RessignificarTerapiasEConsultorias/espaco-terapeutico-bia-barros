@@ -1,7 +1,51 @@
 rules_version = '2';
-// Banco fechado: ninguém lê nem grava até as regras do sistema serem criadas.
+
+// Espaço Terapêutico Bia Barros: quem acessa o quê.
+// O papel de cada pessoa fica gravado na própria conta (claim "papel") e só pode ser mudado pelo administrador do projeto.
+//   admin       -> Bia: tudo
+//   recepcao    -> Michelle: cadastro básico dos clientes, agenda e vendas
+//   financeiro  -> Roberto William: só o financeiro (DRE)
+//   pendente    -> conta criada, sem acesso a nada ainda (Lucas)
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function papel() { return logado() ? request.auth.token.get('papel', '') : ''; }
+    function admin() { return papel() == 'admin'; }
+    function recepcao() { return papel() == 'recepcao'; }
+    function financeiro() { return papel() == 'financeiro'; }
+
+    // Cadastro básico do cliente (nome, contato, origem). Sem dados clínicos.
+    match /clientes/{id} {
+      allow read, write: if admin() || recepcao();
+    }
+
+    // Agenda de atendimentos.
+    match /agenda/{id} {
+      allow read, write: if admin() || recepcao();
+    }
+
+    // Vendas (gráfica e serviços).
+    match /vendas/{id} {
+      allow read, write: if admin() || recepcao();
+    }
+
+    // Ficha clínica, anamnese e anotações: só a Bia.
+    match /fichas/{id} {
+      allow read, write: if admin();
+    }
+
+    // Resultados de testes: só a Bia.
+    match /testes/{id} {
+      allow read, write: if admin();
+    }
+
+    // Financeiro e DRE: Bia e Roberto William.
+    match /financeiro/{id} {
+      allow read, write: if admin() || financeiro();
+    }
+
+    // Qualquer outra coisa: fechado.
     match /{document=**} {
       allow read, write: if false;
     }
