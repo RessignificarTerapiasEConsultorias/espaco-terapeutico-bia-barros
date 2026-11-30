@@ -11,4 +11,4 @@ window.FIREBASE_CONFIG = {
 
 /* Endereço do Apps Script que leva a agenda do site para a Google Agenda da Bia (apps-script/LEIA-ME.md).
    Enquanto estiver vazio, a agenda funciona normalmente, só não sincroniza. */
-window.AGENDA_GOOGLE_URL = "";
+window.AGENDA_GOOGLE_URL = "https://script.google.com/macros/s/AKfycbw84KCL4rpyKA-_qhZzYjhH3gxqovRSf2Lrp0ECtPLKmsCTxAxAX0-zUrD0sVsqb4wF/exec";
