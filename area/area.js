@@ -3,7 +3,7 @@
    sem criar a própria senha, a pessoa não lê nem grava nada. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendSignInLinkToEmail, signOut,
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -143,7 +143,13 @@ $("formEsqueci").addEventListener("submit", async (e) => {
   msg.className = "msg";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "Digite um e-mail válido."; return; }
   const b = f.querySelector("button[type=submit]"); b.disabled = true;
-  try { await sendPasswordResetEmail(auth, email); } catch (err) { /* resposta igual para não revelar quem tem conta */ }
+  try {
+    // Link de acesso por e-mail: volta direto para redefinir.html, onde a pessoa cria a senha nova
+    // (lá a senha nova é recusada se for igual à atual).
+    const destino = new URL("redefinir.html", location.href).href;
+    await sendSignInLinkToEmail(auth, email, { url: destino, handleCodeInApp: true });
+    try { localStorage.setItem("emailRedefinir", email); } catch (e) {}
+  } catch (err) { /* resposta igual para não revelar quem tem conta */ }
   msg.className = "msg ok";
   msg.textContent = "Se este e-mail tiver acesso, o link chega em alguns minutos. Confira também a caixa de spam.";
   b.disabled = false;
