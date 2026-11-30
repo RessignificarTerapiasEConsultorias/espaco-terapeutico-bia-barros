@@ -1,12 +1,32 @@
 /* Agenda: dia e semana, status, confirmação pelo WhatsApp e aviso de horário em conflito. */
 import {
-  db, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
+  db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
 } from "./comum.js";
 import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS } from "./listas.js";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ---------- Google Agenda da Bia (via Apps Script) ---------- */
+const URL_GOOGLE = window.AGENDA_GOOGLE_URL || "";
+// mesma chave do Apps Script (apps-script/Codigo.gs, chave_): se mudar algo daqui, o evento é atualizado
+const chaveGoogle = (i) => [i.data, i.hora, Number(i.duracao) || 50, i.clienteNome || "", i.servico || "", i.profissional || "", i.status || "", i.obs || ""].join("|");
+async function chamarGoogle(corpo) {
+  if (!URL_GOOGLE) return null;
+  const token = await auth.currentUser.getIdToken();
+  // corpo em texto simples: evita a checagem extra do navegador (CORS) no Apps Script
+  const r = await fetch(URL_GOOGLE, { method: "POST", body: JSON.stringify({ ...corpo, token }) });
+  return r.json();
+}
+// depois de salvar: tenta na hora; se falhar, o Apps Script pega no próximo ciclo de 5 minutos
+const avisarGoogle = (id) => { chamarGoogle({ acao: "item", id }).catch(() => {}); };
+function seloGoogle(i) {
+  if (!URL_GOOGLE) return "";
+  if (i.gSync === chaveGoogle(i)) return '<span class="g-ok" title="Já está na Google Agenda da Bia">✓ Google</span>';
+  if (i.gErro) return '<span class="g-erro" title="' + esc(i.gErro) + '">⚠ Google</span>';
+  return '<span class="g-pend" title="Vai para a Google Agenda em instantes">⏳ Google</span>';
+}
 
 const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Agenda");
 
@@ -78,7 +98,7 @@ function desenhar() {
         '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
         '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + esc(i.clienteNome || "—") + "</b>" +
           "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.profissional].filter(Boolean).join(" · ")) +
-          (i.valor ? " · " + moeda(i.valor) + (i.pago ? " (pago)" : " (a receber)") : "") + "</small></button>" +
+          (i.valor ? " · " + moeda(i.valor) + (i.pago ? " (pago)" : " (a receber)") : "") + " " + seloGoogle(i) + "</small></button>" +
         '<span class="item-acoes">' +
           (wa && ["Agendado", "Remarcar"].includes(i.status) ? '<a class="btn peq zap" target="_blank" rel="noopener" href="' + esc(wa) + '">Confirmar</a>' : "") +
           '<select class="status-rapido chip ' + (CORES[i.status] || "") + '" data-id="' + esc(i.id) + '" aria-label="Status">' +
@@ -112,7 +132,7 @@ $("vSemana").addEventListener("click", () => { visao = "semana"; $("vSemana").cl
 $("lista").addEventListener("click", (e) => { const b = e.target.closest(".abre"); if (b) abrir(b.dataset.id); });
 $("lista").addEventListener("change", async (e) => {
   const s = e.target.closest(".status-rapido"); if (!s) return;
-  try { await updateDoc(doc(db, "agenda", s.dataset.id), { status: s.value, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Status: " + s.value); }
+  try { await updateDoc(doc(db, "agenda", s.dataset.id), { status: s.value, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Status: " + s.value); avisarGoogle(s.dataset.id); }
   catch (err) { aviso(erroBanco(err), true); desenhar(); }
 });
 
@@ -170,9 +190,11 @@ $("form").addEventListener("submit", async (e) => {
   try {
     if (editando) {
       await updateDoc(doc(db, "agenda", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+      avisarGoogle(editando);
       aviso("Agendamento atualizado.");
     } else {
-      await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      const novoRef = await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      avisarGoogle(novoRef.id);
       // cliente que ainda estava em contato passa para "Agendado"
       if (c && ["Novo contato", "Em conversa", "Não seguiu"].includes(c.status)) {
         updateDoc(doc(db, "clientes", c.id), { status: "Agendado", atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }).catch(() => {});
@@ -184,5 +206,19 @@ $("form").addEventListener("submit", async (e) => {
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }
 });
+
+/* ---------- botão: sincronizar tudo (inclusive o que foi lançado antes da configuração) ---------- */
+if (URL_GOOGLE) {
+  $("sincGoogle").hidden = false;
+  $("sincGoogle").addEventListener("click", async () => {
+    const b = $("sincGoogle"); b.disabled = true; b.textContent = "Sincronizando…";
+    try {
+      const r = await chamarGoogle({ acao: "tudo" });
+      if (!r || !r.ok) aviso("Não deu para sincronizar: " + ((r && r.erro) || "sem resposta"), true);
+      else aviso("Google Agenda em dia: " + r.criados + " criado(s), " + r.atualizados + " atualizado(s), " + r.removidos + " removido(s)" + (r.erros ? ", " + r.erros + " com erro" : "") + ".", !!r.erros);
+    } catch (e) { aviso("Sem conexão com a Google Agenda. Tente de novo.", true); }
+    finally { b.disabled = false; b.textContent = "Sincronizar com Google"; }
+  });
+}
 
 carregar();
