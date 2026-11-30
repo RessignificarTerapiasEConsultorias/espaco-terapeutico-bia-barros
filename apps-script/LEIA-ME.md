@@ -30,24 +30,30 @@ mas **não** disparam e-mail para os clientes.
 
 ## Instalação (uma vez)
 
-### 1. Dar à conta da Bia acesso ao banco do site (na conta contato@ressignificar…, dona do projeto)
-1. Abrir https://console.cloud.google.com/iam-admin/iam?project=espaco-terapeutico-bia-barros
-2. **Conceder acesso** → Novos principais: `contatobiabarros.biabarros@gmail.com`
-3. Papéis: **Cloud Datastore User** e **Service Usage Consumer** (clique em "Adicionar outro papel" para o segundo) → **Salvar**.
-
-Isso libera só o banco de dados do site, não o resto do projeto.
+### 1. Criar o "robô da agenda" (no console do Firebase, na conta contato@ressignificar…)
+O script da Bia entra no banco do site com esta conta, que só lê a agenda e os clientes e só grava as marcações de sincronização.
+Não precisa mexer no Google Cloud nem dar acesso de projeto à conta da Bia.
+1. Abrir https://console.firebase.google.com/project/espaco-terapeutico-bia-barros/authentication/users
+2. **Adicionar usuário**.
+   - E-mail: `robo-agenda@espaco-terapeutico-bia-barros.firebaseapp.com` (exatamente assim; é esse e-mail que as regras reconhecem)
+   - Senha: crie uma senha forte (20+ caracteres). Ela só vai no passo 2.3; ninguém precisa decorar.
+3. **Adicionar usuário**.
 
 ### 2. Colar o código (no script.google.com, logado como a Bia)
 1. No Apps Script aberto: apagar o conteúdo de `Código.gs` e colar o **Codigo.gs** desta pasta.
 2. Engrenagem (**Configurações do projeto**) → marcar **Mostrar arquivo de manifesto "appsscript.json"**.
    Voltar ao editor, abrir `appsscript.json` e colar o **appsscript.json** desta pasta.
-3. Salvar (ícone de disquete).
+3. Engrenagem (**Configurações do projeto**) → **Propriedades do script** → **Adicionar propriedade do script**:
+   - `ROBO_EMAIL` = `robo-agenda@espaco-terapeutico-bia-barros.firebaseapp.com`
+   - `ROBO_SENHA` = a senha criada no passo 1
+   → **Salvar propriedades do script**.
+4. Salvar o código (ícone de disquete).
 
 ### 3. Instalar
 1. Na barra de cima, escolher a função **instalar** → **Executar** → autorizar com a conta da Bia
    ("app não verificado": **Avançado → Acessar … (não seguro)** → Permitir; o script é dela mesma).
 2. No registro deve aparecer: `Instalado na conta contatobiabarros… Agenda: …`.
-   Se aparecer "Sem permissão no banco do site", o passo 1 ainda não fez efeito: espere 2 minutos e rode de novo.
+   Se aparecer erro do "robô da agenda", confira o e-mail e a senha nas Propriedades do script.
 3. Opcional: rodar **testarEmail** — a Bia recebe 2 e-mails de exemplo (confirmação e lembrete).
 
 ### 4. Publicar para o site conseguir chamar

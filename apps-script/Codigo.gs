@@ -1,7 +1,10 @@
 /**
  * Espaço Terapêutico Bia Barros · Agenda do site → Google Agenda e e-mails da Bia
  *
- * Roda 100% na conta Google da Bia (contatobiabarros.biabarros@gmail.com):
+ * Roda 100% na conta Google da Bia (contatobiabarros.biabarros@gmail.com).
+ * Para ler a agenda do site, entra no banco como o "robô da agenda" (usuário do site com acesso mínimo);
+ * o e-mail e a senha do robô ficam nas Propriedades do script (ROBO_EMAIL e ROBO_SENHA), nunca no código.
+ *
  *  - cria, atualiza e apaga os eventos na Google Agenda dela;
  *  - manda os e-mails automáticos aos clientes pelo Gmail dela
  *    (confirmação, mudança de horário, cancelamento e lembrete na véspera).
@@ -38,7 +41,7 @@ var BASE = 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJETO + '/
 /* ---------------- Instalação (rodar uma vez, e de novo se a Bia trocar a senha do Google) ---------------- */
 function instalar() {
   var agenda = CalendarApp.getDefaultCalendar();
-  lerDoc_('teste-de-acesso'); // confere a permissão no banco (dá erro claro se faltar)
+  consultarDesde_('2999-01-01'); // confere o acesso do robô ao banco (dá erro claro se faltar)
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'sincronizarPendentes') ScriptApp.deleteTrigger(t);
   });
@@ -261,15 +264,32 @@ function diaBonito_(iso) {
 }
 function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-/* ---------------- Firestore (REST, com a permissão da conta da Bia no projeto) ---------------- */
+/* ---------------- Firestore (REST, entrando como o robô da agenda) ---------------- */
+function tokenRobo_() {
+  var cache = CacheService.getScriptCache();
+  var t = cache.get('tokenRobo');
+  if (t) return t;
+  var p = PropertiesService.getScriptProperties();
+  var email = p.getProperty('ROBO_EMAIL'), senha = p.getProperty('ROBO_SENHA');
+  if (!email || !senha) throw new Error('Faltam ROBO_EMAIL e ROBO_SENHA nas Propriedades do script (veja LEIA-ME).');
+  var r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + CONFIG.API_KEY, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ email: email, password: senha, returnSecureToken: true })
+  });
+  if (r.getResponseCode() !== 200) throw new Error('O robô da agenda não conseguiu entrar no site. Confira ROBO_EMAIL e ROBO_SENHA nas Propriedades do script.');
+  t = JSON.parse(r.getContentText()).idToken;
+  cache.put('tokenRobo', t, 3000); // o login vale 1 hora; renova antes
+  return t;
+}
+
 function cabecalho_() {
-  return { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': CONFIG.PROJETO };
+  return { Authorization: 'Bearer ' + tokenRobo_() };
 }
 
 function respostaOk_(r) {
   var c = r.getResponseCode();
-  if (c === 403) throw new Error('Sem permissão no banco do site. A conta ' + Session.getEffectiveUser().getEmail() +
-    ' precisa dos papéis "Cloud Datastore User" e "Service Usage Consumer" no projeto ' + CONFIG.PROJETO + ' (veja LEIA-ME).');
+  if (c === 401) { CacheService.getScriptCache().remove('tokenRobo'); throw new Error('Login do robô expirou; tente de novo.'); }
+  if (c === 403) throw new Error('O robô da agenda não tem permissão no banco. Confira se as regras do site estão publicadas e se o e-mail do robô está certo.');
   if (c !== 200) throw new Error('Firestore ' + c + ': ' + r.getContentText().slice(0, 200));
 }
 
