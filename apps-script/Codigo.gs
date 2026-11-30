@@ -1,13 +1,14 @@
 /**
- * Espaço Terapêutico Bia Barros · Agenda do site → Google Agenda da Bia
+ * Espaço Terapêutico Bia Barros · Agenda do site → Google Agenda e e-mails da Bia
  *
- * Roda na conta Google dona do projeto Firebase (contato@ressignificar...).
- * A Bia compartilha a agenda dela com essa conta ("Fazer alterações nos eventos").
- * Ninguém precisa da senha do e-mail da Bia.
+ * Roda 100% na conta Google da Bia (contatobiabarros.biabarros@gmail.com):
+ *  - cria, atualiza e apaga os eventos na Google Agenda dela;
+ *  - manda os e-mails automáticos aos clientes pelo Gmail dela
+ *    (confirmação, mudança de horário, cancelamento e lembrete na véspera).
  *
  * Três caminhos chamam a mesma sincronização:
  *  1. o site, logo depois que alguém salva um agendamento (doPost, acao "item");
- *  2. o gatilho de 5 em 5 minutos (sincronizarPendentes), que pega o que tiver ficado para trás;
+ *  2. o gatilho de 5 em 5 minutos (sincronizarPendentes), que pega o que tiver ficado para trás e manda os lembretes;
  *  3. o botão "Sincronizar com Google" do site (doPost, acao "tudo").
  *
  * Instalação: veja apps-script/LEIA-ME.md.
@@ -16,31 +17,49 @@
 // ===================== CONFIGURAÇÃO =====================
 var CONFIG = {
   PROJETO: 'espaco-terapeutico-bia-barros',
-  API_KEY: 'AIzaSyCy-HyTiTxlN36M_3FJVM62u3KCDm2O9tc',          // chave pública do site (a mesma do firebase-config.js)
-  AGENDA_BIA: 'contatobiabarros.biabarros@gmail.com',             // ID da agenda compartilhada pela Bia
-  PAPEIS_PERMITIDOS: ['admin', 'consultor', 'recepcao'],          // quem pode acionar pelo site
-  DIAS_PARA_TRAS: 30,                                             // o botão "sincronizar tudo" olha 30 dias para trás...
-  FUSO: 'America/Sao_Paulo'
+  API_KEY: 'AIzaSyCy-HyTiTxlN36M_3FJVM62u3KCDm2O9tc',      // chave pública do site (a mesma do firebase-config.js)
+  PAPEIS_PERMITIDOS: ['admin', 'consultor', 'recepcao'],      // quem pode acionar pelo site
+  DIAS_PARA_TRAS: 30,                                         // o botão "sincronizar tudo" olha 30 dias para trás
+  FUSO: 'America/Sao_Paulo',
+
+  // E-mails aos clientes (só para quem tem e-mail no cadastro)
+  EMAILS_LIGADOS: true,
+  NOME_REMETENTE: 'Espaço Terapêutico Bia Barros',
+  RESPONDER_PARA: 'atendimentobiabarros@gmail.com',           // respostas dos clientes vão para a equipe (deixe '' para receber no e-mail da Bia)
+  LEMBRETE_VESPERA: true,
+  LEMBRETE_A_PARTIR_DAS: 9,                                   // lembrete da véspera sai a partir das 9h
+  WHATSAPP_ESPACO: '(22) 99613-4616',
+  ENDERECO: 'Centro Comercial Salete, sobreloja · Centro, Campos dos Goytacazes - RJ'
 };
 // =========================================================
 
 var BASE = 'https://firestore.googleapis.com/v1/projects/' + CONFIG.PROJETO + '/databases/(default)/documents';
 
-/* ---------------- Instalação (rodar uma vez) ---------------- */
+/* ---------------- Instalação (rodar uma vez, e de novo se a Bia trocar a senha do Google) ---------------- */
 function instalar() {
-  var agenda = CalendarApp.getCalendarById(CONFIG.AGENDA_BIA);
-  if (!agenda) throw new Error('Não encontrei a agenda ' + CONFIG.AGENDA_BIA + '. Peça para a Bia compartilhar a agenda com esta conta, com "Fazer alterações nos eventos".');
+  var agenda = CalendarApp.getDefaultCalendar();
+  lerDoc_('teste-de-acesso'); // confere a permissão no banco (dá erro claro se faltar)
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'sincronizarPendentes') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('sincronizarPendentes').timeBased().everyMinutes(5).create();
-  var r = sincronizar_({ tudo: true });
-  Logger.log('Instalado. Agenda: ' + agenda.getName() + '. Primeira sincronização: ' + JSON.stringify(r));
+  var r = sincronizar_({ tudo: true, semEmail: true }); // a primeira carga não manda e-mail para agendamentos antigos
+  Logger.log('Instalado na conta ' + Session.getEffectiveUser().getEmail() + '. Agenda: ' + agenda.getName() + '. Primeira sincronização: ' + JSON.stringify(r));
+}
+
+/* Manda um e-mail de exemplo para a própria Bia, para ela ver como o cliente recebe. */
+function testarEmail() {
+  var exemplo = { data: Utilities.formatDate(new Date(Date.now() + 864e5), CONFIG.FUSO, 'yyyy-MM-dd'), hora: '14:00', duracao: 50,
+                  clienteNome: 'Cliente de Exemplo', servico: 'Acolhimento Avaliativo', profissional: 'Bia Barros', status: 'Agendado' };
+  enviar_(Session.getEffectiveUser().getEmail(), 'Bia', exemplo, 'confirmacao');
+  enviar_(Session.getEffectiveUser().getEmail(), 'Bia', exemplo, 'lembrete');
+  Logger.log('Enviei 2 e-mails de exemplo para ' + Session.getEffectiveUser().getEmail());
 }
 
 /* ---------------- Gatilho de 5 em 5 minutos ---------------- */
 function sincronizarPendentes() {
   sincronizar_({ tudo: false });
+  if (CONFIG.EMAILS_LIGADOS && CONFIG.LEMBRETE_VESPERA) lembretes_();
 }
 
 /* ---------------- Chamadas do site ---------------- */
@@ -57,21 +76,20 @@ function doPost(e) {
   }
 }
 
-function doGet() { return json_({ ok: true, servico: 'agenda-google', versao: 1 }); }
+function doGet() { return json_({ ok: true, servico: 'agenda-google', versao: 2 }); }
 
 /* ---------------- Sincronização ---------------- */
 /**
  * opcoes.ids  -> só esses agendamentos
  * opcoes.tudo -> de 30 dias atrás em diante, inclusive o que já estava sincronizado, e apaga eventos órfãos
  * nenhum      -> de ontem em diante, só o que está pendente (gatilho)
+ * opcoes.semEmail -> não manda e-mail (primeira carga)
  */
 function sincronizar_(opcoes) {
   var trava = LockService.getScriptLock();
   if (!trava.tryLock(25000)) return { ok: false, erro: 'outra sincronização em andamento, tente de novo em instantes' };
   try {
-    var agenda = CalendarApp.getCalendarById(CONFIG.AGENDA_BIA);
-    if (!agenda) return { ok: false, erro: 'agenda da Bia não compartilhada com o robô' };
-
+    var agenda = CalendarApp.getDefaultCalendar();
     var itens;
     if (opcoes.ids) {
       itens = opcoes.ids.map(lerDoc_).filter(function (x) { return x; });
@@ -80,13 +98,15 @@ function sincronizar_(opcoes) {
       itens = consultarDesde_(desde);
     }
 
-    var r = { ok: true, criados: 0, atualizados: 0, removidos: 0, sem_mudanca: 0, erros: 0 };
+    var r = { ok: true, criados: 0, atualizados: 0, removidos: 0, sem_mudanca: 0, emails: 0, erros: 0 };
     itens.forEach(function (it) {
       try {
         var chave = chave_(it);
-        if (!opcoes.ids && !opcoes.tudo && it.gSync === chave) { r.sem_mudanca++; return; }
-        var res = aplicar_(agenda, it, chave);
-        r[res]++;
+        if (it.gSync !== chave || opcoes.ids || opcoes.tudo) {
+          var res = aplicar_(agenda, it, chave);
+          r[res]++;
+        } else r.sem_mudanca++;
+        if (avisarCliente_(it, !!opcoes.semEmail)) r.emails++;
       } catch (err) {
         r.erros++;
         gravar_(it.id, { gErro: String(err && err.message || err).slice(0, 300) });
@@ -120,9 +140,8 @@ function aplicar_(agenda, it, chave) {
     'Status: ' + (it.status || 'Agendado'),
     it.clienteWhatsapp ? 'WhatsApp: ' + it.clienteWhatsapp : '',
     it.obs ? 'Obs.: ' + it.obs : '',
-    '',
-    'Criado pela área restrita do Espaço Terapêutico Bia Barros. Para mudar, altere no site (o que for mudado aqui pode ser sobrescrito).'
-  ].filter(function (l, i, a) { return l || i === a.length - 2; }).join('\n');
+    '\nCriado pela área restrita do Espaço Terapêutico Bia Barros. Para mudar, altere no site (o que for mudado aqui pode ser sobrescrito).'
+  ].filter(function (l) { return l; }).join('\n');
 
   var criado = false;
   if (!ev) { ev = agenda.createEvent(titulo, ini, fim); criado = true; }
@@ -170,15 +189,94 @@ function limparOrfaos_(agenda, itens) {
   return n;
 }
 
-/* ---------------- Firestore (REST, com a permissão da conta dona do projeto) ---------------- */
+/* ---------------- E-mails aos clientes (pelo Gmail da Bia) ---------------- */
+/* Confirmação, mudança de data/hora e cancelamento. Cada situação é enviada uma vez só (campo eAviso). */
+function avisarCliente_(it, soMarcar) {
+  if (!CONFIG.EMAILS_LIGADOS || !it.clienteId) return false;
+  if (['Agendado', 'Confirmado', 'Cancelado'].indexOf(it.status) < 0) return false;
+  if (inicio_(it).getTime() < Date.now()) return false;            // não avisa sobre horário que já passou
+  var tipo = it.status === 'Cancelado' ? 'cancelamento' : (it.eAviso ? 'mudanca' : 'confirmacao');
+  var marca = it.status === 'Cancelado' ? 'cancelado' : it.data + ' ' + it.hora;
+  if (it.eAviso === marca) return false;                            // já avisado desta situação
+  if (tipo === 'cancelamento' && !it.eAviso) return false;          // nunca foi avisado: não manda cancelamento
+  if (soMarcar) { gravar_(it.id, { eAviso: marca }); return false; } // primeira carga: só marca, não manda
+  var c = lerDoc_(it.clienteId, 'clientes');
+  gravar_(it.id, { eAviso: marca });                                // marca antes: mesmo sem e-mail, não relê a cada ciclo
+  if (!c || !c.email) return false;
+  enviar_(c.email, c.responsavel || c.nome, it, tipo, c);
+  return true;
+}
+
+function lembretes_() {
+  var agora = new Date();
+  if (Number(Utilities.formatDate(agora, CONFIG.FUSO, 'H')) < CONFIG.LEMBRETE_A_PARTIR_DAS) return;
+  var amanha = Utilities.formatDate(new Date(agora.getTime() + 864e5), CONFIG.FUSO, 'yyyy-MM-dd');
+  consultarDesde_(amanha).forEach(function (it) {
+    if (it.data !== amanha || ['Agendado', 'Confirmado'].indexOf(it.status) < 0 || it.eLembrete === it.data + ' ' + it.hora) return;
+    try {
+      var c = it.clienteId ? lerDoc_(it.clienteId, 'clientes') : null;
+      if (c && c.email) enviar_(c.email, c.responsavel || c.nome, it, 'lembrete', c);
+      gravar_(it.id, { eLembrete: it.data + ' ' + it.hora });
+    } catch (e) { /* tenta de novo no próximo ciclo */ }
+  });
+}
+
+function enviar_(para, nome, it, tipo, cliente) {
+  var primeiro = String(nome || '').trim().split(/\s+/)[0] || '';
+  var quem = cliente && cliente.responsavel ? ' de ' + String(cliente.nome).split(/\s+/)[0] : '';
+  var quando = diaBonito_(it.data) + ', às ' + it.hora;
+  var servico = it.servico ? ' (' + it.servico + ')' : '';
+  var t = {
+    confirmacao: { assunto: 'Atendimento agendado: ' + quando, abre: 'Seu atendimento' + quem + servico + ' está agendado.' },
+    mudanca:     { assunto: 'Atendimento remarcado: ' + quando, abre: 'O atendimento' + quem + servico + ' mudou de horário.' },
+    cancelamento:{ assunto: 'Atendimento cancelado', abre: 'O atendimento' + quem + servico + ' foi cancelado.' },
+    lembrete:    { assunto: 'Lembrete: amanhã às ' + it.hora, abre: 'Passando para lembrar do atendimento' + quem + servico + ' amanhã.' }
+  }[tipo];
+  var linhas = [
+    'Olá, ' + primeiro + '!',
+    '',
+    t.abre,
+    tipo === 'cancelamento' ? '' : '📅 ' + quando + (it.profissional ? '\n👤 ' + it.profissional : ''),
+    tipo === 'cancelamento' ? '' : '📍 ' + CONFIG.ENDERECO,
+    '',
+    tipo === 'cancelamento' ? 'Para remarcar, é só chamar a gente no WhatsApp ' + CONFIG.WHATSAPP_ESPACO + '.'
+                            : 'Se precisar remarcar, avise pelo WhatsApp ' + CONFIG.WHATSAPP_ESPACO + '.',
+    '',
+    'Com carinho,',
+    'Espaço Terapêutico Bia Barros'
+  ].filter(function (l, i, a) { return !(l === '' && a[i - 1] === ''); });
+  var texto = linhas.join('\n');
+  var html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#2B3024;line-height:1.6;max-width:520px">' +
+    linhas.map(function (l) { return l ? esc_(l).replace(/\n/g, '<br>') : '<br>'; }).join('<br>') +
+    '<hr style="border:0;border-top:1px solid #E6DCC8;margin:20px 0"><span style="color:#5E6354;font-size:12px">Espaço Terapêutico Bia Barros · Clínica Integrada de Saúde Mental e Inclusão</span></div>';
+  var opcoes = { name: CONFIG.NOME_REMETENTE, htmlBody: html };
+  if (CONFIG.RESPONDER_PARA) opcoes.replyTo = CONFIG.RESPONDER_PARA;
+  MailApp.sendEmail(para, t.assunto, texto, opcoes);
+}
+
+function diaBonito_(iso) {
+  var dias = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+  var d = String(iso).split('-').map(Number), dt = new Date(d[0], d[1] - 1, d[2]);
+  return dias[dt.getDay()] + ', ' + ('0' + d[2]).slice(-2) + '/' + ('0' + d[1]).slice(-2);
+}
+function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+/* ---------------- Firestore (REST, com a permissão da conta da Bia no projeto) ---------------- */
 function cabecalho_() {
   return { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': CONFIG.PROJETO };
 }
 
-function lerDoc_(id) {
-  var r = UrlFetchApp.fetch(BASE + '/agenda/' + encodeURIComponent(id), { headers: cabecalho_(), muteHttpExceptions: true });
+function respostaOk_(r) {
+  var c = r.getResponseCode();
+  if (c === 403) throw new Error('Sem permissão no banco do site. A conta ' + Session.getEffectiveUser().getEmail() +
+    ' precisa dos papéis "Cloud Datastore User" e "Service Usage Consumer" no projeto ' + CONFIG.PROJETO + ' (veja LEIA-ME).');
+  if (c !== 200) throw new Error('Firestore ' + c + ': ' + r.getContentText().slice(0, 200));
+}
+
+function lerDoc_(id, colecao) {
+  var r = UrlFetchApp.fetch(BASE + '/' + (colecao || 'agenda') + '/' + encodeURIComponent(id), { headers: cabecalho_(), muteHttpExceptions: true });
   if (r.getResponseCode() === 404) return null;
-  if (r.getResponseCode() !== 200) throw new Error('Firestore ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  respostaOk_(r);
   return converter_(JSON.parse(r.getContentText()));
 }
 
@@ -188,7 +286,7 @@ function consultarDesde_(dataIso) {
     where: { fieldFilter: { field: { fieldPath: 'data' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: dataIso } } }
   } };
   var r = UrlFetchApp.fetch(BASE + ':runQuery', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), headers: cabecalho_(), muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) throw new Error('Firestore ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  respostaOk_(r);
   return JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { return converter_(x.document); });
 }
 
