@@ -22,7 +22,8 @@ const NOMES = {
   "contatobiabarros.biabarros@gmail.com": "Bia",
   "robertowa2010@gmail.com": "Roberto",
   "lucaspessanha310825@gmail.com": "Lucas",
-  "mauriciopinho@live.com": "Maurício"
+  "mauriciopinho@live.com": "Maurício",
+  "atendimentobiabarros@gmail.com": "Michelle"
 };
 
 const PAPEIS = {
