@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vendas · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+</head>
+<body class="modulo-pg">
+<main class="conteudo">
+  <div class="cabeca">
+    <div>
+      <h1>Vendas</h1>
+      <p class="ajuda">Lance cada venda na hora. O total do dia e do mês sai sozinho.</p>
+    </div>
+  </div>
+
+  <div class="vendas-grade">
+    <!-- NOVA VENDA -->
+    <section class="painel-caixa" aria-labelledby="tNova">
+      <h2 id="tNova">Nova venda</h2>
+      <div class="alterna largo-total" role="group" aria-label="Tipo de venda">
+        <button type="button" data-tipo="Gráfica" class="ativo">Gráfica</button>
+        <button type="button" data-tipo="Serviço">Serviço</button>
+        <button type="button" data-tipo="Outro">Outro</button>
+      </div>
+
+      <div id="cardapio" class="cardapio"></div>
+      <div id="servicosRapidos" class="cardapio" hidden></div>
+
+      <div class="itens" id="itens"></div>
+      <button type="button" class="link" id="avulso">+ Item avulso</button>
+
+      <div class="total-linha"><span>Total</span><b id="total">R$ 0,00</b></div>
+
+      <p class="rotulo">Pagamento</p>
+      <div class="formas" id="formas"></div>
+
+      <label>Cliente (opcional)
+        <input id="cliente" list="listaClientes" autocomplete="off" placeholder="Nome ou número do cliente">
+        <datalist id="listaClientes"></datalist>
+      </label>
+      <label>Observação (opcional)<input id="obs" maxlength="200" placeholder="Ex.: retira amanhã"></label>
+      <p class="msg" id="msgVenda" role="alert"></p>
+      <div class="janela-acoes">
+        <button type="button" class="btn contorno" id="limpar">Limpar</button>
+        <span class="espaco"></span>
+        <button type="button" class="btn" id="salvar">Registrar venda</button>
+      </div>
+    </section>
+
+    <!-- VENDAS DO DIA -->
+    <section class="painel-caixa" aria-labelledby="tDia">
+      <div class="navdata">
+        <button type="button" class="btn contorno peq" id="ant" aria-label="Dia anterior">‹</button>
+        <input type="date" id="dia" aria-label="Escolher dia">
+        <button type="button" class="btn contorno peq" id="prox" aria-label="Próximo dia">›</button>
+        <button type="button" class="btn contorno peq" id="hoje">Hoje</button>
+      </div>
+      <h2 id="tDia">Vendas do dia</h2>
+      <div class="resumo-caixas">
+        <div><small>Total do dia</small><b id="totDia">R$ 0,00</b></div>
+        <div><small>Total do mês</small><b id="totMes">R$ 0,00</b></div>
+      </div>
+      <p class="ajuda" id="porForma"></p>
+      <div id="lista" class="lista"></div>
+    </section>
+  </div>
+</main>
+
+<script src="../firebase-config.js"></script>
+<script type="module" src="vendas.js"></script>
+</body>
+</html>

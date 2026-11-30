@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agenda · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+</head>
+<body class="modulo-pg">
+<main class="conteudo">
+  <div class="cabeca">
+    <div>
+      <h1>Agenda</h1>
+      <p class="ajuda" id="resumo">Carregando…</p>
+    </div>
+    <button class="btn" type="button" id="novo">+ Novo agendamento</button>
+  </div>
+
+  <div class="navdata">
+    <button type="button" class="btn contorno peq" id="ant" aria-label="Anterior">‹</button>
+    <input type="date" id="dia" aria-label="Escolher data">
+    <button type="button" class="btn contorno peq" id="prox" aria-label="Próximo">›</button>
+    <button type="button" class="btn contorno peq" id="hoje">Hoje</button>
+    <div class="alterna" role="group" aria-label="Visualização">
+      <button type="button" id="vDia" class="ativo">Dia</button>
+      <button type="button" id="vSemana">Semana</button>
+    </div>
+  </div>
+  <h2 class="titulo-dia" id="tituloDia"></h2>
+
+  <div id="lista" class="lista"></div>
+</main>
+
+<dialog id="dlg" class="janela" aria-labelledby="dlgTitulo">
+  <form id="form" novalidate>
+    <div class="janela-topo">
+      <h2 id="dlgTitulo">Novo agendamento</h2>
+      <button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>
+    </div>
+    <div class="grade-form">
+      <label class="largo">Cliente *
+        <input id="cliente" list="listaClientes" autocomplete="off" placeholder="Digite o nome ou o número">
+        <datalist id="listaClientes"></datalist>
+        <small><a href="clientes.html?novo=1">Cliente novo? Cadastre primeiro aqui.</a></small>
+      </label>
+      <label>Data *<input id="data" type="date" required></label>
+      <label>Horário *<input id="hora" type="time" step="300" required></label>
+      <label>Duração
+        <select id="duracao">
+          <option value="30">30 min</option><option value="45">45 min</option><option value="50" selected>50 min</option>
+          <option value="60">1 hora</option><option value="90">1h30</option><option value="120">2 horas</option><option value="240">4 horas</option>
+        </select>
+      </label>
+      <label>Serviço<select id="servico"></select></label>
+      <label>Profissional<input id="profissional" list="listaProf" maxlength="80"><datalist id="listaProf"></datalist></label>
+      <label>Status<select id="status"></select></label>
+      <label>Valor (R$)<input id="valor" inputmode="decimal" placeholder="0,00" maxlength="12"></label>
+      <label>Pagamento<select id="forma"></select></label>
+      <label class="check"><input type="checkbox" id="pago"> Já foi pago</label>
+      <label class="largo">Observações
+        <textarea id="obs" rows="2" maxlength="500" placeholder="Ex.: vem com a avó, trazer relatório da escola"></textarea>
+        <small class="alerta">Sem informações clínicas aqui.</small>
+      </label>
+    </div>
+    <p class="msg" id="msgForm" role="alert"></p>
+    <div class="janela-acoes">
+      <a class="btn contorno" id="btnConfirmar" target="_blank" rel="noopener" hidden>Confirmar no WhatsApp</a>
+      <span class="espaco"></span>
+      <button type="button" class="btn contorno" data-fechar>Cancelar</button>
+      <button type="submit" class="btn" id="salvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="../firebase-config.js"></script>
+<script type="module" src="agenda.js"></script>
+</body>
+</html>

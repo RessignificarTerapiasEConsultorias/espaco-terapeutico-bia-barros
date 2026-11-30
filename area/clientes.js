@@ -1,0 +1,129 @@
+/* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js";
+import {
+  collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Clientes");
+
+opcoes($("fStatus"), STATUS_CLIENTE, "Todos os status");
+opcoes($("fOrigem"), ORIGENS, "Todas as origens");
+opcoes($("origem"), ORIGENS, "Escolha");
+opcoes($("interesse"), SERVICOS, "Escolha");
+opcoes($("status"), STATUS_CLIENTE);
+mascaraTel($("whatsapp"));
+
+let clientes = [];
+let editando = null; // id do cliente aberto, ou null para novo
+
+const CORES = { "Novo contato": "azul", "Em conversa": "amarelo", "Agendado": "lilas", "Em atendimento": "verde", "Concluído": "cinza", "Não seguiu": "vermelho" };
+
+onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
+  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  desenhar();
+  abrirPeloEndereco();
+}, (e) => { $("contagem").textContent = erroBanco(e); });
+
+function filtrados() {
+  const b = $("busca").value.trim().toLowerCase();
+  const bd = soDigitos(b);
+  const st = $("fStatus").value, og = $("fOrigem").value;
+  return clientes.filter((c) => {
+    if (st && c.status !== st) return false;
+    if (og && c.origem !== og) return false;
+    if (!b) return true;
+    return (c.nome || "").toLowerCase().includes(b)
+      || (c.responsavel || "").toLowerCase().includes(b)
+      || (bd && (soDigitos(c.whatsapp).includes(bd) || String(c.numero) === String(Number(bd))));
+  });
+}
+
+function desenhar() {
+  const l = filtrados();
+  $("contagem").textContent = clientes.length + (clientes.length === 1 ? " cliente cadastrado" : " clientes cadastrados") +
+    (l.length !== clientes.length ? " · " + l.length + " no filtro" : "");
+  if (!l.length) {
+    $("lista").innerHTML = '<p class="vazio">' + (clientes.length ? "Nenhum cliente encontrado com esse filtro." : "Nenhum cliente ainda. Toque em “+ Novo cliente” para cadastrar o primeiro.") + "</p>";
+    return;
+  }
+  $("lista").innerHTML = l.map((c) =>
+    '<button type="button" class="item" data-id="' + esc(c.id) + '">' +
+      '<span class="num">' + numeroCliente(c.numero) + "</span>" +
+      '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" +
+        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.interesse].filter(Boolean).join(" · ")) + "</small></span>" +
+      '<span class="chip ' + (CORES[c.status] || "cinza") + '">' + esc(c.status || "—") + "</span>" +
+    "</button>").join("");
+}
+
+["busca", "fStatus", "fOrigem"].forEach((id) => $(id).addEventListener("input", desenhar));
+$("lista").addEventListener("click", (e) => { const b = e.target.closest(".item"); if (b) abrir(b.dataset.id); });
+$("novo").addEventListener("click", () => abrir(null));
+document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
+
+const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "origem", "origemDetalhe", "interesse", "status", "observacao"];
+
+function abrir(id) {
+  editando = id;
+  const c = id ? clientes.find((x) => x.id === id) : null;
+  if (id && !c) return;
+  $("form").reset();
+  $("msgForm").textContent = "";
+  CAMPOS.forEach((k) => { $(k).value = c ? (c[k] || "") : ""; });
+  if (!c) $("status").value = "Novo contato";
+  $("dlgTitulo").textContent = c ? numeroCliente(c.numero) + " · " + c.nome : "Novo cliente";
+  const wa = c && linkWhats(c.whatsapp, "Olá, " + primeiroNome(c.nome) + "! Aqui é do Espaço Terapêutico Bia Barros.");
+  $("btnWhats").hidden = !wa; if (wa) $("btnWhats").href = wa;
+  $("btnAgendar").hidden = !c; if (c) $("btnAgendar").href = "agenda.html?cliente=" + encodeURIComponent(c.id);
+  $("infoRegistro").textContent = c && c.criadoEm ? "Cadastrado em " + dataBonita(isoDoTimestamp(c.criadoEm), false) + (c.criadoPorEmail ? " por " + c.criadoPorEmail : "") : "";
+  $("dlg").showModal();
+  $("nome").focus();
+}
+
+function isoDoTimestamp(t) { const d = t.toDate ? t.toDate() : new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
+let abriuPeloEndereco = false;
+function abrirPeloEndereco() {
+  if (abriuPeloEndereco) return;
+  abriuPeloEndereco = true;
+  const q = new URLSearchParams(location.search);
+  if (q.get("novo")) abrir(null);
+  else if (q.get("id")) abrir(q.get("id"));
+  if (q.toString()) history.replaceState(null, "", location.pathname);
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("msgForm"); msg.textContent = "";
+  const dados = {};
+  CAMPOS.forEach((k) => { dados[k] = $(k).value.trim(); });
+  if (dados.nome.length < 2) { msg.textContent = "Escreva o nome do cliente."; $("nome").focus(); return; }
+  if (soDigitos(dados.whatsapp).length < 10) { msg.textContent = "Escreva o WhatsApp com DDD."; $("whatsapp").focus(); return; }
+  if (dados.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) { msg.textContent = "Confira o e-mail."; $("email").focus(); return; }
+
+  const tel = soDigitos(dados.whatsapp);
+  const repetido = clientes.find((c) => c.id !== editando && soDigitos(c.whatsapp) === tel);
+  if (repetido && !confirm("Já existe um cliente com esse WhatsApp: " + numeroCliente(repetido.numero) + " · " + repetido.nome + ".\n\nSalvar mesmo assim?")) return;
+
+  const b = $("salvar"); b.disabled = true;
+  try {
+    if (editando) {
+      await updateDoc(doc(db, "clientes", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+      aviso("Cliente atualizado.");
+    } else {
+      // número sequencial: sobe o contador e cria o cliente na mesma gravação
+      const novoRef = doc(collection(db, "clientes"));
+      const numero = await runTransaction(db, async (tx) => {
+        const cRef = doc(db, "contadores", "clientes");
+        const c = await tx.get(cRef);
+        const n = (c.exists() ? c.data().ultimo : 0) + 1;
+        tx.set(cRef, { ultimo: n });
+        tx.set(novoRef, { ...dados, numero: n, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+        return n;
+      });
+      aviso("Cliente " + numeroCliente(numero) + " cadastrado.");
+    }
+    $("dlg").close();
+  } catch (err) { msg.textContent = erroBanco(err); }
+  finally { b.disabled = false; }
+});

@@ -1,0 +1,80 @@
+/* Listas usadas nos módulos. Para mudar preço, serviço ou opção, é só editar aqui. */
+
+export const SERVICOS = [
+  "Acolhimento Avaliativo",
+  "Avaliação Neuropsicopedagógica",
+  "Intervenção Pedagógica",
+  "Orientação para pais",
+  "Terapia",
+  "Therapy Sênior",
+  "Terapia ABA",
+  "Palestra / empresa (NR-1)",
+  "Gráfica / Produções",
+  "Outro"
+];
+
+export const ORIGENS = [
+  "Indicação",
+  "Instagram",
+  "Site",
+  "WhatsApp",
+  "Palestra ou evento",
+  "Escola",
+  "Igreja",
+  "Empresa (NR-1)",
+  "Médico ou profissional",
+  "Gráfica (balcão)",
+  "Passou na frente",
+  "Outro"
+];
+
+// Do primeiro contato até virar paciente (ou não seguir).
+export const STATUS_CLIENTE = [
+  "Novo contato",
+  "Em conversa",
+  "Agendado",
+  "Em atendimento",
+  "Concluído",
+  "Não seguiu"
+];
+
+export const STATUS_AGENDA = ["Agendado", "Confirmado", "Realizado", "Faltou", "Remarcar", "Cancelado"];
+
+export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de débito", "Cartão de crédito", "A receber"];
+
+export const PROFISSIONAIS = ["Bia Barros"];
+
+// Cardápio da Bia Barros Produções (valores por unidade). Encadernação entra quando começar.
+export const PRECOS_GRAFICA = [
+  { grupo: "Impressão e cópia", itens: [
+    ["Impressão P&B (1 a 5 folhas)", 1.5],
+    ["Impressão P&B (6 a 50 folhas)", 1.0],
+    ["Impressão P&B (acima de 50)", 0.8],
+    ["Frente e verso (adicional)", 0.5],
+    ["Impressão colorida (texto)", 3.0],
+    ["Impressão colorida (página cheia)", 5.0],
+    ["Cópia P&B (1 a 50)", 0.5],
+    ["Cópia P&B (acima de 50)", 0.35],
+    ["Cópia colorida", 3.0],
+    ["Digitalizar documento", 2.0],
+    ["Guia Detran / boleto (página)", 1.5]
+  ]},
+  { grupo: "Plastificação", itens: [
+    ["Plastificação documento", 3.0],
+    ["Plastificação meia folha (A5)", 3.0],
+    ["Plastificação folha A4", 5.0],
+    ["Plastificação A4 impresso aqui", 4.0],
+    ["Plastificação cartão pequeno", 1.5]
+  ]},
+  { grupo: "Cartões e papelaria", itens: [
+    ["Cartão de visita 100 un.", 45.0],
+    ["Cartão de visita 100 un. frente e verso", 60.0],
+    ["Cartão de visita 200 un. frente e verso", 100.0],
+    ["Arte do cartão ou etiqueta", 15.0],
+    ["Etiquetas com nome (cartela 30)", 18.0],
+    ["Kit etiquetas escolares (60)", 28.0],
+    ["Etiquetas p/ objetos (cartela 30)", 22.0],
+    ["Canetinha quadro branco", 6.0],
+    ["Bloquinho de anotações", 8.0]
+  ]}
+];

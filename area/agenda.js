@@ -1,0 +1,188 @@
+/* Agenda: dia e semana, status, confirmação pelo WhatsApp e aviso de horário em conflito. */
+import {
+  db, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
+  linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
+} from "./comum.js";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS } from "./listas.js";
+import {
+  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Agenda");
+
+opcoes($("servico"), SERVICOS, "Escolha");
+opcoes($("status"), STATUS_AGENDA);
+opcoes($("forma"), FORMAS_PAGAMENTO, "—");
+$("listaProf").innerHTML = PROFISSIONAIS.map((p) => '<option value="' + esc(p) + '">').join("");
+
+let dia = hojeISO();
+let visao = "dia";
+let itens = [];
+let clientes = [];
+let editando = null;
+let pararAgenda = null;
+
+const CORES = { Agendado: "azul", Confirmado: "verde", Realizado: "cinza", Faltou: "vermelho", Remarcar: "amarelo", Cancelado: "cinza riscado" };
+
+/* ---------- clientes (para escolher no agendamento) ---------- */
+onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
+  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(rotulo(c)) + '">').join("");
+  const pre = new URLSearchParams(location.search).get("cliente");
+  if (pre && clientes.length) {
+    history.replaceState(null, "", location.pathname);
+    const c = clientes.find((x) => x.id === pre);
+    if (c) abrir(null, c);
+  }
+}, () => {});
+const rotulo = (c) => numeroCliente(c.numero) + " · " + c.nome;
+const acharCliente = (txt) => clientes.find((c) => rotulo(c) === txt.trim());
+
+/* ---------- período e leitura ---------- */
+function periodo() {
+  if (visao === "dia") return [dia, dia];
+  const d = deISO(dia); const seg = somaDias(dia, -((d.getDay() + 6) % 7)); // semana de segunda a domingo
+  return [seg, somaDias(seg, 6)];
+}
+
+function carregar() {
+  $("dia").value = dia;
+  const [ini, fim] = periodo();
+  $("tituloDia").textContent = visao === "dia" ? dataBonita(dia) : "Semana de " + dataBonita(ini, false) + " a " + dataBonita(fim, false);
+  if (pararAgenda) pararAgenda();
+  const q = ini === fim
+    ? query(collection(db, "agenda"), where("data", "==", ini))
+    : query(collection(db, "agenda"), where("data", ">=", ini), where("data", "<=", fim));
+  pararAgenda = onSnapshot(q, (snap) => {
+    itens = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+    desenhar();
+  }, (e) => { $("resumo").textContent = erroBanco(e); });
+}
+
+function desenhar() {
+  const ativos = itens.filter((i) => i.status !== "Cancelado");
+  const conf = ativos.filter((i) => i.status === "Confirmado").length;
+  const falta = ativos.filter((i) => i.status === "Agendado").length;
+  $("resumo").textContent = ativos.length
+    ? ativos.length + (ativos.length === 1 ? " atendimento" : " atendimentos") + " · " + conf + " confirmado(s)" + (falta ? " · " + falta + " a confirmar" : "")
+    : "Nenhum atendimento " + (visao === "dia" ? "neste dia." : "nesta semana.");
+  if (!itens.length) { $("lista").innerHTML = '<p class="vazio">Agenda livre. Toque em “+ Novo agendamento”.</p>'; return; }
+
+  let html = "", ultimoDia = "";
+  itens.forEach((i) => {
+    if (visao === "semana" && i.data !== ultimoDia) { ultimoDia = i.data; html += '<h3 class="sep-dia">' + esc(dataBonita(i.data)) + "</h3>"; }
+    const wa = mensagemConfirmacao(i);
+    html +=
+      '<div class="item agenda-item' + (i.status === "Cancelado" ? " apagado" : "") + '">' +
+        '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
+        '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + esc(i.clienteNome || "—") + "</b>" +
+          "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.profissional].filter(Boolean).join(" · ")) +
+          (i.valor ? " · " + moeda(i.valor) + (i.pago ? " (pago)" : " (a receber)") : "") + "</small></button>" +
+        '<span class="item-acoes">' +
+          (wa && ["Agendado", "Remarcar"].includes(i.status) ? '<a class="btn peq zap" target="_blank" rel="noopener" href="' + esc(wa) + '">Confirmar</a>' : "") +
+          '<select class="status-rapido chip ' + (CORES[i.status] || "") + '" data-id="' + esc(i.id) + '" aria-label="Status">' +
+            STATUS_AGENDA.map((s) => "<option" + (s === i.status ? " selected" : "") + ">" + esc(s) + "</option>").join("") +
+          "</select>" +
+        "</span>" +
+      "</div>";
+  });
+  $("lista").innerHTML = html;
+}
+
+function mensagemConfirmacao(i) {
+  const c = clientes.find((x) => x.id === i.clienteId);
+  const tel = (c && c.whatsapp) || i.clienteWhatsapp;
+  if (!tel) return "";
+  const nome = primeiroNome((c && c.responsavel) || i.clienteNome);
+  const paraQuem = c && c.responsavel ? " do(a) " + primeiroNome(c.nome) : "";
+  const dd = dataBonita(i.data, false).slice(0, 5);
+  return linkWhats(tel, "Olá, " + nome + "! Tudo bem? Aqui é do Espaço Terapêutico Bia Barros. Passando para confirmar o atendimento" +
+    paraQuem + (i.servico ? " (" + i.servico + ")" : "") + " na " + diaSemana(i.data) + ", " + dd + ", às " + i.hora + ". Podemos confirmar? 💚");
+}
+
+/* ---------- navegação ---------- */
+$("ant").addEventListener("click", () => { dia = somaDias(dia, visao === "dia" ? -1 : -7); carregar(); });
+$("prox").addEventListener("click", () => { dia = somaDias(dia, visao === "dia" ? 1 : 7); carregar(); });
+$("hoje").addEventListener("click", () => { dia = hojeISO(); carregar(); });
+$("dia").addEventListener("change", () => { if ($("dia").value) { dia = $("dia").value; carregar(); } });
+$("vDia").addEventListener("click", () => { visao = "dia"; $("vDia").classList.add("ativo"); $("vSemana").classList.remove("ativo"); carregar(); });
+$("vSemana").addEventListener("click", () => { visao = "semana"; $("vSemana").classList.add("ativo"); $("vDia").classList.remove("ativo"); carregar(); });
+
+$("lista").addEventListener("click", (e) => { const b = e.target.closest(".abre"); if (b) abrir(b.dataset.id); });
+$("lista").addEventListener("change", async (e) => {
+  const s = e.target.closest(".status-rapido"); if (!s) return;
+  try { await updateDoc(doc(db, "agenda", s.dataset.id), { status: s.value, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Status: " + s.value); }
+  catch (err) { aviso(erroBanco(err), true); desenhar(); }
+});
+
+/* ---------- formulário ---------- */
+$("novo").addEventListener("click", () => abrir(null));
+document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
+
+function abrir(id, clientePre) {
+  editando = id;
+  const i = id ? itens.find((x) => x.id === id) : null;
+  $("form").reset(); $("msgForm").textContent = "";
+  const c = clientePre || (i && clientes.find((x) => x.id === i.clienteId));
+  $("cliente").value = c ? rotulo(c) : (i ? i.clienteNome : "");
+  $("data").value = i ? i.data : dia;
+  $("hora").value = i ? i.hora : "";
+  $("duracao").value = String(i ? i.duracao || 50 : 50);
+  $("servico").value = i ? i.servico || "" : (c && c.interesse) || "";
+  $("profissional").value = i ? i.profissional || "" : "Bia Barros";
+  $("status").value = i ? i.status : "Agendado";
+  $("valor").value = i && i.valor ? String(i.valor).replace(".", ",") : "";
+  $("forma").value = i ? i.forma || "" : "";
+  $("pago").checked = !!(i && i.pago);
+  $("obs").value = i ? i.obs || "" : "";
+  $("dlgTitulo").textContent = i ? "Agendamento" : "Novo agendamento";
+  const wa = i && mensagemConfirmacao(i);
+  $("btnConfirmar").hidden = !wa; if (wa) $("btnConfirmar").href = wa;
+  $("dlg").showModal();
+  (c ? $("hora") : $("cliente")).focus();
+}
+
+const minutos = (h) => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("msgForm"); msg.textContent = "";
+  const c = acharCliente($("cliente").value);
+  const antigo = editando ? itens.find((x) => x.id === editando) : null;
+  if (!c && !(antigo && $("cliente").value.trim() === antigo.clienteNome)) { msg.textContent = "Escolha um cliente da lista. Se for novo, cadastre primeiro em Clientes."; $("cliente").focus(); return; }
+  const dados = {
+    data: $("data").value, hora: $("hora").value, duracao: Number($("duracao").value),
+    servico: $("servico").value, profissional: $("profissional").value.trim(), status: $("status").value,
+    valor: lerValor($("valor").value), forma: $("forma").value, pago: $("pago").checked, obs: $("obs").value.trim()
+  };
+  if (c) Object.assign(dados, { clienteId: c.id, clienteNome: c.nome, clienteNumero: c.numero, clienteWhatsapp: c.whatsapp || "" });
+  if (!dados.data) { msg.textContent = "Escolha a data."; return; }
+  if (!dados.hora) { msg.textContent = "Escolha o horário."; $("hora").focus(); return; }
+
+  // horário em conflito com o mesmo profissional (só avisa; às vezes é proposital)
+  const ini = minutos(dados.hora), fim = ini + dados.duracao;
+  const choque = itens.find((x) => x.id !== editando && x.data === dados.data && x.status !== "Cancelado"
+    && (x.profissional || "") === dados.profissional && minutos(x.hora) < fim && minutos(x.hora) + (x.duracao || 50) > ini);
+  if (choque && !confirm("Já tem " + choque.clienteNome + " às " + choque.hora + " com " + (choque.profissional || "o mesmo profissional") + ".\n\nAgendar mesmo assim?")) return;
+
+  const b = $("salvar"); b.disabled = true;
+  try {
+    if (editando) {
+      await updateDoc(doc(db, "agenda", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+      aviso("Agendamento atualizado.");
+    } else {
+      await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      // cliente que ainda estava em contato passa para "Agendado"
+      if (c && ["Novo contato", "Em conversa", "Não seguiu"].includes(c.status)) {
+        updateDoc(doc(db, "clientes", c.id), { status: "Agendado", atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }).catch(() => {});
+      }
+      aviso("Agendado: " + c.nome + ", " + dataBonita(dados.data, false) + " às " + dados.hora + ".");
+    }
+    $("dlg").close();
+    if (dados.data !== dia && visao === "dia") { dia = dados.data; carregar(); }
+  } catch (err) { msg.textContent = erroBanco(err); }
+  finally { b.disabled = false; }
+});
+
+carregar();

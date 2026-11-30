@@ -36,9 +36,9 @@ const PAPEIS = {
 
 // Módulos do painel e quem vê cada um. "pronto: false" = em construção.
 const MODULOS = [
-  { titulo: "Clientes", desc: "Cadastro numerado de todos os clientes, inclusive quem ainda não fechou contrato.", papeis: ["admin", "consultor", "recepcao"], pronto: false },
-  { titulo: "Agenda", desc: "Horários, confirmações e faltas.", papeis: ["admin", "consultor", "recepcao"], pronto: false },
-  { titulo: "Vendas", desc: "Vendas da gráfica e dos serviços.", papeis: ["admin", "consultor", "recepcao"], pronto: false },
+  { titulo: "Clientes", desc: "Cadastro numerado de todos os clientes, inclusive quem ainda não fechou contrato.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "clientes.html" },
+  { titulo: "Agenda", desc: "Horários, confirmações pelo WhatsApp e faltas.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "agenda.html" },
+  { titulo: "Vendas", desc: "Vendas da gráfica e dos serviços, com total do dia e do mês.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "vendas.html" },
   { titulo: "Fichas e anamnese", desc: "Informações clínicas dos pacientes. Só a Bia vê.", papeis: ["admin"], pronto: false },
   { titulo: "Resultados dos testes", desc: "Travas Mentais, Travas em Família e outros. Só a Bia vê.", papeis: ["admin"], pronto: false },
   { titulo: "Financeiro e DRE", desc: "Entradas, saídas e resultado do mês.", papeis: ["admin", "consultor", "financeiro"], pronto: false }
@@ -80,9 +80,9 @@ async function abrirPainel(user) {
   $("quemSou").textContent = user.email;
   $("papelTxt").textContent = PAPEIS[papel] || PAPEIS.pendente;
   const meus = MODULOS.filter((m) => m.papeis.includes(papel));
-  $("modulos").innerHTML = meus.map((m) =>
-    '<article class="modulo"><h2>' + esc(m.titulo) + "</h2><p>" + esc(m.desc) + "</p>" +
-    (m.pronto ? "" : '<span class="selo">Em construção</span>') + "</article>").join("");
+  $("modulos").innerHTML = meus.map((m) => m.pronto
+    ? '<a class="modulo" href="' + esc(m.link) + '"><h2>' + esc(m.titulo) + "</h2><p>" + esc(m.desc) + '</p><span class="selo ok">Abrir →</span></a>'
+    : '<article class="modulo"><h2>' + esc(m.titulo) + "</h2><p>" + esc(m.desc) + '</p><span class="selo">Em construção</span></article>').join("");
   mostrar("telaPainel");
 }
 

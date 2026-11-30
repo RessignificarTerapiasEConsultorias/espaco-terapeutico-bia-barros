@@ -1,0 +1,162 @@
+/* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO } from "./listas.js";
+import {
+  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Vendas");
+
+let tipo = "Gráfica";
+let itens = [];          // { descricao, qtd, unit }
+let forma = "Pix";
+let dia = hojeISO();
+let doMes = [];
+let clientes = [];
+let pararMes = null, mesCarregado = "";
+
+/* ---------- cardápio e serviços ---------- */
+$("cardapio").innerHTML = PRECOS_GRAFICA.map((g) =>
+  '<p class="rotulo">' + esc(g.grupo) + '</p><div class="botoes">' +
+  g.itens.map(([n, v]) => '<button type="button" class="pilula" data-n="' + esc(n) + '" data-v="' + v + '">' + esc(n) + " <b>" + moeda(v) + "</b></button>").join("") +
+  "</div>").join("");
+$("servicosRapidos").innerHTML = '<div class="botoes">' + SERVICOS.filter((s) => !/Gráfica/.test(s)).map((s) =>
+  '<button type="button" class="pilula" data-n="' + esc(s) + '" data-v="0">' + esc(s) + "</button>").join("") + "</div>";
+$("formas").innerHTML = FORMAS_PAGAMENTO.map((f) => '<button type="button" class="pilula forma' + (f === forma ? " ativo" : "") + '" data-f="' + esc(f) + '">' + esc(f) + "</button>").join("");
+
+function adicionar(descricao, unit) {
+  const ja = itens.find((i) => i.descricao === descricao && i.unit === unit);
+  if (ja) ja.qtd += 1; else itens.push({ descricao, qtd: 1, unit });
+  desenharItens();
+}
+
+document.querySelectorAll("[data-tipo]").forEach((b) => b.addEventListener("click", () => {
+  tipo = b.dataset.tipo;
+  document.querySelectorAll("[data-tipo]").forEach((x) => x.classList.toggle("ativo", x === b));
+  $("cardapio").hidden = tipo !== "Gráfica";
+  $("servicosRapidos").hidden = tipo !== "Serviço";
+}));
+[$("cardapio"), $("servicosRapidos")].forEach((el) => el.addEventListener("click", (e) => {
+  const b = e.target.closest(".pilula"); if (!b) return;
+  adicionar(b.dataset.n, Number(b.dataset.v));
+}));
+$("avulso").addEventListener("click", () => { itens.push({ descricao: "", qtd: 1, unit: 0 }); desenharItens(); const ins = $("itens").querySelectorAll(".desc"); ins[ins.length - 1].focus(); });
+$("formas").addEventListener("click", (e) => {
+  const b = e.target.closest(".forma"); if (!b) return;
+  forma = b.dataset.f;
+  $("formas").querySelectorAll(".forma").forEach((x) => x.classList.toggle("ativo", x === b));
+});
+
+const totalItens = () => Math.round(itens.reduce((s, i) => s + i.qtd * i.unit, 0) * 100) / 100;
+
+function desenharItens() {
+  $("itens").innerHTML = itens.length ? itens.map((i, k) =>
+    '<div class="item-venda" data-k="' + k + '">' +
+      '<input class="desc" value="' + esc(i.descricao) + '" placeholder="Descrição" aria-label="Descrição">' +
+      '<input class="qtd" type="number" min="1" step="1" value="' + i.qtd + '" aria-label="Quantidade">' +
+      '<input class="unit" inputmode="decimal" value="' + String(i.unit.toFixed(2)).replace(".", ",") + '" aria-label="Valor unitário">' +
+      '<span class="sub">' + moeda(i.qtd * i.unit) + "</span>" +
+      '<button type="button" class="tirar" aria-label="Tirar item">×</button>' +
+    "</div>").join("") : '<p class="vazio peq">Toque nos itens acima para montar a venda.</p>';
+  $("total").textContent = moeda(totalItens());
+}
+$("itens").addEventListener("input", (e) => {
+  const row = e.target.closest(".item-venda"); if (!row) return;
+  const i = itens[Number(row.dataset.k)];
+  if (e.target.classList.contains("desc")) i.descricao = e.target.value;
+  if (e.target.classList.contains("qtd")) i.qtd = Math.max(1, parseInt(e.target.value, 10) || 1);
+  if (e.target.classList.contains("unit")) i.unit = lerValor(e.target.value);
+  row.querySelector(".sub").textContent = moeda(i.qtd * i.unit);
+  $("total").textContent = moeda(totalItens());
+});
+$("itens").addEventListener("click", (e) => {
+  const b = e.target.closest(".tirar"); if (!b) return;
+  itens.splice(Number(b.closest(".item-venda").dataset.k), 1); desenharItens();
+});
+
+function limpar() { itens = []; $("cliente").value = ""; $("obs").value = ""; $("msgVenda").textContent = ""; desenharItens(); }
+$("limpar").addEventListener("click", limpar);
+
+/* ---------- clientes (opcional na venda) ---------- */
+onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
+  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
+}, () => {});
+
+/* ---------- salvar ---------- */
+$("salvar").addEventListener("click", async () => {
+  const msg = $("msgVenda"); msg.textContent = "";
+  const validos = itens.filter((i) => i.descricao.trim());
+  if (!validos.length) { msg.textContent = "Adicione pelo menos um item."; return; }
+  if (validos.some((i) => !(i.unit > 0))) { msg.textContent = "Confira o valor de cada item."; return; }
+  const total = Math.round(validos.reduce((s, i) => s + i.qtd * i.unit, 0) * 100) / 100;
+  const txtCli = $("cliente").value.trim();
+  const c = clientes.find((x) => numeroCliente(x.numero) + " · " + x.nome === txtCli);
+  const agora = new Date();
+  const venda = {
+    data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
+    tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
+    clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok",
+    criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
+  };
+  const b = $("salvar"); b.disabled = true;
+  try {
+    await addDoc(collection(db, "vendas"), venda);
+    aviso("Venda registrada: " + moeda(total) + " (" + forma + ").");
+    limpar();
+    if (dia !== venda.data) { dia = venda.data; carregar(); }
+  } catch (err) { msg.textContent = erroBanco(err); }
+  finally { b.disabled = false; }
+});
+
+/* ---------- vendas do dia e do mês ---------- */
+function carregar() {
+  $("dia").value = dia;
+  $("tDia").textContent = dia === hojeISO() ? "Vendas de hoje" : "Vendas de " + dataBonita(dia);
+  const mes = dia.slice(0, 7);
+  if (mes !== mesCarregado) {
+    mesCarregado = mes;
+    if (pararMes) pararMes();
+    pararMes = onSnapshot(query(collection(db, "vendas"), where("data", ">=", mes + "-01"), where("data", "<=", mes + "-31")), (snap) => {
+      doMes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      desenhar();
+    }, (e) => { $("lista").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });
+  } else desenhar();
+}
+
+function desenhar() {
+  const validas = doMes.filter((v) => v.status !== "cancelada");
+  const doDia = doMes.filter((v) => v.data === dia).sort((a, b) => b.hora.localeCompare(a.hora));
+  const validasDia = doDia.filter((v) => v.status !== "cancelada");
+  $("totDia").textContent = moeda(validasDia.reduce((s, v) => s + v.total, 0));
+  $("totMes").textContent = moeda(validas.reduce((s, v) => s + v.total, 0));
+  const porForma = {};
+  validasDia.forEach((v) => { porForma[v.forma] = (porForma[v.forma] || 0) + v.total; });
+  $("porForma").textContent = Object.keys(porForma).length
+    ? Object.entries(porForma).map(([f, t]) => f + ": " + moeda(t)).join(" · ") : "";
+  $("lista").innerHTML = doDia.length ? doDia.map((v) =>
+    '<div class="item venda' + (v.status === "cancelada" ? " apagado" : "") + '">' +
+      '<span class="hora">' + esc(v.hora) + "<small>" + esc(v.tipo) + "</small></span>" +
+      '<span class="item-corpo"><b>' + esc(v.itens.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao).join(", ")) + "</b>" +
+        "<small>" + esc([v.forma, v.clienteNome, v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+      '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
+        (v.status !== "cancelada" ? '<button type="button" class="link cancelar" data-id="' + esc(v.id) + '">Cancelar</button>' : "") +
+      "</span>" +
+    "</div>").join("") : '<p class="vazio">Nenhuma venda neste dia.</p>';
+}
+
+$("lista").addEventListener("click", async (e) => {
+  const b = e.target.closest(".cancelar"); if (!b) return;
+  const v = doMes.find((x) => x.id === b.dataset.id);
+  if (!v || !confirm("Cancelar a venda de " + moeda(v.total) + " das " + v.hora + "?\nEla continua na lista, riscada, e sai dos totais.")) return;
+  try { await updateDoc(doc(db, "vendas", v.id), { status: "cancelada", total: v.total, canceladaEm: serverTimestamp(), canceladaPorEmail: user.email }); aviso("Venda cancelada."); }
+  catch (err) { aviso(erroBanco(err), true); }
+});
+
+$("ant").addEventListener("click", () => { dia = somaDias(dia, -1); carregar(); });
+$("prox").addEventListener("click", () => { dia = somaDias(dia, 1); carregar(); });
+$("hoje").addEventListener("click", () => { dia = hojeISO(); carregar(); });
+$("dia").addEventListener("change", () => { if ($("dia").value) { dia = $("dia").value; carregar(); } });
+
+desenharItens();
+carregar();

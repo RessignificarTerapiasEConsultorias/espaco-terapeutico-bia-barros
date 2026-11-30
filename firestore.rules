@@ -32,19 +32,49 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Cadastro básico do cliente (nome, contato, origem). Sem dados clínicos.
+    function equipe() { return tem(['admin', 'consultor', 'recepcao']); }
+    function contador() { return /databases/$(database)/documents/contadores/clientes; }
+
+    // Numeração sequencial dos clientes (nº 1, 2, 3...). Só pode subir de 1 em 1.
+    match /contadores/clientes {
+      allow read: if equipe();
+      allow create: if equipe() && request.resource.data.ultimo == 1;
+      allow update: if equipe() && request.resource.data.ultimo == resource.data.ultimo + 1;
+      allow delete: if false;
+    }
+
+    // Cadastro básico do cliente (nome, contato, origem, status). Sem dados clínicos.
+    // O número tem que ser o próximo do contador, na mesma gravação, e nunca muda depois.
     match /clientes/{id} {
-      allow read, write: if tem(['admin', 'consultor', 'recepcao']);
+      allow read: if equipe();
+      allow create: if equipe()
+        && request.resource.data.numero == getAfter(contador()).data.ultimo
+        && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 1;
+      allow update: if equipe()
+        && request.resource.data.numero == resource.data.numero
+        && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 1;
+      allow delete: if tem(['admin']);
     }
 
-    // Agenda de atendimentos.
+    // Agenda de atendimentos. Apagar só a Bia; a equipe usa o status "cancelado".
     match /agenda/{id} {
-      allow read, write: if tem(['admin', 'consultor', 'recepcao']);
+      allow read: if equipe();
+      allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.data is string && request.resource.data.hora is string;
+      allow update: if equipe() && request.resource.data.criadoPor == resource.data.criadoPor;
+      allow delete: if tem(['admin']);
     }
 
-    // Vendas (gráfica e serviços).
+    // Vendas (gráfica e serviços). Apagar só a Bia; a equipe marca como cancelada.
     match /vendas/{id} {
-      allow read, write: if tem(['admin', 'consultor', 'recepcao']);
+      allow read: if equipe();
+      allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.total is number && request.resource.data.total >= 0;
+      allow update: if equipe() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.total is number && request.resource.data.total >= 0;
+      allow delete: if tem(['admin']);
     }
 
     // Ficha clínica, anamnese e anotações: só a Bia.
