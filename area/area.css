@@ -32,3 +32,9 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .modulo p{color:var(--suave);font-size:.92rem;margin:0 0 12px}
 .selo{display:inline-block;font-size:.75rem;font-weight:800;background:var(--creme);color:var(--ouro-esc);border-radius:999px;padding:.25em .8em}
 @media (max-width:480px){.cartao{padding:26px 18px}.quem span{max-width:140px}}
+.logo-img{margin:0 auto 8px}
+.campo-senha{position:relative;display:block}
+.campo-senha input{padding-right:84px}
+.ver{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:inherit;font-size:.8rem;font-weight:700;background:var(--creme);border:0;border-radius:8px;padding:.35em .7em;color:var(--oliva);cursor:pointer}
+.regras{margin:0;padding-left:1.1em;font-size:.82rem;color:var(--suave)}
+.quem{flex-wrap:wrap;justify-content:flex-end}

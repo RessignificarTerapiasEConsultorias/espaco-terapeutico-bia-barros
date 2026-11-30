@@ -3,46 +3,63 @@ rules_version = '2';
 // Espaço Terapêutico Bia Barros: quem acessa o quê.
 // O papel de cada pessoa fica gravado na própria conta (claim "papel") e só pode ser mudado pelo administrador do projeto.
 //   admin       -> Bia: tudo
+//   consultor   -> Maurício (consultoria): clientes, agenda, vendas e financeiro. Sem ficha clínica e sem testes.
 //   recepcao    -> Michelle: cadastro básico dos clientes, agenda e vendas
 //   financeiro  -> Roberto William: só o financeiro (DRE)
 //   pendente    -> conta criada, sem acesso a nada ainda (Lucas)
+//
+// Ninguém acessa dado nenhum com a senha provisória: só depois de criar a própria senha no primeiro acesso
+// (documento usuarios/{uid} com senhaDefinida == true).
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function logado() { return request.auth != null; }
     function papel() { return logado() ? request.auth.token.get('papel', '') : ''; }
-    function admin() { return papel() == 'admin'; }
-    function recepcao() { return papel() == 'recepcao'; }
-    function financeiro() { return papel() == 'financeiro'; }
+    function senhaDefinida() {
+      return logado()
+        && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
+        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.senhaDefinida == true;
+    }
+    function tem(papeis) { return senhaDefinida() && papel() in papeis; }
+
+    // Marca de "já criou a própria senha". Cada pessoa só lê e grava a sua.
+    match /usuarios/{uid} {
+      allow read: if logado() && request.auth.uid == uid;
+      allow create, update: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['senhaDefinida', 'senhaDefinidaEm'])
+        && request.resource.data.senhaDefinida == true
+        && request.resource.data.senhaDefinidaEm == request.time;
+      allow delete: if false;
+    }
 
     // Cadastro básico do cliente (nome, contato, origem). Sem dados clínicos.
     match /clientes/{id} {
-      allow read, write: if admin() || recepcao();
+      allow read, write: if tem(['admin', 'consultor', 'recepcao']);
     }
 
     // Agenda de atendimentos.
     match /agenda/{id} {
-      allow read, write: if admin() || recepcao();
+      allow read, write: if tem(['admin', 'consultor', 'recepcao']);
     }
 
     // Vendas (gráfica e serviços).
     match /vendas/{id} {
-      allow read, write: if admin() || recepcao();
+      allow read, write: if tem(['admin', 'consultor', 'recepcao']);
     }
 
     // Ficha clínica, anamnese e anotações: só a Bia.
     match /fichas/{id} {
-      allow read, write: if admin();
+      allow read, write: if tem(['admin']);
     }
 
     // Resultados de testes: só a Bia.
     match /testes/{id} {
-      allow read, write: if admin();
+      allow read, write: if tem(['admin']);
     }
 
-    // Financeiro e DRE: Bia e Roberto William.
+    // Financeiro e DRE.
     match /financeiro/{id} {
-      allow read, write: if admin() || financeiro();
+      allow read, write: if tem(['admin', 'consultor', 'financeiro']);
     }
 
     // Qualquer outra coisa: fechado.

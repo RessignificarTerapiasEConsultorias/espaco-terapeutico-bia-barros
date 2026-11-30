@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Nova senha · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+</head>
+<body>
+<main class="tela">
+  <div class="cartao">
+    <img src="../img/logo-espaco.png" alt="Espaço Terapêutico Bia Barros" width="90" height="93" class="logo-img">
+    <h1>Nova senha</h1>
+    <p class="ajuda" id="para">Conferindo o link…</p>
+    <form id="formNova" novalidate hidden>
+      <label>Nova senha
+        <span class="campo-senha"><input type="password" id="senhaNova" autocomplete="new-password" required><button type="button" class="ver" data-ver="senhaNova">Mostrar</button></span>
+      </label>
+      <label>Repita a nova senha
+        <span class="campo-senha"><input type="password" id="senhaConfirma" autocomplete="new-password" required><button type="button" class="ver" data-ver="senhaConfirma">Mostrar</button></span>
+      </label>
+      <ul class="regras">
+        <li>Pelo menos 8 caracteres, com letras e números</li>
+        <li>Diferente da senha atual</li>
+      </ul>
+      <p class="msg" id="msg" role="alert"></p>
+      <button class="btn" type="submit" id="btn">Salvar nova senha</button>
+    </form>
+    <p class="rodape-mini"><a href="./">Ir para o login</a></p>
+  </div>
+</main>
+
+<script src="../firebase-config.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, verifyPasswordResetCode, confirmPasswordReset, signInWithEmailAndPassword, signOut }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js";
+
+const app = initializeApp(window.FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+auth.languageCode = "pt-BR";
+const $ = (id) => document.getElementById(id);
+olhinhos(document);
+
+const q = new URLSearchParams(location.search);
+const modo = q.get("mode"), codigo = q.get("oobCode");
+// tira o código da barra de endereço
+history.replaceState(null, "", location.pathname);
+
+let email = "";
+(async () => {
+  if (modo !== "resetPassword" || !codigo) {
+    $("para").textContent = "Este link não é de troca de senha. Peça um novo em “Esqueci a senha”.";
+    return;
+  }
+  try {
+    email = await verifyPasswordResetCode(auth, codigo);
+    $("para").textContent = "Crie a nova senha de " + email + ".";
+    $("formNova").hidden = false;
+    $("senhaNova").focus();
+  } catch (e) { $("para").textContent = traduzirErro(e.code); }
+})();
+
+$("formNova").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("msg"); msg.textContent = ""; msg.className = "msg";
+  const nova = $("senhaNova").value, confirma = $("senhaConfirma").value;
+  const erro = validarSenhaNova(nova, confirma, "");
+  if (erro) { msg.textContent = erro; return; }
+  const b = $("btn"); b.disabled = true;
+  try {
+    // A nova senha não pode ser igual à atual: se ela já abre a conta, é a mesma.
+    let igual = false;
+    try { await signInWithEmailAndPassword(auth, email, nova); igual = true; await signOut(auth); }
+    catch (err) { if (err.code === "auth/too-many-requests") throw err; }
+    if (igual) { msg.textContent = "A nova senha não pode ser igual à senha atual."; return; }
+
+    await confirmPasswordReset(auth, codigo, nova);
+    // entra e marca que a pessoa já criou a própria senha
+    await signInWithEmailAndPassword(auth, email, nova);
+    await setDoc(doc(db, "usuarios", auth.currentUser.uid), { senhaDefinida: true, senhaDefinidaEm: serverTimestamp() });
+    $("formNova").hidden = true;
+    $("para").textContent = "Senha alterada. Abrindo a área restrita…";
+    setTimeout(() => { location.href = "./"; }, 1200);
+  } catch (err) { msg.textContent = traduzirErro(err.code); }
+  finally { b.disabled = false; }
+});
+</script>
+</body>
+</html>
