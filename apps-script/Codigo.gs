@@ -6,6 +6,7 @@
  * o e-mail e a senha do robô ficam nas Propriedades do script (ROBO_EMAIL e ROBO_SENHA), nunca no código.
  *
  *  - cria, atualiza e apaga os eventos na Google Agenda dela;
+ *  - traz para o site os compromissos que já estão na Google Agenda dela (como "Ocupado" para a equipe);
  *  - manda os e-mails automáticos aos clientes pelo Gmail dela
  *    (confirmação, mudança de horário, cancelamento e lembrete na véspera).
  *
@@ -30,6 +31,12 @@ var CONFIG = {
   NOME_REMETENTE: 'Espaço Terapêutico Bia Barros',
   RESPONDER_PARA: 'atendimentobiabarros@gmail.com',           // respostas dos clientes vão para a equipe (deixe '' para receber no e-mail da Bia)
   LEMBRETE_VESPERA: true,
+  LEMBRETES_AGENDA_MIN: [60, 15],                             // avisos no celular da Bia (Google Agenda) para atendimentos do site
+
+  // Compromissos que já estão na Google Agenda da Bia aparecem no site como "Ocupado"
+  // (a equipe vê só o horário; o título e o link do Meet, só a Bia).
+  IMPORTAR_GOOGLE: true,
+  DIAS_IMPORTAR: 60,
   LEMBRETE_A_PARTIR_DAS: 9,                                   // lembrete da véspera sai a partir das 9h
   WHATSAPP_ESPACO: '(22) 99613-4616',
   ENDERECO: 'Centro Comercial Salete, sobreloja · Centro, Campos dos Goytacazes - RJ'
@@ -47,6 +54,7 @@ function instalar() {
   });
   ScriptApp.newTrigger('sincronizarPendentes').timeBased().everyMinutes(5).create();
   var r = sincronizar_({ tudo: true, semEmail: true }); // a primeira carga não manda e-mail para agendamentos antigos
+  if (CONFIG.IMPORTAR_GOOGLE) r.importados = importarGoogle_();
   Logger.log('Instalado na conta ' + Session.getEffectiveUser().getEmail() + '. Agenda: ' + agenda.getName() + '. Primeira sincronização: ' + JSON.stringify(r));
 }
 
@@ -62,6 +70,7 @@ function testarEmail() {
 /* ---------------- Gatilho de 5 em 5 minutos ---------------- */
 function sincronizarPendentes() {
   sincronizar_({ tudo: false });
+  if (CONFIG.IMPORTAR_GOOGLE) importarGoogle_();
   if (CONFIG.EMAILS_LIGADOS && CONFIG.LEMBRETE_VESPERA) lembretes_();
 }
 
@@ -72,14 +81,18 @@ function doPost(e) {
     var papel = papelDoToken_(pedido.token);
     if (CONFIG.PAPEIS_PERMITIDOS.indexOf(papel) < 0) return json_({ ok: false, erro: 'sem permissão' });
     if (pedido.acao === 'item' && pedido.id) return json_(sincronizar_({ ids: [String(pedido.id)] }));
-    if (pedido.acao === 'tudo') return json_(sincronizar_({ tudo: true }));
+    if (pedido.acao === 'tudo') {
+      var r = sincronizar_({ tudo: true });
+      if (CONFIG.IMPORTAR_GOOGLE && r.ok) r.importados = importarGoogle_();
+      return json_(r);
+    }
     return json_({ ok: false, erro: 'ação inválida' });
   } catch (err) {
     return json_({ ok: false, erro: String(err && err.message || err) });
   }
 }
 
-function doGet() { return json_({ ok: true, servico: 'agenda-google', versao: 2 }); }
+function doGet() { return json_({ ok: true, servico: 'agenda-google', versao: 3 }); }
 
 /* ---------------- Sincronização ---------------- */
 /**
@@ -147,7 +160,10 @@ function aplicar_(agenda, it, chave) {
   ].filter(function (l) { return l; }).join('\n');
 
   var criado = false;
-  if (!ev) { ev = agenda.createEvent(titulo, ini, fim); criado = true; }
+  if (!ev) {
+    ev = agenda.createEvent(titulo, ini, fim); criado = true;
+    try { ev.removeAllReminders(); CONFIG.LEMBRETES_AGENDA_MIN.forEach(function (m) { ev.addPopupReminder(m); }); } catch (e) {}
+  }
   else { ev.setTitle(titulo); ev.setTime(ini, fim); }
   ev.setDescription(descricao);
   ev.setTag('agendaId', it.id);
@@ -264,6 +280,53 @@ function diaBonito_(iso) {
 }
 function esc_(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+/* ---------------- Google Agenda → site (compromissos que não vieram do site) ---------------- */
+/* bloqueios/{id}          -> data, hora, duração (a equipe vê: "Ocupado")
+   bloqueios_detalhe/{id}  -> título, local e link do Meet (só a Bia vê)               */
+function importarGoogle_() {
+  var agenda = CalendarApp.getDefaultCalendar();
+  var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  var ini = new Date(hoje.getTime() - 864e5), fim = new Date(hoje.getTime() + CONFIG.DIAS_IMPORTAR * 864e5);
+  var desdeIso = Utilities.formatDate(ini, CONFIG.FUSO, 'yyyy-MM-dd');
+  var existentes = {};
+  listar_('bloqueios', desdeIso).forEach(function (b) { existentes[b.id] = b; });
+
+  var r = { novos: 0, atualizados: 0, removidos: 0 };
+  var vistos = {};
+  agenda.getEvents(ini, fim).forEach(function (ev) {
+    if (ev.getTag('agendaId')) return;                                     // veio do site: já está lá
+    try { if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; } catch (e) {} // convite recusado
+    var comeco = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
+    var termino = ev.isAllDayEvent() ? ev.getAllDayEndDate() : ev.getEndTime();
+    var id = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_1, ev.getId() + '|' + comeco.getTime())
+      .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+    vistos[id] = true;
+    var dados = {
+      data: Utilities.formatDate(comeco, CONFIG.FUSO, 'yyyy-MM-dd'),
+      hora: ev.isAllDayEvent() ? '00:00' : Utilities.formatDate(comeco, CONFIG.FUSO, 'HH:mm'),
+      duracao: Math.max(5, Math.round((termino - comeco) / 60000)),
+      diaTodo: ev.isAllDayEvent(),
+      origem: 'google'
+    };
+    var texto = (ev.getDescription() || '') + ' ' + (ev.getLocation() || '');
+    var meet = (texto.match(/https:\/\/meet\.google\.com\/[a-z0-9-]+/i) || [''])[0];
+    var detalhe = { data: dados.data, titulo: ev.getTitle() || '(sem título)', local: ev.getLocation() || '', meet: meet };
+    var chave = JSON.stringify([dados, detalhe]);
+    if (existentes[id] && existentes[id].chave === chave) return;
+    dados.chave = chave;
+    salvarDoc_('bloqueios', id, dados);
+    salvarDoc_('bloqueios_detalhe', id, detalhe);
+    r[existentes[id] ? 'atualizados' : 'novos']++;
+  });
+
+  Object.keys(existentes).forEach(function (id) {
+    if (vistos[id]) return;
+    apagarDoc_('bloqueios', id); apagarDoc_('bloqueios_detalhe', id);
+    r.removidos++;
+  });
+  return r;
+}
+
 /* ---------------- Firestore (REST, entrando como o robô da agenda) ---------------- */
 function tokenRobo_() {
   var cache = CacheService.getScriptCache();
@@ -318,6 +381,33 @@ function gravar_(id, campos) {
   UrlFetchApp.fetch(BASE + '/agenda/' + encodeURIComponent(id) + '?' + mascara + '&currentDocument.exists=true', {
     method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields: fields }), headers: cabecalho_(), muteHttpExceptions: true
   });
+}
+
+function listar_(colecao, desdeIso) {
+  var corpo = { structuredQuery: {
+    from: [{ collectionId: colecao }],
+    where: { fieldFilter: { field: { fieldPath: 'data' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: desdeIso } } }
+  } };
+  var r = UrlFetchApp.fetch(BASE + ':runQuery', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), headers: cabecalho_(), muteHttpExceptions: true });
+  respostaOk_(r);
+  return JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { return converter_(x.document); });
+}
+
+function salvarDoc_(colecao, id, obj) {
+  var fields = {};
+  Object.keys(obj).forEach(function (k) {
+    var v = obj[k];
+    fields[k] = typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number'
+      ? (Math.round(v) === v ? { integerValue: String(v) } : { doubleValue: v }) : { stringValue: String(v == null ? '' : v) };
+  });
+  var r = UrlFetchApp.fetch(BASE + '/' + colecao + '/' + encodeURIComponent(id), {
+    method: 'patch', contentType: 'application/json', payload: JSON.stringify({ fields: fields }), headers: cabecalho_(), muteHttpExceptions: true
+  });
+  respostaOk_(r);
+}
+
+function apagarDoc_(colecao, id) {
+  UrlFetchApp.fetch(BASE + '/' + colecao + '/' + encodeURIComponent(id), { method: 'delete', headers: cabecalho_(), muteHttpExceptions: true });
 }
 
 function converter_(doc) {

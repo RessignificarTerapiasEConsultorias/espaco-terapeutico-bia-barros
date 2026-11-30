@@ -16,6 +16,17 @@ Tudo roda na conta Google da Bia (**contatobiabarros.biabarros@gmail.com**):
 | Cancelado | apaga o evento | "Atendimento cancelado" |
 | Véspera, a partir das 9h | — | "Lembrete: amanhã às …" |
 
+## Google Agenda → site
+Os compromissos que já estão na Google Agenda da Bia (convites, reuniões, Meet, palestras, compromissos pessoais)
+aparecem na Agenda do site, de ontem até 60 dias à frente, atualizados a cada 5 minutos:
+- a **equipe** vê só **"🔒 Ocupado · Bia (Google Agenda)"** no horário, sem título;
+- a **Bia** vê o título, o local e o botão **Entrar no Meet**.
+Ao marcar um atendimento com a Bia em cima de um desses horários, o site avisa antes de salvar.
+Convites recusados não entram. Para desligar, `IMPORTAR_GOOGLE: false` no topo do Codigo.gs.
+
+As notificações chegam pelo app **Google Agenda** no celular da Bia (deixe as notificações do app ligadas).
+Atendimentos que vêm do site ganham avisos 1 hora e 15 minutos antes (`LEMBRETES_AGENDA_MIN`).
+
 Se o cliente for criança, o e-mail vai para o cadastro dele, falando com o responsável.
 Cada e-mail é mandado uma vez só para cada situação.
 
@@ -66,6 +77,7 @@ Não precisa mexer no Google Cloud nem dar acesso de projeto à conta da Bia.
 direto no Firebase e só aceita a Bia, a Michelle e a consultoria.
 
 ## Se mudar o código depois
+Cole o Codigo.gs novo, salve e rode **instalar** uma vez. Depois:
 Implantar → **Gerenciar implantações** → lápis → Versão: **Nova versão** → Implantar. O URL continua o mesmo.
 
 ## Quando a Bia trocar a senha do Google (recomendado depois da configuração)

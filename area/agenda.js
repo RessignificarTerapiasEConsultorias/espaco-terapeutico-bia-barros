@@ -28,7 +28,7 @@ function seloGoogle(i) {
   return '<span class="g-pend" title="Vai para a Google Agenda em instantes">⏳ Google</span>';
 }
 
-const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Agenda");
+const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Agenda");
 
 opcoes($("servico"), SERVICOS, "Escolha");
 opcoes($("status"), STATUS_AGENDA);
@@ -41,6 +41,7 @@ let itens = [];
 let clientes = [];
 let editando = null;
 let pararAgenda = null;
+let bloqueios = [], detalhes = {}, pararBloq = null, pararDet = null; // compromissos que já estavam na Google Agenda da Bia
 
 const CORES = { Agendado: "azul", Confirmado: "verde", Realizado: "cinza", Faltou: "vermelho", Remarcar: "amarelo", Cancelado: "cinza riscado" };
 
@@ -78,6 +79,27 @@ function carregar() {
       .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
     desenhar();
   }, (e) => { $("resumo").textContent = erroBanco(e); });
+
+  // compromissos da Google Agenda da Bia: a equipe vê só o horário; o título e o Meet, só a Bia
+  const faixa = (col) => ini === fim ? query(collection(db, col), where("data", "==", ini))
+    : query(collection(db, col), where("data", ">=", ini), where("data", "<=", fim));
+  if (pararBloq) pararBloq();
+  if (pararDet) pararDet();
+  pararBloq = onSnapshot(faixa("bloqueios"), (snap) => { bloqueios = snap.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); }, () => {});
+  if (papel === "admin") pararDet = onSnapshot(faixa("bloqueios_detalhe"), (snap) => {
+    detalhes = {}; snap.docs.forEach((d) => { detalhes[d.id] = d.data(); }); desenhar();
+  }, () => {});
+}
+
+function linhaBloqueio(b) {
+  const d = detalhes[b.id];
+  const titulo = d ? d.titulo : "Ocupado · Bia (Google Agenda)";
+  const sub = d ? ["Google Agenda da Bia", d.local].filter(Boolean).join(" · ") : "Compromisso que já estava na agenda dela";
+  return '<div class="item agenda-item bloqueio">' +
+    '<span class="hora">' + (b.diaTodo ? "Dia<small>todo</small>" : esc(b.hora) + "<small>" + esc(b.duracao) + " min</small>") + "</span>" +
+    '<span class="item-corpo"><b>🔒 ' + esc(titulo) + "</b><small>" + esc(sub) + "</small></span>" +
+    (d && /^https:\/\/meet\.google\.com\//.test(d.meet || "") ? '<span class="item-acoes"><a class="btn peq contorno" target="_blank" rel="noopener" href="' + esc(d.meet) + '">Entrar no Meet</a></span>' : "") +
+  "</div>";
 }
 
 function desenhar() {
@@ -87,11 +109,15 @@ function desenhar() {
   $("resumo").textContent = ativos.length
     ? ativos.length + (ativos.length === 1 ? " atendimento" : " atendimentos") + " · " + conf + " confirmado(s)" + (falta ? " · " + falta + " a confirmar" : "")
     : "Nenhum atendimento " + (visao === "dia" ? "neste dia." : "nesta semana.");
-  if (!itens.length) { $("lista").innerHTML = '<p class="vazio">Agenda livre. Toque em “+ Novo agendamento”.</p>'; return; }
+  if (!itens.length && !bloqueios.length) { $("lista").innerHTML = '<p class="vazio">Agenda livre. Toque em “+ Novo agendamento”.</p>'; return; }
 
+  const tudo = itens.map((i) => ({ t: "a", i, k: i.data + i.hora }))
+    .concat(bloqueios.map((b) => ({ t: "b", i: b, k: b.data + (b.diaTodo ? "00:00" : b.hora) })))
+    .sort((x, y) => x.k.localeCompare(y.k));
   let html = "", ultimoDia = "";
-  itens.forEach((i) => {
+  tudo.forEach(({ t, i }) => {
     if (visao === "semana" && i.data !== ultimoDia) { ultimoDia = i.data; html += '<h3 class="sep-dia">' + esc(dataBonita(i.data)) + "</h3>"; }
+    if (t === "b") { html += linhaBloqueio(i); return; }
     const wa = mensagemConfirmacao(i);
     html +=
       '<div class="item agenda-item' + (i.status === "Cancelado" ? " apagado" : "") + '">' +
@@ -182,6 +208,10 @@ $("form").addEventListener("submit", async (e) => {
 
   // horário em conflito com o mesmo profissional (só avisa; às vezes é proposital)
   const ini = minutos(dados.hora), fim = ini + dados.duracao;
+  // compromisso que já estava na Google Agenda da Bia (vale para atendimentos com ela)
+  const bloq = /bia/i.test(dados.profissional) && bloqueios.find((x) => x.data === dados.data &&
+    (x.diaTodo || (minutos(x.hora) < fim && minutos(x.hora) + (x.duracao || 0) > ini)));
+  if (bloq && !confirm("A Bia já tem um compromisso na Google Agenda " + (bloq.diaTodo ? "neste dia (dia todo)" : "às " + bloq.hora) + ".\n\nAgendar mesmo assim?")) return;
   const choque = itens.find((x) => x.id !== editando && x.data === dados.data && x.status !== "Cancelado"
     && (x.profissional || "") === dados.profissional && minutos(x.hora) < fim && minutos(x.hora) + (x.duracao || 50) > ini);
   if (choque && !confirm("Já tem " + choque.clienteNome + " às " + choque.hora + " com " + (choque.profissional || "o mesmo profissional") + ".\n\nAgendar mesmo assim?")) return;
@@ -215,7 +245,8 @@ if (URL_GOOGLE) {
     try {
       const r = await chamarGoogle({ acao: "tudo" });
       if (!r || !r.ok) aviso("Não deu para sincronizar: " + ((r && r.erro) || "sem resposta"), true);
-      else aviso("Google Agenda em dia: " + r.criados + " criado(s), " + r.atualizados + " atualizado(s), " + r.removidos + " removido(s)" + (r.erros ? ", " + r.erros + " com erro" : "") + ".", !!r.erros);
+      else aviso("Google Agenda em dia: " + r.criados + " criado(s), " + r.atualizados + " atualizado(s), " + r.removidos + " removido(s)" +
+        (r.importados ? " · da agenda da Bia: " + (r.importados.novos + r.importados.atualizados) + " trazido(s)" : "") + (r.erros ? ", " + r.erros + " com erro" : "") + ".", !!r.erros);
     } catch (e) { aviso("Sem conexão com a Google Agenda. Tente de novo.", true); }
     finally { b.disabled = false; b.textContent = "Sincronizar com Google"; }
   });

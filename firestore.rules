@@ -79,6 +79,17 @@ service cloud.firestore {
       allow delete: if tem(['admin']);
     }
 
+    // Compromissos que já estavam na Google Agenda da Bia (trazidos pelo robô).
+    // A equipe vê só o horário ("Ocupado"); título, local e link do Meet ficam em bloqueios_detalhe, só para a Bia.
+    match /bloqueios/{id} {
+      allow read: if equipe() || robo();
+      allow write: if robo();
+    }
+    match /bloqueios_detalhe/{id} {
+      allow read: if tem(['admin']);
+      allow write: if robo();
+    }
+
     // Vendas (gráfica e serviços). Apagar só a Bia; a equipe marca como cancelada.
     match /vendas/{id} {
       allow read: if equipe();
