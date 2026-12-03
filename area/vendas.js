@@ -80,7 +80,7 @@ $("limpar").addEventListener("click", limpar);
 /* ---------- clientes (opcional na venda) ---------- */
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
+  $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
 }, () => {});
 
 /* ---------- salvar ---------- */

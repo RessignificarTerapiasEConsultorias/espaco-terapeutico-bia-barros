@@ -17,7 +17,7 @@ mascaraTel($("whatsapp"));
 let clientes = [];
 let editando = null; // id do cliente aberto, ou null para novo
 
-const CORES = { "Novo contato": "azul", "Em conversa": "amarelo", "Agendado": "lilas", "Em atendimento": "verde", "Concluído": "cinza", "Não seguiu": "vermelho" };
+const CORES = { "Lead": "laranja", "Novo contato": "azul", "Em conversa": "amarelo", "Agendado": "lilas", "Em atendimento": "verde", "Concluído": "cinza", "Não seguiu": "vermelho" };
 
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -25,18 +25,32 @@ onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) 
   abrirPeloEndereco();
 }, (e) => { $("contagem").textContent = erroBanco(e); });
 
+// ordem alfabética sem ligar para acento e maiúscula (Ágata junto de Ana)
+const comparaNome = (a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" });
+const ORDENS = {
+  az: comparaNome,
+  za: (a, b) => comparaNome(b, a),
+  recentes: (a, b) => (b.numero || 0) - (a.numero || 0),
+  numero: (a, b) => (a.numero || 0) - (b.numero || 0)
+};
+try { const o = localStorage.getItem("ordemClientes"); if (o && ORDENS[o]) $("ordem").value = o; } catch (e) {}
+$("ordem").addEventListener("change", () => { try { localStorage.setItem("ordemClientes", $("ordem").value); } catch (e) {} });
+
+const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 function filtrados() {
-  const b = $("busca").value.trim().toLowerCase();
+  const b = semAcento($("busca").value.trim());
   const bd = soDigitos(b);
   const st = $("fStatus").value, og = $("fOrigem").value;
   return clientes.filter((c) => {
     if (st && c.status !== st) return false;
     if (og && c.origem !== og) return false;
     if (!b) return true;
-    return (c.nome || "").toLowerCase().includes(b)
-      || (c.responsavel || "").toLowerCase().includes(b)
+    return semAcento(c.nome).includes(b)
+      || semAcento(c.responsavel).includes(b)
+      || semAcento(c.bairro).includes(b)
       || (bd && (soDigitos(c.whatsapp).includes(bd) || String(c.numero) === String(Number(bd))));
-  });
+  }).sort(ORDENS[$("ordem").value] || comparaNome);
 }
 
 function desenhar() {
@@ -51,17 +65,35 @@ function desenhar() {
     '<button type="button" class="item" data-id="' + esc(c.id) + '">' +
       '<span class="num">' + numeroCliente(c.numero) + "</span>" +
       '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" +
-        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.interesse].filter(Boolean).join(" · ")) + "</small></span>" +
+        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="chip ' + (CORES[c.status] || "cinza") + '">' + esc(c.status || "—") + "</span>" +
     "</button>").join("");
 }
 
-["busca", "fStatus", "fOrigem"].forEach((id) => $(id).addEventListener("input", desenhar));
+["busca", "fStatus", "fOrigem", "ordem"].forEach((id) => $(id).addEventListener("input", desenhar));
 $("lista").addEventListener("click", (e) => { const b = e.target.closest(".item"); if (b) abrir(b.dataset.id); });
 $("novo").addEventListener("click", () => abrir(null));
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
-const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "origem", "origemDetalhe", "interesse", "status", "observacao"];
+const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "cep", "endereco", "numeroEnd", "complemento", "bairro", "cidade",
+  "origem", "origemDetalhe", "interesse", "status", "observacao"];
+
+/* CEP: preenche rua, bairro e cidade pelo ViaCEP (só o CEP sai do site). */
+$("cep").addEventListener("input", async () => {
+  const d = soDigitos($("cep").value).slice(0, 8);
+  $("cep").value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+  if (d.length !== 8) { $("cepInfo").textContent = "Digite o CEP para preencher rua, bairro e cidade."; return; }
+  $("cepInfo").textContent = "Buscando…";
+  try {
+    const r = await (await fetch("https://viacep.com.br/ws/" + d + "/json/")).json();
+    if (r.erro) { $("cepInfo").textContent = "CEP não encontrado. Preencha à mão."; return; }
+    if (r.logradouro) $("endereco").value = r.logradouro;
+    if (r.bairro) $("bairro").value = r.bairro;
+    $("cidade").value = [r.localidade, r.uf].filter(Boolean).join(" - ");
+    $("cepInfo").textContent = "Endereço preenchido. Falta o número.";
+    $("numeroEnd").focus();
+  } catch (e) { $("cepInfo").textContent = "Sem conexão com a busca de CEP. Preencha à mão."; }
+});
 
 function abrir(id) {
   editando = id;
@@ -71,6 +103,7 @@ function abrir(id) {
   $("msgForm").textContent = "";
   CAMPOS.forEach((k) => { $(k).value = c ? (c[k] || "") : ""; });
   if (!c) $("status").value = "Novo contato";
+  $("cepInfo").textContent = "Digite o CEP para preencher rua, bairro e cidade.";
   $("dlgTitulo").textContent = c ? numeroCliente(c.numero) + " · " + c.nome : "Novo cliente";
   const wa = c && linkWhats(c.whatsapp, "Olá, " + primeiroNome(c.nome) + "! Aqui é do Espaço Terapêutico Bia Barros.");
   $("btnWhats").hidden = !wa; if (wa) $("btnWhats").href = wa;

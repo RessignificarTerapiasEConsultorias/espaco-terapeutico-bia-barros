@@ -22,9 +22,15 @@
   </div>
 
   <div class="filtros">
-    <input type="search" id="busca" placeholder="Buscar por nome, número ou WhatsApp" aria-label="Buscar cliente">
+    <input type="search" id="busca" placeholder="Buscar por nome, número, WhatsApp ou bairro" aria-label="Buscar cliente">
     <select id="fStatus" aria-label="Filtrar por status"></select>
     <select id="fOrigem" aria-label="Filtrar por origem"></select>
+    <select id="ordem" aria-label="Ordem da lista">
+      <option value="az">Ordem: A a Z</option>
+      <option value="za">Ordem: Z a A</option>
+      <option value="recentes">Mais recentes primeiro</option>
+      <option value="numero">Por número</option>
+    </select>
   </div>
 
   <div id="lista" class="lista"></div>
@@ -42,6 +48,14 @@
       <label>E-mail<input id="email" type="email" maxlength="120"></label>
       <label>Data de nascimento<input id="nascimento" type="date"></label>
       <label>Responsável (se for criança)<input id="responsavel" maxlength="120" placeholder="Nome do pai, mãe ou responsável"></label>
+      <p class="largo subtitulo-form">Endereço</p>
+      <label>CEP<input id="cep" inputmode="numeric" maxlength="9" placeholder="28010-000" autocomplete="postal-code"><small id="cepInfo">Digite o CEP para preencher rua, bairro e cidade.</small></label>
+      <label>Rua / avenida<input id="endereco" maxlength="150" autocomplete="address-line1"></label>
+      <label>Número<input id="numeroEnd" maxlength="12" placeholder="Ex.: 56 ou s/n"></label>
+      <label>Complemento<input id="complemento" maxlength="80" placeholder="Apto, bloco, casa…"></label>
+      <label>Bairro<input id="bairro" maxlength="80"></label>
+      <label>Cidade / UF<input id="cidade" maxlength="80" placeholder="Campos dos Goytacazes - RJ"></label>
+      <p class="largo subtitulo-form">Atendimento</p>
       <label>Como chegou<select id="origem"></select></label>
       <label>Detalhe da origem<input id="origemDetalhe" maxlength="120" placeholder="Ex.: indicação da Dra. Ana, palestra da escola X"></label>
       <label>Interesse<select id="interesse"></select></label>

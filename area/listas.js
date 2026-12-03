@@ -29,7 +29,9 @@ export const ORIGENS = [
 ];
 
 // Do primeiro contato até virar paciente (ou não seguir).
+// Lead: contato captado (evento, palestra, formulário, panfleto) com quem ainda não houve conversa.
 export const STATUS_CLIENTE = [
+  "Lead",
   "Novo contato",
   "Em conversa",
   "Agendado",

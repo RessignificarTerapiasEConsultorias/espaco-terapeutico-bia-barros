@@ -165,3 +165,9 @@ a.modulo:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(61,73,34,.
 @media (max-width:600px){.cabeca-acoes{width:100%}.cabeca-acoes .btn{flex:1}}
 .agenda-item.bloqueio{background:#F3F1EC;border-style:dashed}
 .agenda-item.bloqueio .item-corpo b{color:var(--suave)}
+/* cadastro: ordem, Lead e endereço */
+.filtros{grid-template-columns:2fr 1fr 1fr 1fr}
+.chip.laranja{background:#FCE7D6;color:#8A4A14}
+.subtitulo-form{margin:6px 0 -4px;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ouro-esc);border-top:1px solid var(--borda);padding-top:10px}
+@media (max-width:600px){.filtros{grid-template-columns:1fr 1fr}}
+.grade-form label{align-content:start}

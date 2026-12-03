@@ -48,7 +48,7 @@ const CORES = { Agendado: "azul", Confirmado: "verde", Realizado: "cinza", Falto
 /* ---------- clientes (para escolher no agendamento) ---------- */
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(rotulo(c)) + '">').join("");
+  $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '">').join("");
   const pre = new URLSearchParams(location.search).get("cliente");
   if (pre && clientes.length) {
     history.replaceState(null, "", location.pathname);
@@ -226,7 +226,7 @@ $("form").addEventListener("submit", async (e) => {
       const novoRef = await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
       avisarGoogle(novoRef.id);
       // cliente que ainda estava em contato passa para "Agendado"
-      if (c && ["Novo contato", "Em conversa", "Não seguiu"].includes(c.status)) {
+      if (c && ["Lead", "Novo contato", "Em conversa", "Não seguiu"].includes(c.status)) {
         updateDoc(doc(db, "clientes", c.id), { status: "Agendado", atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }).catch(() => {});
       }
       aviso("Agendado: " + c.nome + ", " + dataBonita(dados.data, false) + " às " + dados.hora + ".");
