@@ -1,0 +1,80 @@
+/* Recibo no modelo do PDF do Espaço (A4). Na tela os campos são editáveis; no PDF e na impressão viram texto sobre a linha. */
+.folha-moldura{display:flex;justify-content:center}
+.folha{--ouro:#B8964E;--salvia:#9DB8B3;--tinta:#2E2E2E;--cinza:#6F6F6F;--creme-r:#F7F0E2;
+  width:100%;max-width:794px;background:#fff;color:var(--tinta);font-family:"Poppins",Arial,sans-serif;font-size:13px;line-height:1.35;
+  box-shadow:0 10px 30px rgba(0,0,0,.12);border-radius:4px;padding:0 44px 28px;position:relative;box-sizing:border-box}
+.faixa-topo{height:6px;background:var(--ouro);margin:0 -44px 20px}
+.folha input,.folha textarea{font:inherit;color:var(--tinta);background:transparent;border:0;border-bottom:1px solid #D9C9A3;border-radius:0;padding:2px 4px;min-width:0;width:100%}
+.folha input:focus,.folha textarea:focus{outline:none;background:#FFFBEF;border-bottom-color:var(--ouro)}
+.folha input[type=checkbox],.folha input[type=radio]{appearance:none;-webkit-appearance:none;width:15px;height:15px;min-width:15px;border:1.5px solid var(--ouro);border-radius:2px;margin:0;padding:0;display:inline-grid;place-content:center;cursor:pointer;background:#fff}
+.folha input[type=checkbox]:checked::after,.folha input[type=radio]:checked::after{content:"✓";font-size:12px;font-weight:700;color:var(--tinta);line-height:1}
+.r-topo{display:grid;grid-template-columns:120px 1fr 168px;gap:18px;align-items:start;margin-bottom:8px}
+.r-logo{width:120px;height:auto}
+.r-titulo h2{font-family:"Poppins",sans-serif;font-weight:700;font-size:40px;letter-spacing:.02em;margin:0 0 4px;color:#3A3A3A;line-height:1}
+.r-titulo p{margin:0;color:var(--cinza);font-size:11.5px;line-height:1.45}
+.r-caixas{display:grid;gap:10px}
+.r-caixa{background:var(--creme-r);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.r-caixa span{font-size:9.5px;font-weight:600;color:var(--ouro);letter-spacing:.04em}
+.r-valor{display:flex;align-items:center;gap:6px}
+.r-valor b{font-size:17px}
+.r-valor input{font-weight:600;font-size:15px}
+.linha2{display:flex;gap:22px}
+.w30{flex:0 0 32%}.w40{flex:0 0 42%}.w50{flex:1}.w60{flex:1}.w70{flex:1}
+.campo{display:flex;align-items:flex-end;gap:8px;margin:7px 0;font-weight:400}
+.campo span{white-space:nowrap;flex-shrink:0}
+.campo.coluna{flex-direction:column;align-items:stretch;gap:2px}
+.campo.coluna textarea{resize:vertical;border:0;line-height:24px;background:repeating-linear-gradient(transparent 0 23px,#D9C9A3 23px 24px);padding:0 4px;min-height:72px}
+.parenteses span{font-size:16px}
+.pequeno .campo{font-size:11.5px;color:var(--cinza)}
+.secao{display:flex;align-items:center;gap:10px;margin:11px 0 5px;font-family:"Poppins",sans-serif;font-size:11px;font-weight:600;color:var(--ouro);letter-spacing:.03em}
+.secao::after{content:"";flex:1;height:1px;background:var(--salvia)}
+.marcas{display:flex;flex-wrap:wrap;gap:7px 20px;margin:5px 0 3px}
+.marcas.coluna{flex-direction:column;gap:8px}
+.opc{display:inline-flex;flex-wrap:wrap;max-width:100%;align-items:center;gap:7px;cursor:pointer;font-weight:400;font-family:inherit;color:inherit;font-size:inherit}
+.opc.crescer{flex:1;min-width:220px}
+.linha-inline{width:auto!important;flex:1;min-width:80px}
+.linha-inline.curto{flex:0 0 46px;min-width:46px;text-align:center}
+.linha-inline.curto2{flex:0 0 62px;min-width:62px;text-align:center}
+.data-local{display:flex;align-items:flex-end;gap:8px;margin:18px 0 0;flex-wrap:wrap}
+.data-local #mes{flex:0 0 130px}
+.assinatura{display:flex;flex-direction:column;align-items:center;margin:38px 0 14px;gap:2px}
+.linha-ass{width:290px;max-width:80%;border-top:1px solid var(--tinta);margin-bottom:6px}
+.assinatura b{font-weight:600}
+.assinatura span{color:var(--cinza);font-size:12px}
+.r-rodape{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.r-rodape em{margin-left:auto;font-size:10.5px;color:var(--cinza)}
+.buscar-cliente{max-width:794px;margin:0 auto 14px}
+.buscar-cliente label{display:grid;gap:6px;font-weight:700;font-size:.9rem}
+.buscar-cliente input{font:inherit;padding:.7em .9em;border:1.5px solid var(--borda);border-radius:12px;background:var(--papel)}
+.centro-txt{text-align:center;margin-top:12px}
+
+/* modo "papel": usado no PDF e na impressão (campos viram texto) */
+.folha .txt{display:inline-block;border-bottom:1px solid #D9C9A3;padding:2px 4px;min-height:1.35em;flex:1;white-space:pre-wrap;word-break:break-word}
+.folha .txt.curto{flex:0 0 46px;text-align:center}.folha .txt.curto2{flex:0 0 62px;text-align:center}
+.folha .txt.multi{border:0;line-height:24px;background:repeating-linear-gradient(transparent 0 23px,#D9C9A3 23px 24px);min-height:72px;display:block}
+.folha .caixa-marca{width:15px;height:15px;min-width:15px;border:1.5px solid var(--ouro);border-radius:2px;display:inline-grid;place-content:center;font-size:12px;font-weight:700;line-height:1}
+.folha.exportando{width:794px;max-width:none;box-shadow:none;border-radius:0;height:1100px;overflow:hidden}
+
+@media (max-width:700px){
+  .campo{flex-wrap:wrap}
+  .campo span{white-space:normal}
+  .data-local{gap:6px}
+  .folha{padding:0 16px 22px;font-size:12.5px}
+  .faixa-topo{margin:0 -16px 18px}
+  .r-topo{grid-template-columns:80px 1fr}
+  .r-logo{width:80px}
+  .r-titulo h2{font-size:30px}
+  .r-caixas{grid-column:1/-1;grid-template-columns:1fr 1fr}
+  .linha2{flex-direction:column;gap:0}
+  .r-rodape em{margin-left:0}
+}
+
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff!important}
+  .topo,.nao-imprimir,.buscar-cliente,#avisoFlutuante{display:none!important}
+  .conteudo{padding:0!important;max-width:none!important}
+  .folha{box-shadow:none;border-radius:0;max-width:none;width:210mm;height:296mm;overflow:hidden}
+  .folha input,.folha textarea{border-bottom-color:#D9C9A3}
+  .folha input::placeholder{color:transparent}
+}

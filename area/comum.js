@@ -19,19 +19,22 @@ export function exigirAcesso(papeis, titulo) {
       const [tok, u] = await Promise.all([user.getIdTokenResult(), getDoc(doc(db, "usuarios", user.uid)).catch(() => null)]);
       const papel = tok.claims.papel || "pendente";
       if (!u || !u.exists() || u.data().senhaDefinida !== true || !papeis.includes(papel)) { location.href = "./"; return; }
-      montarTopo(titulo, user);
+      montarTopo(titulo, user, papel);
       document.body.classList.add("pronto");
       resolve({ user, papel });
     });
   });
 }
 
-function montarTopo(titulo, user) {
+function montarTopo(titulo, user, papel) {
+  const equipe = ["admin", "consultor", "recepcao"].includes(papel);
+  const links = (equipe ? [["clientes.html", "Clientes"], ["agenda.html", "Agenda"], ["vendas.html", "Vendas"]] : [["./", "Painel"]])
+    .concat([["recibo.html", "Recibo"]]);
   const h = document.createElement("header");
   h.className = "topo";
   h.innerHTML =
     '<a href="./" class="marca"><img src="../img/logo-espaco.png" alt="" width="36" height="37"><span>' + esc(titulo) + "</span></a>" +
-    '<nav class="atalhos" aria-label="Módulos"><a href="clientes.html">Clientes</a><a href="agenda.html">Agenda</a><a href="vendas.html">Vendas</a></nav>' +
+    '<nav class="atalhos" aria-label="Módulos">' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + "</a>").join("") + "</nav>" +
     '<div class="quem"><span>' + esc(user.email) + '</span><button class="link" type="button" id="sairTopo">Sair</button></div>';
   document.body.prepend(h);
   h.querySelectorAll(".atalhos a").forEach((a) => { if (location.pathname.endsWith(a.getAttribute("href"))) a.classList.add("ativo"); });

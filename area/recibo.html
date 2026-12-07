@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Recibo · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+<link rel="stylesheet" href="recibo.css">
+</head>
+<body class="modulo-pg">
+<main class="conteudo">
+  <div class="cabeca nao-imprimir">
+    <div>
+      <h1>Recibo</h1>
+      <p class="ajuda">Preencha, confira e baixe em PDF ou imprima. Nada fica salvo no sistema.</p>
+    </div>
+    <div class="cabeca-acoes">
+      <button class="btn contorno" type="button" id="limpar">Limpar</button>
+      <button class="btn contorno" type="button" id="imprimir">Imprimir</button>
+      <button class="btn" type="button" id="baixar">Baixar PDF</button>
+    </div>
+  </div>
+
+  <div class="buscar-cliente nao-imprimir" id="caixaCliente" hidden>
+    <label>Preencher com um cliente do cadastro (opcional)
+      <input id="cliente" list="listaClientes" autocomplete="off" placeholder="Digite o nome ou o número">
+      <datalist id="listaClientes"></datalist>
+    </label>
+  </div>
+
+  <div class="folha-moldura">
+    <article class="folha" id="folha">
+      <div class="faixa-topo"></div>
+
+      <header class="r-topo">
+        <img src="../img/logo-espaco.png" alt="Espaço Terapêutico Bia Barros" class="r-logo">
+        <div class="r-titulo">
+          <h2>RECIBO</h2>
+          <p>Espaço Terapêutico Bia Barros<br>Clínica Integrada de Saúde Mental e Inclusão<br>Campos dos Goytacazes/RJ<br>WhatsApp (22) 99613-4616<br>Instagram @espacoterapeuticobiabarros</p>
+        </div>
+        <div class="r-caixas">
+          <div class="r-caixa"><span>Nº DO RECIBO</span><input id="numero" maxlength="20" aria-label="Número do recibo"></div>
+          <div class="r-caixa"><span>VALOR</span><div class="r-valor"><b>R$</b><input id="valorTopo" inputmode="decimal" maxlength="14" aria-label="Valor" placeholder="0,00"></div></div>
+        </div>
+      </header>
+
+      <div class="linha2 pequeno">
+        <label class="campo w40"><span>CNPJ:</span><input id="cnpj" maxlength="20"></label>
+        <label class="campo w60"><span>Endereço:</span><input id="enderecoEspaco" maxlength="120"></label>
+      </div>
+
+      <h3 class="secao"><span>RECEBEMOS DE</span></h3>
+      <label class="campo"><span>Nome:</span><input id="nome" maxlength="120"></label>
+      <div class="linha2">
+        <label class="campo w50"><span>CPF/CNPJ:</span><input id="documento" maxlength="20"></label>
+        <label class="campo w50"><span>Telefone:</span><input id="telefone" inputmode="tel" maxlength="16"></label>
+      </div>
+      <label class="campo"><span>Paciente ou aluno (se não for quem pagou):</span><input id="paciente" maxlength="120"></label>
+      <div class="linha2">
+        <label class="campo w30"><span>A importância de R$</span><input id="valor" inputmode="decimal" maxlength="14" placeholder="0,00"></label>
+        <label class="campo w70 parenteses"><span>(</span><input id="extenso" maxlength="160" aria-label="Valor por extenso"><span>)</span></label>
+      </div>
+
+      <h3 class="secao"><span>REFERENTE A</span></h3>
+      <div class="marcas">
+        <label class="opc"><input type="checkbox" name="ref" value="Terapia"> Terapia</label>
+        <label class="opc"><input type="checkbox" name="ref" value="Intervenção Pedagógica"> Intervenção Pedagógica</label>
+        <label class="opc"><input type="checkbox" name="ref" value="Avaliação Neuropsicopedagógica"> Avaliação Neuropsicopedagógica</label>
+        <label class="opc"><input type="checkbox" name="ref" value="Therapy Sênior"> Therapy Sênior</label>
+        <label class="opc"><input type="checkbox" name="ref" value="Gráfica"> Gráfica Bia Barros Produções</label>
+        <label class="opc crescer"><input type="checkbox" name="ref" value="Outro" id="refOutro"> Outro: <input id="outro" class="linha-inline" maxlength="60" aria-label="Outro serviço"></label>
+      </div>
+      <label class="campo coluna"><span>Descrição (sessões, período, itens da gráfica):</span>
+        <textarea id="descricao" rows="4" maxlength="400"></textarea>
+      </label>
+      <label class="campo"><span>Data ou período do serviço:</span><input id="periodo" maxlength="80"></label>
+
+      <h3 class="secao"><span>FORMA DE PAGAMENTO</span></h3>
+      <div class="marcas">
+        <label class="opc"><input type="checkbox" name="forma" value="Pix"> Pix</label>
+        <label class="opc"><input type="checkbox" name="forma" value="Dinheiro"> Dinheiro</label>
+        <label class="opc"><input type="checkbox" name="forma" value="Cartão de débito"> Cartão de débito</label>
+        <label class="opc"><input type="checkbox" name="forma" value="Transferência"> Transferência</label>
+        <label class="opc"><input type="checkbox" name="forma" value="Cartão de crédito" id="formaCredito"> Cartão de crédito em <input id="parcelas" class="linha-inline curto" inputmode="numeric" maxlength="3" aria-label="Parcelas"> vezes</label>
+      </div>
+
+      <h3 class="secao"><span>SITUAÇÃO</span></h3>
+      <div class="marcas coluna">
+        <label class="opc"><input type="radio" name="situacao" value="integral" checked> Pago integralmente</label>
+        <label class="opc"><input type="radio" name="situacao" value="parcial" id="sitParcial"> Pagamento parcial. Saldo de R$ <input id="saldo" class="linha-inline" inputmode="decimal" maxlength="14" aria-label="Saldo"> até <input id="saldoAte" class="linha-inline" maxlength="20" aria-label="Pagar saldo até"></label>
+      </div>
+
+      <p class="data-local">Campos dos Goytacazes, <input id="dia" class="linha-inline curto" maxlength="2" inputmode="numeric" aria-label="Dia"> de <input id="mes" class="linha-inline" maxlength="12" aria-label="Mês"> de <input id="ano" class="linha-inline curto2" maxlength="4" inputmode="numeric" aria-label="Ano"></p>
+
+      <div class="assinatura">
+        <div class="linha-ass"></div>
+        <b>Bia Barros</b>
+        <span>Espaço Terapêutico Bia Barros</span>
+      </div>
+
+      <footer class="r-rodape">
+        <label class="opc"><input type="radio" name="via" value="cliente" checked> Via do cliente</label>
+        <label class="opc"><input type="radio" name="via" value="espaco"> Via do espaço</label>
+        <em>Damos plena quitação do valor recebido acima descrito.</em>
+      </footer>
+    </article>
+  </div>
+  <p class="ajuda nao-imprimir centro-txt">Dica: para a via do espaço, marque "Via do espaço" e baixe de novo.</p>
+</main>
+
+<script src="../firebase-config.js"></script>
+<script type="module" src="recibo.js"></script>
+</body>
+</html>
