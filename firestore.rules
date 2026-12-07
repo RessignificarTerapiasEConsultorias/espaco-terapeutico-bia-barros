@@ -90,9 +90,34 @@ service cloud.firestore {
       allow write: if robo();
     }
 
+    // ===== DRE =====
+    // Bia e consultoria: tudo. Michelle (recepção) e Roberto (financeiro): lançam e veem o DRE.
+    function dre() { return tem(['admin', 'consultor', 'recepcao', 'financeiro']); }
+
+    // Plano de contas. O plano padrão (ids "padrao-...") pode ser criado por quem abrir o DRE primeiro;
+    // criar outras contas, renomear ou desativar: só Bia e consultoria.
+    match /planoContas/{id} {
+      allow read: if dre();
+      allow create: if tem(['admin', 'consultor']) || (dre() && id.matches('padrao-.*'));
+      allow update: if tem(['admin', 'consultor']);
+      allow delete: if false;
+    }
+
+    // Lançamentos de entradas, custos e despesas. Apagar: Bia, consultoria e financeiro.
+    match /lancamentos/{id} {
+      allow read: if dre();
+      allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.valor is number && request.resource.data.valor > 0
+        && request.resource.data.data is string && request.resource.data.contaId is string;
+      allow update: if dre() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.valor is number && request.resource.data.valor > 0;
+      allow delete: if tem(['admin', 'consultor', 'financeiro']);
+    }
+
     // Vendas (gráfica e serviços). Apagar só a Bia; a equipe marca como cancelada.
+    // O financeiro só lê (as vendas entram no DRE como receita).
     match /vendas/{id} {
-      allow read: if equipe();
+      allow read: if equipe() || tem(['financeiro']);
       allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.total is number && request.resource.data.total >= 0;
       allow update: if equipe() && request.resource.data.criadoPor == resource.data.criadoPor

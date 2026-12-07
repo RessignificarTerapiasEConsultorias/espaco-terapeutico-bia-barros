@@ -42,7 +42,7 @@ const MODULOS = [
   { titulo: "Recibo", desc: "Preencha o recibo do Espaço e baixe em PDF ou imprima.", papeis: ["admin", "consultor", "recepcao", "financeiro", "pendente"], pronto: true, link: "recibo.html" },
   { titulo: "Fichas e anamnese", desc: "Informações clínicas dos pacientes. Só a Bia vê.", papeis: ["admin"], pronto: false },
   { titulo: "Resultados dos testes", desc: "Travas Mentais, Travas em Família e outros. Só a Bia vê.", papeis: ["admin"], pronto: false },
-  { titulo: "Financeiro e DRE", desc: "Entradas, saídas e resultado do mês.", papeis: ["admin", "consultor", "financeiro"], pronto: false }
+  { titulo: "Financeiro e DRE", desc: "Entradas, custos e despesas, DRE do ano, painel e leituras do mês.", papeis: ["admin", "consultor", "recepcao", "financeiro"], pronto: true, link: "dre.html" }
 ];
 
 function mostrar(id) {

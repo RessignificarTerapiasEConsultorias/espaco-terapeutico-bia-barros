@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>DRE · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+<link rel="stylesheet" href="dre.css">
+</head>
+<body class="modulo-pg">
+<main class="conteudo">
+  <div class="cabeca">
+    <div>
+      <h1>DRE</h1>
+      <p class="ajuda">Entradas, custos e despesas do Espaço. As vendas do módulo Vendas entram sozinhas como receita.</p>
+    </div>
+    <div class="periodo">
+      <label>Ano<select id="selAno"></select></label>
+      <label>Mês<select id="selMes"></select></label>
+    </div>
+  </div>
+
+  <div class="abas" role="tablist">
+    <button type="button" class="aba ativo" data-aba="lancar">Lançar</button>
+    <button type="button" class="aba" data-aba="dre">DRE do ano</button>
+    <button type="button" class="aba" data-aba="painel">Painel e leituras</button>
+    <button type="button" class="aba" data-aba="contas" id="abaContas" hidden>Plano de contas</button>
+  </div>
+
+  <!-- LANÇAR -->
+  <section data-painel="lancar" class="grade-dre">
+    <div class="painel-caixa">
+      <h2 id="tituloForm">Novo lançamento</h2>
+      <form id="formLanc" novalidate class="form-dre">
+        <div class="alterna largo-total" role="group" aria-label="Tipo">
+          <button type="button" data-tipo="receita" class="ativo">Entrada</button>
+          <button type="button" data-tipo="cmv">Custo direto</button>
+          <button type="button" data-tipo="despesa">Despesa</button>
+        </div>
+        <p class="ajuda" id="dicaTipo"></p>
+        <div class="dois">
+          <label>Data<input type="date" id="lData" required></label>
+          <label>Valor (R$)<input id="lValor" inputmode="decimal" placeholder="0,00" maxlength="14" required></label>
+        </div>
+        <label>Conta<select id="lConta" required></select></label>
+        <label>Descrição (opcional)<input id="lDesc" maxlength="140" placeholder="Ex.: aluguel de dezembro, 4 sessões da Maria"></label>
+        <p class="msg" id="msgLanc" role="alert"></p>
+        <div class="janela-acoes">
+          <button type="button" class="btn contorno" id="lCancelar" hidden>Cancelar edição</button>
+          <span class="espaco"></span>
+          <button type="submit" class="btn" id="lSalvar">Salvar lançamento</button>
+        </div>
+      </form>
+    </div>
+    <div class="painel-caixa">
+      <h2 id="tituloMes">Lançamentos do mês</h2>
+      <div class="resumo-caixas tres" id="totaisMes"></div>
+      <input type="search" id="filtro" placeholder="Filtrar por conta ou descrição" aria-label="Filtrar lançamentos">
+      <div class="lista" id="listaLanc"></div>
+    </div>
+  </section>
+
+  <!-- DRE DO ANO -->
+  <section data-painel="dre" hidden>
+    <div class="painel-caixa">
+      <label class="check"><input type="checkbox" id="mostrarZeradas"> Mostrar contas sem valor no ano</label>
+      <div class="tabela-wrap"><table class="dre-tab" id="tabDre"></table></div>
+      <p class="ajuda">As linhas marcadas com “Vendas” vêm do módulo Vendas (vendas canceladas não entram).</p>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <section data-painel="painel" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="painel-caixa"><h2 id="tituloLeituras">Leituras do mês</h2><ul class="leituras" id="leituras"></ul></div>
+    <div class="graficos">
+      <div class="painel-caixa"><h2>Entradas x saídas por mês</h2><div class="graf"><canvas id="g1"></canvas></div></div>
+      <div class="painel-caixa"><h2>Resultado por mês</h2><div class="graf"><canvas id="g2"></canvas></div></div>
+      <div class="painel-caixa"><h2>Para onde vai o dinheiro (no ano)</h2><div class="graf"><canvas id="g3"></canvas></div></div>
+      <div class="painel-caixa"><h2>Receita por serviço (no ano)</h2><div class="graf"><canvas id="g4"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- PLANO DE CONTAS (Bia e consultoria) -->
+  <section data-painel="contas" hidden>
+    <div class="painel-caixa">
+      <h2>Plano de contas</h2>
+      <p class="ajuda">Contas desativadas somem da hora de lançar, mas continuam no histórico.</p>
+      <form id="formConta" class="tres-col" novalidate>
+        <label>Tipo<select id="cTipo"><option value="receita">Entrada</option><option value="cmv">Custo direto</option><option value="despesa">Despesa</option></select></label>
+        <label>Grupo<input id="cGrupo" list="listaGrupos" maxlength="60" placeholder="Ex.: Marketing e captação"><datalist id="listaGrupos"></datalist></label>
+        <label>Nome da conta<input id="cNome" maxlength="80"></label>
+        <button type="submit" class="btn">Adicionar conta</button>
+      </form>
+      <p class="msg" id="msgConta" role="alert"></p>
+      <div class="tabela-wrap"><table class="dre-tab contas-tab" id="tabContas"></table></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="../firebase-config.js"></script>
+<script type="module" src="dre.js"></script>
+</body>
+</html>
