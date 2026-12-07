@@ -90,12 +90,24 @@ service cloud.firestore {
       allow write: if robo();
     }
 
-    // ===== DRE =====
-    // Bia e consultoria: tudo. Michelle (recepção) e Roberto (financeiro): lançam e veem o DRE.
+    // ===== DRE do Espaço =====
+    // Bia, consultoria e Roberto (financeiro): tudo. Michelle (recepção): lança e vê só o que não é restrito
+    // (palestras, NR-1 e imersões ficam com o Roberto).
     function dre() { return tem(['admin', 'consultor', 'recepcao', 'financeiro']); }
+    function dreCompleto() { return tem(['admin', 'consultor', 'financeiro']); }
+    function contaRestrita(id) {
+      return get(/databases/$(database)/documents/planoContas/$(id)).data.get('restrita', false);
+    }
+    // o campo "restrito" do lançamento tem que bater com a conta escolhida
+    function restritoCerto() {
+      return request.resource.data.restrito is bool
+        && request.resource.data.restrito == contaRestrita(request.resource.data.contaId);
+    }
+    function podeVer() { return dreCompleto() || (dre() && resource.data.get('restrito', false) == false); }
+    function podeGravar() { return dreCompleto() || request.resource.data.restrito == false; }
 
     // Plano de contas. O plano padrão (ids "padrao-...") pode ser criado por quem abrir o DRE primeiro;
-    // criar outras contas, renomear ou desativar: só Bia e consultoria.
+    // criar outras contas, renomear, restringir ou desativar: só Bia e consultoria.
     match /planoContas/{id} {
       allow read: if dre();
       allow create: if tem(['admin', 'consultor']) || (dre() && id.matches('padrao-.*'));
@@ -103,15 +115,57 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Lançamentos de entradas, custos e despesas. Apagar: Bia, consultoria e financeiro.
+    // Lançamentos de entradas, custos e despesas.
     match /lancamentos/{id} {
-      allow read: if dre();
+      allow read: if podeVer();
       allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.valor is number && request.resource.data.valor > 0
-        && request.resource.data.data is string && request.resource.data.contaId is string;
-      allow update: if dre() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.data is string && request.resource.data.contaId is string
+        && restritoCerto() && podeGravar();
+      allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.valor is number && request.resource.data.valor > 0
+        && restritoCerto() && podeGravar();
+      allow delete: if dreCompleto();
+    }
+
+    // Contas a pagar e a receber do Espaço. "Dar baixa" vira lançamento.
+    match /pagarReceber/{id} {
+      allow read: if podeVer();
+      allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.valor is number && request.resource.data.valor > 0
+        && request.resource.data.vencimento is string && request.resource.data.contaId is string
+        && restritoCerto() && podeGravar();
+      allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.valor is number && request.resource.data.valor > 0
+        && restritoCerto() && podeGravar();
+      allow delete: if dreCompleto();
+    }
+
+    // Configurações do financeiro (pró-labore definido, saldo em conta).
+    // "espaco": pró-labore definido e saldo do Espaço; "casa": saldo da conta pessoal (só Bia, Roberto e consultoria)
+    match /configFinanceiro/{id} {
+      allow read: if (id == 'espaco' && dre()) || dreCompleto();
+      allow write: if dreCompleto();
+    }
+
+    // ===== Finanças da casa (pessoal) =====
+    // Bia, Roberto e consultoria. Michelle e Lucas não veem nada.
+    function casa() { return tem(['admin', 'consultor', 'financeiro']); }
+    match /pessoalContas/{id} {
+      allow read, create, update: if casa();
+      allow delete: if false;
+    }
+    match /pessoalLancamentos/{id} {
+      allow read, delete: if casa();
+      allow create: if casa() && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.valor is number && request.resource.data.valor > 0;
-      allow delete: if tem(['admin', 'consultor', 'financeiro']);
+      allow update: if casa() && request.resource.data.valor is number && request.resource.data.valor > 0;
+    }
+    match /pessoalPagarReceber/{id} {
+      allow read, delete: if casa();
+      allow create: if casa() && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.valor is number && request.resource.data.valor > 0;
+      allow update: if casa() && request.resource.data.valor is number && request.resource.data.valor > 0;
     }
 
     // Vendas (gráfica e serviços). Apagar só a Bia; a equipe marca como cancelada.

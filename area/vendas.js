@@ -1,6 +1,6 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
 import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO } from "./listas.js";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU } from "./listas.js";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -41,6 +41,13 @@ document.querySelectorAll("[data-tipo]").forEach((b) => b.addEventListener("clic
   adicionar(b.dataset.n, Number(b.dataset.v));
 }));
 $("avulso").addEventListener("click", () => { itens.push({ descricao: "", qtd: 1, unit: 0 }); desenharItens(); const ins = $("itens").querySelectorAll(".desc"); ins[ins.length - 1].focus(); });
+let conheceu = "";
+$("conheceu").innerHTML = COMO_CONHECEU.map((o) => '<button type="button" class="pilula cc" data-c="' + esc(o) + '">' + esc(o) + "</button>").join("");
+$("conheceu").addEventListener("click", (e) => {
+  const b = e.target.closest(".cc"); if (!b) return;
+  conheceu = conheceu === b.dataset.c ? "" : b.dataset.c;   // tocar de novo desmarca
+  $("conheceu").querySelectorAll(".cc").forEach((x) => x.classList.toggle("ativo", x.dataset.c === conheceu));
+});
 $("formas").addEventListener("click", (e) => {
   const b = e.target.closest(".forma"); if (!b) return;
   forma = b.dataset.f;
@@ -74,7 +81,11 @@ $("itens").addEventListener("click", (e) => {
   itens.splice(Number(b.closest(".item-venda").dataset.k), 1); desenharItens();
 });
 
-function limpar() { itens = []; $("cliente").value = ""; $("obs").value = ""; $("msgVenda").textContent = ""; desenharItens(); }
+function limpar() {
+  itens = []; $("cliente").value = ""; $("obs").value = ""; $("msgVenda").textContent = ""; conheceu = "";
+  $("conheceu").querySelectorAll(".cc").forEach((x) => x.classList.remove("ativo"));
+  desenharItens();
+}
 $("limpar").addEventListener("click", limpar);
 
 /* ---------- clientes (opcional na venda) ---------- */
@@ -96,7 +107,7 @@ $("salvar").addEventListener("click", async () => {
   const venda = {
     data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
     tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
-    clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok",
+    clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu,
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   };
   const b = $("salvar"); b.disabled = true;
@@ -134,11 +145,21 @@ function desenhar() {
   validasDia.forEach((v) => { porForma[v.forma] = (porForma[v.forma] || 0) + v.total; });
   $("porForma").textContent = Object.keys(porForma).length
     ? Object.entries(porForma).map(([f, t]) => f + ": " + moeda(t)).join(" · ") : "";
+  // como conheceram (mês inteiro): qual divulgação está trazendo gente
+  const porOrigem = {};
+  validas.forEach((v) => { if (v.comoConheceu) porOrigem[v.comoConheceu] = (porOrigem[v.comoConheceu] || 0) + 1; });
+  const ordem = Object.entries(porOrigem).sort((a, b) => b[1] - a[1]);
+  $("origensMes").hidden = !ordem.length;
+  if (ordem.length) {
+    const max = ordem[0][1];
+    $("origensMes").innerHTML = '<p class="rotulo">Como conheceram (no mês)</p>' + ordem.map(([o, n]) =>
+      '<div class="barra-origem"><span>' + esc(o) + '</span><i style="width:' + Math.max(8, Math.round(n / max * 100)) + '%"></i><b>' + n + "</b></div>").join("");
+  }
   $("lista").innerHTML = doDia.length ? doDia.map((v) =>
     '<div class="item venda' + (v.status === "cancelada" ? " apagado" : "") + '">' +
       '<span class="hora">' + esc(v.hora) + "<small>" + esc(v.tipo) + "</small></span>" +
       '<span class="item-corpo"><b>' + esc(v.itens.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao).join(", ")) + "</b>" +
-        "<small>" + esc([v.forma, v.clienteNome, v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+        "<small>" + esc([v.forma, v.clienteNome, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
         (v.status !== "cancelada" ? '<button type="button" class="link cancelar" data-id="' + esc(v.id) + '">Cancelar</button>' : "") +
       "</span>" +

@@ -53,3 +53,17 @@
   .periodo label{flex:1}
   .periodo select{width:100%}
 }
+/* livros, avisos, pró-labore, contas a pagar e receber */
+.livros{display:inline-flex;background:#fff;border:1.5px solid var(--borda);border-radius:999px;padding:3px;margin:0 0 10px}
+.livros a{text-decoration:none;font-weight:800;font-size:.88rem;color:var(--suave);padding:.45em 1.1em;border-radius:999px}
+.livros a.ativo{background:var(--oliva);color:#fff}
+.aviso-parcial{background:#FBF0CF;color:#6B4E0C;border-radius:12px;padding:10px 14px;font-size:.9rem;margin:0 0 10px}
+.pro-labore{border-top:2px solid var(--creme);margin-top:16px;padding-top:12px;display:grid;gap:10px}
+.pro-labore h3{margin:0;font-size:1.3rem}
+.pro-labore label,.saldo-conta label{display:grid;gap:6px;font-weight:700;font-size:.9rem}
+.saldo-conta{border-top:2px solid var(--creme);margin-top:14px;padding-top:12px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.pr-item.vencido{border-color:#E8B4A8;background:#FFF6F3}
+.pr-item.vencido .hora small{color:#9A3A26;font-weight:800}
+.pr-item.pago{opacity:.75}
+.pagas summary{cursor:pointer;font-weight:700;color:var(--oliva);margin:8px 0}
+.pagas .lista{margin-top:8px}

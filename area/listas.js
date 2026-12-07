@@ -80,3 +80,17 @@ export const PRECOS_GRAFICA = [
     ["Bloquinho de anotações", 8.0]
   ]}
 ];
+
+// "Como conheceu?" na venda do balcão: mede qual divulgação traz gente.
+export const COMO_CONHECEU = [
+  "Passou na frente",
+  "Cartório / Detran",
+  "Padaria Moca",
+  "Portaria de prédio",
+  "Salão, barbearia ou comércio",
+  "Instagram",
+  "Anúncio pago",
+  "Indicação",
+  "Já é cliente do Espaço",
+  "Outro"
+];

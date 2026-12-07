@@ -60,6 +60,11 @@
       <label>Detalhe da origem<input id="origemDetalhe" maxlength="120" placeholder="Ex.: indicação da Dra. Ana, palestra da escola X"></label>
       <label>Interesse<select id="interesse"></select></label>
       <label>Status<select id="status"></select></label>
+      <label>Valor combinado (R$)<input id="valorCombinado" inputmode="decimal" maxlength="12" placeholder="Ex.: 150,00"></label>
+      <label>Cobrança
+        <select id="cobranca"><option value="">—</option><option>Por sessão</option><option>Mensal</option><option>Pacote</option><option>Avaliação (valor fechado)</option><option>Turma (Intervenção Pedagógica)</option></select>
+      </label>
+      <label class="largo">Desconto ou condição especial<input id="motivoDesconto" maxlength="140" placeholder="Ex.: 3 irmãos, 10% de desconto · família do bairro X"></label>
       <label class="largo">Observações
         <textarea id="observacao" rows="3" maxlength="1000" placeholder="Ex.: prefere horário da tarde, ligar depois do dia 10"></textarea>
         <small class="alerta">Não escreva informações clínicas aqui (queixas, diagnósticos, laudos). Isso fica na ficha, que só a Bia vê.</small>

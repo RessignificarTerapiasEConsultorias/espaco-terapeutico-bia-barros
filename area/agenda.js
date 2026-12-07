@@ -164,6 +164,12 @@ $("lista").addEventListener("change", async (e) => {
 
 /* ---------- formulário ---------- */
 $("novo").addEventListener("click", () => abrir(null));
+// ao escolher o cliente, já traz o valor combinado no cadastro (se o campo estiver vazio)
+$("cliente").addEventListener("change", () => {
+  const c = acharCliente($("cliente").value);
+  if (c && c.valorCombinado && !lerValor($("valor").value)) $("valor").value = String(c.valorCombinado.toFixed(2)).replace(".", ",");
+  if (c && c.interesse && !$("servico").value) $("servico").value = c.interesse;
+});
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
 function abrir(id, clientePre) {
@@ -178,7 +184,7 @@ function abrir(id, clientePre) {
   $("servico").value = i ? i.servico || "" : (c && c.interesse) || "";
   $("profissional").value = i ? i.profissional || "" : "Bia Barros";
   $("status").value = i ? i.status : "Agendado";
-  $("valor").value = i && i.valor ? String(i.valor).replace(".", ",") : "";
+  $("valor").value = i && i.valor ? String(i.valor).replace(".", ",") : (c && c.valorCombinado ? String(c.valorCombinado.toFixed(2)).replace(".", ",") : "");
   $("forma").value = i ? i.forma || "" : "";
   $("pago").checked = !!(i && i.pago);
   $("obs").value = i ? i.obs || "" : "";

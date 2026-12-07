@@ -41,6 +41,9 @@
       <p class="rotulo">Pagamento</p>
       <div class="formas" id="formas"></div>
 
+      <p class="rotulo">Como conheceu? <span class="opcional">(pergunte a quem é novo)</span></p>
+      <div class="formas" id="conheceu"></div>
+
       <label>Cliente (opcional)
         <input id="cliente" list="listaClientes" autocomplete="off" placeholder="Nome ou número do cliente">
         <datalist id="listaClientes"></datalist>
@@ -68,6 +71,7 @@
         <div><small>Total do mês</small><b id="totMes">R$ 0,00</b></div>
       </div>
       <p class="ajuda" id="porForma"></p>
+      <div class="origens" id="origensMes" hidden></div>
       <div id="lista" class="lista"></div>
     </section>
   </div>

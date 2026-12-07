@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>DRE · Espaço Terapêutico Bia Barros</title>
+<title>Financeiro · Espaço Terapêutico Bia Barros</title>
 <link rel="icon" href="../img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,8 +16,8 @@
 <main class="conteudo">
   <div class="cabeca">
     <div>
-      <h1>DRE</h1>
-      <p class="ajuda">Entradas, custos e despesas do Espaço. As vendas do módulo Vendas entram sozinhas como receita.</p>
+      <h1 id="titulo">DRE do Espaço</h1>
+      <p class="ajuda" id="subtitulo"></p>
     </div>
     <div class="periodo">
       <label>Ano<select id="selAno"></select></label>
@@ -25,11 +25,19 @@
     </div>
   </div>
 
+  <div class="livros" id="livros" hidden>
+    <a href="dre.html" id="livroEspaco">Espaço</a>
+    <a href="dre.html?livro=casa" id="livroCasa">Casa (pessoal)</a>
+  </div>
+
+  <p class="aviso-parcial" id="avisoParcial" hidden>Você vê e lança as entradas e saídas do dia a dia. Palestras, NR-1, imersões e o pró-labore ficam com o Roberto, então os totais aqui não incluem esses valores.</p>
+
   <div class="abas" role="tablist">
     <button type="button" class="aba ativo" data-aba="lancar">Lançar</button>
-    <button type="button" class="aba" data-aba="dre">DRE do ano</button>
+    <button type="button" class="aba" data-aba="contas-pr">A pagar e receber</button>
+    <button type="button" class="aba" data-aba="dre" id="abaDre">DRE do ano</button>
     <button type="button" class="aba" data-aba="painel">Painel e leituras</button>
-    <button type="button" class="aba" data-aba="contas" id="abaContas" hidden>Plano de contas</button>
+    <button type="button" class="aba" data-aba="plano" id="abaPlano" hidden>Plano de contas</button>
   </div>
 
   <!-- LANÇAR -->
@@ -37,11 +45,7 @@
     <div class="painel-caixa">
       <h2 id="tituloForm">Novo lançamento</h2>
       <form id="formLanc" novalidate class="form-dre">
-        <div class="alterna largo-total" role="group" aria-label="Tipo">
-          <button type="button" data-tipo="receita" class="ativo">Entrada</button>
-          <button type="button" data-tipo="cmv">Custo direto</button>
-          <button type="button" data-tipo="despesa">Despesa</button>
-        </div>
+        <div class="alterna largo-total" role="group" aria-label="Tipo" id="tiposLanc"></div>
         <p class="ajuda" id="dicaTipo"></p>
         <div class="dois">
           <label>Data<input type="date" id="lData" required></label>
@@ -56,6 +60,21 @@
           <button type="submit" class="btn" id="lSalvar">Salvar lançamento</button>
         </div>
       </form>
+
+      <div class="pro-labore" id="caixaProLabore" hidden>
+        <h3>Pró-labore</h3>
+        <p class="ajuda">Sai do Espaço como despesa e entra na Casa como renda, de uma vez só.</p>
+        <div class="dois">
+          <label>Valor definido por mês<input id="plDefinido" inputmode="decimal" placeholder="0,00" maxlength="14"></label>
+          <label>Data do pagamento<input type="date" id="plData"></label>
+        </div>
+        <p class="ajuda" id="plStatus"></p>
+        <div class="janela-acoes">
+          <button type="button" class="btn contorno" id="plSalvarValor">Salvar valor definido</button>
+          <span class="espaco"></span>
+          <button type="button" class="btn" id="plLancar">Lançar pró-labore</button>
+        </div>
+      </div>
     </div>
     <div class="painel-caixa">
       <h2 id="tituloMes">Lançamentos do mês</h2>
@@ -65,12 +84,46 @@
     </div>
   </section>
 
+  <!-- A PAGAR E RECEBER -->
+  <section data-painel="contas-pr" hidden class="grade-dre">
+    <div class="painel-caixa">
+      <h2>Nova conta a pagar ou receber</h2>
+      <form id="formPR" novalidate class="form-dre">
+        <div class="alterna largo-total" role="group" aria-label="Tipo">
+          <button type="button" data-pr="pagar" class="ativo">A pagar</button>
+          <button type="button" data-pr="receber">A receber</button>
+        </div>
+        <label>Descrição<input id="prDesc" maxlength="120" placeholder="Ex.: aluguel, conta de luz, mensalidade do Pedro"></label>
+        <div class="dois">
+          <label>Vencimento<input type="date" id="prVenc"></label>
+          <label>Valor (R$)<input id="prValor" inputmode="decimal" placeholder="0,00" maxlength="14"></label>
+        </div>
+        <label>Conta<select id="prConta"></select></label>
+        <label>Repetir todo mês
+          <select id="prRepetir"><option value="1">Não repetir</option><option value="3">Por 3 meses</option><option value="6">Por 6 meses</option><option value="12">Por 12 meses</option></select>
+        </label>
+        <p class="msg" id="msgPR" role="alert"></p>
+        <div class="janela-acoes"><span class="espaco"></span><button type="submit" class="btn">Salvar</button></div>
+      </form>
+      <div class="saldo-conta" id="caixaSaldo" hidden>
+        <label>Saldo em conta hoje (para o fluxo)<input id="saldoConta" inputmode="decimal" placeholder="0,00" maxlength="14"></label>
+        <button type="button" class="btn contorno peq" id="salvarSaldo">Salvar saldo</button>
+      </div>
+    </div>
+    <div class="painel-caixa">
+      <h2>Próximos 30 dias</h2>
+      <div class="resumo-caixas tres" id="resumoFluxo"></div>
+      <div class="lista" id="listaPR"></div>
+      <details class="pagas"><summary>Já pagas e recebidas (últimos 60 dias)</summary><div class="lista" id="listaPagas"></div></details>
+    </div>
+  </section>
+
   <!-- DRE DO ANO -->
   <section data-painel="dre" hidden>
     <div class="painel-caixa">
       <label class="check"><input type="checkbox" id="mostrarZeradas"> Mostrar contas sem valor no ano</label>
       <div class="tabela-wrap"><table class="dre-tab" id="tabDre"></table></div>
-      <p class="ajuda">As linhas marcadas com “Vendas” vêm do módulo Vendas (vendas canceladas não entram).</p>
+      <p class="ajuda" id="notaDre"></p>
     </div>
   </section>
 
@@ -79,20 +132,20 @@
     <div class="kpis" id="kpis"></div>
     <div class="painel-caixa"><h2 id="tituloLeituras">Leituras do mês</h2><ul class="leituras" id="leituras"></ul></div>
     <div class="graficos">
-      <div class="painel-caixa"><h2>Entradas x saídas por mês</h2><div class="graf"><canvas id="g1"></canvas></div></div>
-      <div class="painel-caixa"><h2>Resultado por mês</h2><div class="graf"><canvas id="g2"></canvas></div></div>
+      <div class="painel-caixa"><h2 id="tG1">Entradas x saídas por mês</h2><div class="graf"><canvas id="g1"></canvas></div></div>
+      <div class="painel-caixa"><h2 id="tG2">Resultado por mês</h2><div class="graf"><canvas id="g2"></canvas></div></div>
       <div class="painel-caixa"><h2>Para onde vai o dinheiro (no ano)</h2><div class="graf"><canvas id="g3"></canvas></div></div>
-      <div class="painel-caixa"><h2>Receita por serviço (no ano)</h2><div class="graf"><canvas id="g4"></canvas></div></div>
+      <div class="painel-caixa"><h2 id="tG4">Receita por serviço (no ano)</h2><div class="graf"><canvas id="g4"></canvas></div></div>
     </div>
   </section>
 
-  <!-- PLANO DE CONTAS (Bia e consultoria) -->
-  <section data-painel="contas" hidden>
+  <!-- PLANO DE CONTAS -->
+  <section data-painel="plano" hidden>
     <div class="painel-caixa">
       <h2>Plano de contas</h2>
-      <p class="ajuda">Contas desativadas somem da hora de lançar, mas continuam no histórico.</p>
+      <p class="ajuda" id="ajudaPlano">Contas desativadas somem da hora de lançar, mas continuam no histórico.</p>
       <form id="formConta" class="tres-col" novalidate>
-        <label>Tipo<select id="cTipo"><option value="receita">Entrada</option><option value="cmv">Custo direto</option><option value="despesa">Despesa</option></select></label>
+        <label>Tipo<select id="cTipo"></select></label>
         <label>Grupo<input id="cGrupo" list="listaGrupos" maxlength="60" placeholder="Ex.: Marketing e captação"><datalist id="listaGrupos"></datalist></label>
         <label>Nome da conta<input id="cNome" maxlength="80"></label>
         <button type="submit" class="btn">Adicionar conta</button>

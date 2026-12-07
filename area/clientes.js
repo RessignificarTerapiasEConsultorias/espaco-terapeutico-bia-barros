@@ -1,5 +1,5 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js";
 import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, serverTimestamp
@@ -65,7 +65,7 @@ function desenhar() {
     '<button type="button" class="item" data-id="' + esc(c.id) + '">' +
       '<span class="num">' + numeroCliente(c.numero) + "</span>" +
       '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" +
-        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse].filter(Boolean).join(" · ")) + "</small></span>" +
+        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse, c.valorCombinado ? moeda(c.valorCombinado) + (c.cobranca ? " " + c.cobranca.toLowerCase() : "") : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="chip ' + (CORES[c.status] || "cinza") + '">' + esc(c.status || "—") + "</span>" +
     "</button>").join("");
 }
@@ -76,7 +76,7 @@ $("novo").addEventListener("click", () => abrir(null));
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
 const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "cep", "endereco", "numeroEnd", "complemento", "bairro", "cidade",
-  "origem", "origemDetalhe", "interesse", "status", "observacao"];
+  "origem", "origemDetalhe", "interesse", "status", "valorCombinado", "cobranca", "motivoDesconto", "observacao"];
 
 /* CEP: preenche rua, bairro e cidade pelo ViaCEP (só o CEP sai do site). */
 $("cep").addEventListener("input", async () => {
@@ -102,6 +102,7 @@ function abrir(id) {
   $("form").reset();
   $("msgForm").textContent = "";
   CAMPOS.forEach((k) => { $(k).value = c ? (c[k] || "") : ""; });
+  $("valorCombinado").value = c && c.valorCombinado ? Number(c.valorCombinado).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "";
   if (!c) $("status").value = "Novo contato";
   $("cepInfo").textContent = "Digite o CEP para preencher rua, bairro e cidade.";
   $("dlgTitulo").textContent = c ? numeroCliente(c.numero) + " · " + c.nome : "Novo cliente";
@@ -130,6 +131,7 @@ $("form").addEventListener("submit", async (e) => {
   const msg = $("msgForm"); msg.textContent = "";
   const dados = {};
   CAMPOS.forEach((k) => { dados[k] = $(k).value.trim(); });
+  dados.valorCombinado = lerValor(dados.valorCombinado);
   if (dados.nome.length < 2) { msg.textContent = "Escreva o nome do cliente."; $("nome").focus(); return; }
   if (soDigitos(dados.whatsapp).length < 10) { msg.textContent = "Escreva o WhatsApp com DDD."; $("whatsapp").focus(); return; }
   if (dados.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) { msg.textContent = "Confira o e-mail."; $("email").focus(); return; }
