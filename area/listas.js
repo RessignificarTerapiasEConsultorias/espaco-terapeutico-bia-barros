@@ -46,6 +46,9 @@ export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de débito", "Cart�
 
 export const PROFISSIONAIS = ["Bia Barros"];
 
+// Horário de atendimento da Bia no Espaço. Fora disso a Agenda avisa (às vezes ela encaixa às 8h).
+export const HORARIO_BIA = { inicio: "09:00", fim: "18:00" };
+
 // Cardápio da Bia Barros Produções (valores por unidade). Encadernação entra quando começar.
 export const PRECOS_GRAFICA = [
   { grupo: "Impressão e cópia", itens: [

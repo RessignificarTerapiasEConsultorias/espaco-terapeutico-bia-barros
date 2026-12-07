@@ -3,7 +3,7 @@ import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
 } from "./comum.js";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS } from "./listas.js";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA } from "./listas.js";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -214,6 +214,9 @@ $("form").addEventListener("submit", async (e) => {
 
   // horário em conflito com o mesmo profissional (só avisa; às vezes é proposital)
   const ini = minutos(dados.hora), fim = ini + dados.duracao;
+  // fora do horário de atendimento da Bia (9h às 18h)
+  if (/bia/i.test(dados.profissional) && (ini < minutos(HORARIO_BIA.inicio) || fim > minutos(HORARIO_BIA.fim))
+    && !confirm("Fora do horário de atendimento da Bia (" + HORARIO_BIA.inicio.replace(":00", "h") + " às " + HORARIO_BIA.fim.replace(":00", "h") + ").\n\nAgendar mesmo assim?")) return;
   // compromisso que já estava na Google Agenda da Bia (vale para atendimentos com ela)
   const bloq = /bia/i.test(dados.profissional) && bloqueios.find((x) => x.data === dados.data &&
     (x.diaTodo || (minutos(x.hora) < fim && minutos(x.hora) + (x.duracao || 0) > ini)));
