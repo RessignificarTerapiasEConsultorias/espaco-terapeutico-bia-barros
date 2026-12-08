@@ -72,6 +72,7 @@ function abrirSenha(modo) {
 async function abrirPainel(user) {
   const token = await user.getIdTokenResult(true);
   const papel = token.claims.papel || "pendente";
+  window.__papel = papel;
   const nome = NOMES[(user.email || "").toLowerCase()] || "";
   $("ola").textContent = nome ? "Olá, " + nome : "Olá";
   $("quemSou").textContent = user.email;

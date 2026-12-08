@@ -21,6 +21,7 @@ export function exigirAcesso(papeis, titulo) {
       const s = await verificarSessao(auth, db, user);
       if (!s.ok) { await encerrar(auth, s.motivo); location.href = "./"; return; }
       if (!s.senhaDefinida || !papeis.includes(s.papel)) { location.href = "./"; return; }
+      window.__papel = s.papel;
       montarTopo(titulo, user, s.papel);
       document.body.classList.add("pronto");
       vigiarSessao(auth, db, () => { location.href = "./"; });

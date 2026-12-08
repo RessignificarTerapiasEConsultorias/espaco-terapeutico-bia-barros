@@ -1,0 +1,48 @@
+/* Orientação guiada da área restrita (mesmo modelo da plataforma Ressignificar), nas cores do Espaço. */
+#guia-abrir{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147482000;display:none;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:999px;background:#3D4922;color:#fff;font:700 15px/1 "Nunito Sans",system-ui,sans-serif;box-shadow:0 10px 26px -8px rgba(30,36,18,.65);cursor:pointer}
+#guia-abrir.ver{display:inline-flex}
+#guia-abrir:hover{background:#55652F}
+#guia-abrir:focus-visible,.guia-btn:focus-visible,.guia-op:focus-visible,.guia-x:focus-visible{outline:3px solid #E9C46A;outline-offset:2px}
+
+#guia-raiz{position:fixed;inset:0;z-index:2147483000;pointer-events:none;font-family:"Nunito Sans",system-ui,sans-serif}
+#guia-raiz[hidden]{display:none}
+#guia-foco{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(30,36,18,.5),0 0 0 3px #E9C46A;pointer-events:none}
+#guia-foco.sem{box-shadow:none;width:0;height:0}
+#guia-foco::after{content:"";position:absolute;inset:-6px;border-radius:16px;border:2px solid rgba(233,196,106,.9);animation:guia-pulso 1.6s ease-out infinite}
+#guia-seta{position:fixed;width:46px;height:46px;pointer-events:none}
+#guia-seta svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));animation:guia-pula .9s ease-in-out infinite}
+#guia-seta.sobe svg{transform:rotate(180deg);animation-name:guia-pula-sobe}
+#guia-seta.sem{display:none}
+
+#guia-card,#guia-menu{position:fixed;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 24px));box-sizing:border-box;background:#fff;color:#2B3024;border-radius:18px;padding:16px 18px 14px;box-shadow:0 18px 50px -12px rgba(30,36,18,.6);pointer-events:auto;border-top:5px solid #B8964E}
+#guia-card.baixo,#guia-menu{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#guia-card.cima{top:calc(12px + env(safe-area-inset-top,0px))}
+.guia-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.guia-passo{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#9A7A36}
+.guia-x{width:34px;height:34px;border:0;border-radius:50%;background:#F4ECDD;color:#2B3024;font-size:20px;line-height:1;cursor:pointer}
+.guia-txt{margin:0 0 12px;font-size:16px;line-height:1.5}
+.guia-txt b{color:#3D4922}
+.guia-onde{margin:-4px 0 12px;padding:9px 11px;border-radius:10px;background:#F1F5EA;color:#3D4922;font-size:14px;line-height:1.45}
+.guia-onde::before{content:"📍 Onde aparece: ";font-weight:800}
+.guia-erro{display:inline-block;margin-top:6px;color:#9A3A26;font-weight:700}
+.guia-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.guia-btn{border:0;border-radius:12px;padding:11px 16px;font:700 15px/1.1 "Nunito Sans",system-ui,sans-serif;cursor:pointer;background:#55652F;color:#fff}
+.guia-btn.sec{background:#F1F5EA;color:#2B3024}
+.guia-btn.fraco{background:transparent;color:#5E6354;text-decoration:underline;padding-left:6px;padding-right:6px}
+
+#guia-menu-raiz{position:fixed;inset:0;z-index:2147483000;pointer-events:none}
+#guia-menu-raiz[hidden]{display:none}
+#guia-menu{max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain}
+#guia-menu h2{margin:2px 0 4px;font:700 22px/1.2 "Cormorant Garamond",Georgia,serif;color:#3D4922}
+#guia-menu p.sub{margin:0 0 12px;font-size:14px;color:#5E6354}
+.guia-op{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1.5px solid #E6DCC8;border-radius:14px;background:#fff;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-family:inherit;color:#2B3024}
+.guia-op:hover{border-color:#55652F;background:#FBF7EF}
+.guia-op .i{font-size:24px;line-height:1}
+.guia-op b{display:block;font-size:16px}
+.guia-op small{display:block;font-size:13px;color:#5E6354;margin-top:2px}
+
+@keyframes guia-pula{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@keyframes guia-pula-sobe{0%,100%{transform:rotate(180deg) translateY(0)}50%{transform:rotate(180deg) translateY(8px)}}
+@keyframes guia-pulso{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){#guia-seta svg,#guia-foco::after{animation:none}}
+@media print{#guia-abrir,#guia-raiz,#guia-menu-raiz{display:none!important}}
