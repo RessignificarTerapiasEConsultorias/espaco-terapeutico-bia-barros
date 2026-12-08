@@ -9,26 +9,40 @@ rules_version = '2';
 //   pendente    -> conta criada, sem acesso a nada ainda (Lucas)
 //
 // Ninguém acessa dado nenhum com a senha provisória: só depois de criar a própria senha no primeiro acesso
-// (documento usuarios/{uid} com senhaDefinida == true).
+// (documento usuarios/{uid} com senhaDefinida == true), com login de até 12 horas
+// e posterior à última troca de senha ou ao "Sair de todos os aparelhos".
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function logado() { return request.auth != null; }
     function papel() { return logado() ? request.auth.token.get('papel', '') : ''; }
+    // Sessão válida: o login tem no máximo 12 horas, e não pode ser anterior à última troca de senha
+    // ou ao "Sair de todos os aparelhos" (campo sessaoMinimaEm em usuarios/{uid}; 60 s de folga para o aparelho que fez a troca).
+    function perfilUsuario() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)); }
     function senhaDefinida() {
       return logado()
         && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid))
-        && get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.senhaDefinida == true;
+        && perfilUsuario().data.senhaDefinida == true;
     }
-    function tem(papeis) { return senhaDefinida() && papel() in papeis; }
+    function sessaoValida() {
+      let u = perfilUsuario().data;
+      let entrou = request.auth.token.auth_time;
+      return entrou > request.time.toMillis() / 1000 - 43200
+        && (!('sessaoMinimaEm' in u) || entrou >= u.sessaoMinimaEm.toMillis() / 1000 - 60);
+    }
+    function tem(papeis) { return senhaDefinida() && sessaoValida() && papel() in papeis; }
 
     // Marca de "já criou a própria senha". Cada pessoa só lê e grava a sua.
     match /usuarios/{uid} {
       allow read: if logado() && request.auth.uid == uid;
       allow create, update: if logado() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['senhaDefinida', 'senhaDefinidaEm'])
+        && request.resource.data.keys().hasOnly(['senhaDefinida', 'senhaDefinidaEm', 'sessaoMinimaEm'])
         && request.resource.data.senhaDefinida == true
-        && request.resource.data.senhaDefinidaEm == request.time;
+        && (request.resource.data.senhaDefinidaEm == request.time
+            || (resource != null && request.resource.data.senhaDefinidaEm == resource.data.get('senhaDefinidaEm', null)))
+        && (!('sessaoMinimaEm' in request.resource.data)
+            || request.resource.data.sessaoMinimaEm == request.time
+            || (resource != null && request.resource.data.sessaoMinimaEm == resource.data.get('sessaoMinimaEm', null)));
       allow delete: if false;
     }
 

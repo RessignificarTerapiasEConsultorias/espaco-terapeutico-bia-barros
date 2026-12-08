@@ -51,6 +51,7 @@ import { getAuth, isSignInWithEmailLink, signInWithEmailLink, signInWithEmailAnd
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js";
+import { marcarSenhaNova } from "./sessao.js";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -110,90 +111,24 @@ $("formNova").addEventListener("submit", async (e) => {
     try { await signInWithEmailLink(auth, email, link); }
     catch (err) {
       msg.textContent = err.code === "auth/invalid-email" ? "Este não é o e-mail que pediu a troca de senha."
-        : traduzirErro(err.code === "auth/invalid-action-code" ? "auth/expired-action-code" : err.code);
+        : err.code === "auth/invalid-action-code" || err.code === "auth/expired-action-code"
+          ? "Este link já foi usado ou expirou. Se o seu e-mail é Outlook ou Hotmail, o próprio e-mail às vezes abre o link antes de você. Peça um novo em “Esqueci a senha” e abra logo."
+          : traduzirErro(err.code);
       return;
     }
     try { localStorage.removeItem("emailRedefinir"); } catch (e) {}
-    await updatePassword(auth.currentUser, nova);
-    await setDoc(doc(db, "usuarios", auth.currentUser.uid), { senhaDefinida: true, senhaDefinidaEm: serverTimestamp() });
+    // 3) Grava a senha e derruba os outros aparelhos. Se qualquer coisa falhar aqui, desconecta na hora:
+    //    ninguém fica logado sem ter concluído a troca.
+    try {
+      await updatePassword(auth.currentUser, nova);
+      await marcarSenhaNova(db, auth.currentUser.uid);
+    } catch (err) {
+      await signOut(auth);
+      msg.textContent = "Não foi possível salvar a senha nova (" + traduzirErro(err.code) + "). Por segurança, você foi desconectado. Peça um novo link em “Esqueci a senha”.";
+      return;
+    }
     $("formNova").hidden = true;
-    $("para").textContent = "Senha alterada. Abrindo a área restrita…";
-    setTimeout(() => { location.href = "./"; }, 1200);
-  } catch (err) { msg.textContent = traduzirErro(err.code); }
-  finally { b.disabled = false; }
-});
-</script>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, isSignInWithEmailLink, signInWithEmailLink, signInWithEmailAndPassword, updatePassword, signOut }
-  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js";
-
-const app = initializeApp(window.FIREBASE_CONFIG);
-const auth = getAuth(app);
-const db = getFirestore(app);
-// instância separada, só para conferir se a senha nova é igual à atual sem mexer no login principal
-const checagem = getAuth(initializeApp(window.FIREBASE_CONFIG, "checagem"));
-auth.languageCode = "pt-BR";
-const $ = (id) => document.getElementById(id);
-olhinhos(document);
-
-const link = location.href;
-history.replaceState(null, "", location.pathname); // tira o código da barra de endereço
-
-async function entrarPeloLink(email) {
-  await signInWithEmailLink(auth, email, link);
-  try { localStorage.removeItem("emailRedefinir"); } catch (e) {}
-  $("formEmail").hidden = true;
-  $("para").textContent = "Crie a nova senha de " + auth.currentUser.email + ". Digite duas vezes.";
-  $("formNova").hidden = false;
-  $("senhaNova").focus();
-}
-
-(async () => {
-  if (!isSignInWithEmailLink(auth, link)) {
-    $("para").textContent = "Este link não é válido. Peça um novo em “Esqueci a senha”.";
-    return;
-  }
-  let email = "";
-  try { email = localStorage.getItem("emailRedefinir") || ""; } catch (e) {}
-  if (!email) {
-    $("para").textContent = "Por segurança, confirme o e-mail que pediu a troca de senha.";
-    $("formEmail").hidden = false;
-    $("email").focus();
-    return;
-  }
-  try { await entrarPeloLink(email); } catch (e) { $("para").textContent = traduzirErro(e.code); }
-})();
-
-$("formEmail").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const msg = $("msgEmail"); msg.textContent = "";
-  try { await entrarPeloLink($("email").value.trim()); }
-  catch (err) { msg.textContent = err.code === "auth/invalid-email" ? "Este não é o e-mail que pediu a troca." : traduzirErro(err.code); }
-});
-
-$("formNova").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const msg = $("msg"); msg.textContent = ""; msg.className = "msg";
-  const user = auth.currentUser;
-  if (!user) { msg.textContent = "O link expirou. Peça um novo em “Esqueci a senha”."; return; }
-  const nova = $("senhaNova").value, confirma = $("senhaConfirma").value;
-  const erro = validarSenhaNova(nova, confirma, "");
-  if (erro) { msg.textContent = erro; return; }
-  const b = $("btn"); b.disabled = true;
-  try {
-    // A nova senha não pode ser igual à atual: se ela já abre a conta, é a mesma.
-    let igual = false;
-    try { await signInWithEmailAndPassword(checagem, user.email, nova); igual = true; await signOut(checagem); }
-    catch (err) { if (err.code === "auth/too-many-requests") throw err; }
-    if (igual) { msg.textContent = "A nova senha não pode ser igual à senha atual."; return; }
-
-    await updatePassword(user, nova);
-    await setDoc(doc(db, "usuarios", user.uid), { senhaDefinida: true, senhaDefinidaEm: serverTimestamp() });
-    $("formNova").hidden = true;
-    $("para").textContent = "Senha alterada. Abrindo a área restrita…";
+    $("para").textContent = "Senha alterada. Os outros aparelhos conectados foram desconectados. Abrindo a área restrita…";
     setTimeout(() => { location.href = "./"; }, 1200);
   } catch (err) { msg.textContent = traduzirErro(err.code); }
   finally { b.disabled = false; }

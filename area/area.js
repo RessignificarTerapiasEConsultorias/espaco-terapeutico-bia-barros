@@ -8,6 +8,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -51,12 +52,6 @@ function mostrar(id) {
 }
 function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
-async function jaCriouSenha(user) {
-  try {
-    const d = await getDoc(doc(db, "usuarios", user.uid));
-    return d.exists() && d.data().senhaDefinida === true;
-  } catch (e) { return false; }
-}
 
 function abrirSenha(modo) {
   modoSenha = modo;
@@ -89,11 +84,19 @@ async function abrirPainel(user) {
 }
 
 onAuthStateChanged(auth, async (user) => {
-  if (!user) { senhaDoLogin = ""; mostrar("telaLogin"); return; }
+  if (!user) {
+    senhaDoLogin = ""; mostrar("telaLogin");
+    const m = motivoSaida(); if (m) { $("msgEntrar").textContent = m; }
+    return;
+  }
   mostrar("carregando");
-  if (await jaCriouSenha(user)) abrirPainel(user);
+  // confere a sessão antes de mostrar qualquer coisa (12 horas, troca de senha, "sair de todos")
+  const s = await verificarSessao(auth, db, user);
+  if (!s.ok) { await encerrar(auth, s.motivo); return; }
+  if (s.senhaDefinida) abrirPainel(user);
   else abrirSenha("criar");
 });
+vigiarSessao(auth, db, () => {});
 
 /* ---------- Entrar ---------- */
 $("formEntrar").addEventListener("submit", async (e) => {
@@ -122,9 +125,9 @@ $("formSenha").addEventListener("submit", async (e) => {
     // confirma que a senha atual está certa (e renova o login, exigido para trocar a senha)
     await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, atual));
     await updatePassword(user, nova);
-    await setDoc(doc(db, "usuarios", user.uid), { senhaDefinida: true, senhaDefinidaEm: serverTimestamp() });
+    await marcarSenhaNova(db, user.uid);   // derruba os outros aparelhos
     senhaDoLogin = "";
-    if (modoSenha === "trocar") { await abrirPainel(user); alert("Senha alterada."); }
+    if (modoSenha === "trocar") { await abrirPainel(user); alert("Senha alterada. Os outros aparelhos conectados foram desconectados."); }
     else abrirPainel(user);
   } catch (err) {
     msg.textContent = err.code === "auth/invalid-credential" || err.code === "auth/wrong-password"
@@ -163,4 +166,8 @@ $("irEsqueci").addEventListener("click", () => {
 });
 $("voltarEntrar").addEventListener("click", () => { $("formEsqueci").hidden = true; $("formEntrar").hidden = false; });
 $("sair").addEventListener("click", () => signOut(auth));
+$("sairTodos").addEventListener("click", async () => {
+  if (!confirm("Sair de todos os aparelhos?\n\nTodos os celulares e computadores conectados com o seu login, inclusive este, vão pedir a senha de novo.")) return;
+  try { await sairDeTodos(auth, db); } catch (e) { alert("Não foi possível agora. Tente de novo."); }
+});
 olhinhos(document);

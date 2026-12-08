@@ -1,7 +1,8 @@
 /* Base dos módulos da área restrita: Firebase, controle de acesso, topo da página e utilidades. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { verificarSessao, encerrar, vigiarSessao } from "./sessao.js";
 
 export const app = initializeApp(window.FIREBASE_CONFIG);
 export const auth = getAuth(app);
@@ -16,12 +17,14 @@ export function exigirAcesso(papeis, titulo) {
   return new Promise((resolve) => {
     onAuthStateChanged(auth, async (user) => {
       if (!user) { location.href = "./"; return; }
-      const [tok, u] = await Promise.all([user.getIdTokenResult(), getDoc(doc(db, "usuarios", user.uid)).catch(() => null)]);
-      const papel = tok.claims.papel || "pendente";
-      if (!u || !u.exists() || u.data().senhaDefinida !== true || !papeis.includes(papel)) { location.href = "./"; return; }
-      montarTopo(titulo, user, papel);
+      // sessão de até 12 horas, posterior à última troca de senha / "sair de todos"
+      const s = await verificarSessao(auth, db, user);
+      if (!s.ok) { await encerrar(auth, s.motivo); location.href = "./"; return; }
+      if (!s.senhaDefinida || !papeis.includes(s.papel)) { location.href = "./"; return; }
+      montarTopo(titulo, user, s.papel);
       document.body.classList.add("pronto");
-      resolve({ user, papel });
+      vigiarSessao(auth, db, () => { location.href = "./"; });
+      resolve({ user, papel: s.papel });
     });
   });
 }
