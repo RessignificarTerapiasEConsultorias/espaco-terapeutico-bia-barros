@@ -5,7 +5,7 @@ import {
 } from "./comum.js";
 import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA } from "./listas.js";
 import {
-  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp
+  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- Google Agenda da Bia (via Apps Script) ---------- */
@@ -29,6 +29,13 @@ function seloGoogle(i) {
 }
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Agenda");
+// valor da sessão fica em valoresAgenda/{id} (e o valor combinado em valoresClientes): a recepção não vê
+const veValores = ["admin", "consultor"].includes(papel);
+if (!veValores) document.querySelectorAll(".so-valores").forEach((e) => e.remove());
+let valoresAg = {}, valoresCli = {}, pararValores = null;
+if (veValores) onSnapshot(collection(db, "valoresClientes"), (snap) => { valoresCli = {}; snap.docs.forEach((d) => { valoresCli[d.id] = d.data(); }); }, () => {});
+const valorDe = (i) => (valoresAg[i.id] || {}).valor || 0;
+const combinado = (c) => (c && (valoresCli[c.id] || {}).valorCombinado) || 0;
 
 opcoes($("servico"), SERVICOS, "Escolha");
 opcoes($("status"), STATUS_AGENDA);
@@ -85,6 +92,8 @@ function carregar() {
     : query(collection(db, col), where("data", ">=", ini), where("data", "<=", fim));
   if (pararBloq) pararBloq();
   if (pararDet) pararDet();
+  if (pararValores) pararValores();
+  if (veValores) pararValores = onSnapshot(faixa("valoresAgenda"), (snap) => { valoresAg = {}; snap.docs.forEach((d) => { valoresAg[d.id] = d.data(); }); desenhar(); }, () => {});
   pararBloq = onSnapshot(faixa("bloqueios"), (snap) => { bloqueios = snap.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); }, () => {});
   if (papel === "admin") pararDet = onSnapshot(faixa("bloqueios_detalhe"), (snap) => {
     detalhes = {}; snap.docs.forEach((d) => { detalhes[d.id] = d.data(); }); desenhar();
@@ -124,7 +133,7 @@ function desenhar() {
         '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
         '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + esc(i.clienteNome || "—") + "</b>" +
           "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.profissional].filter(Boolean).join(" · ")) +
-          (i.valor ? " · " + moeda(i.valor) + (i.pago ? " (pago)" : " (a receber)") : "") + " " + seloGoogle(i) + "</small></button>" +
+          (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small></button>" +
         '<span class="item-acoes">' +
           (wa && ["Agendado", "Remarcar"].includes(i.status) ? '<a class="btn peq zap" target="_blank" rel="noopener" href="' + esc(wa) + '">Confirmar</a>' : "") +
           '<select class="status-rapido chip ' + (CORES[i.status] || "") + '" data-id="' + esc(i.id) + '" aria-label="Status">' +
@@ -167,7 +176,7 @@ $("novo").addEventListener("click", () => abrir(null));
 // ao escolher o cliente, já traz o valor combinado no cadastro (se o campo estiver vazio)
 $("cliente").addEventListener("change", () => {
   const c = acharCliente($("cliente").value);
-  if (c && c.valorCombinado && !lerValor($("valor").value)) $("valor").value = String(c.valorCombinado.toFixed(2)).replace(".", ",");
+  if (veValores && combinado(c) && !lerValor($("valor").value)) $("valor").value = String(combinado(c).toFixed(2)).replace(".", ",");
   if (c && c.interesse && !$("servico").value) $("servico").value = c.interesse;
 });
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
@@ -184,7 +193,7 @@ function abrir(id, clientePre) {
   $("servico").value = i ? i.servico || "" : (c && c.interesse) || "";
   $("profissional").value = i ? i.profissional || "" : "Bia Barros";
   $("status").value = i ? i.status : "Agendado";
-  $("valor").value = i && i.valor ? String(i.valor).replace(".", ",") : (c && c.valorCombinado ? String(c.valorCombinado.toFixed(2)).replace(".", ",") : "");
+  if (veValores) $("valor").value = i && valorDe(i) ? String(valorDe(i)).replace(".", ",") : (combinado(c) ? String(combinado(c).toFixed(2)).replace(".", ",") : "");
   $("forma").value = i ? i.forma || "" : "";
   $("pago").checked = !!(i && i.pago);
   $("obs").value = i ? i.obs || "" : "";
@@ -193,6 +202,11 @@ function abrir(id, clientePre) {
   $("btnConfirmar").hidden = !wa; if (wa) $("btnConfirmar").href = wa;
   $("dlg").showModal();
   (c ? $("hora") : $("cliente")).focus();
+}
+
+function gravarValor(id, data) {
+  if (!veValores) return null;
+  return setDoc(doc(db, "valoresAgenda", id), { valor: lerValor($("valor").value), data, atualizadoEm: serverTimestamp() });
 }
 
 const minutos = (h) => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
@@ -206,7 +220,7 @@ $("form").addEventListener("submit", async (e) => {
   const dados = {
     data: $("data").value, hora: $("hora").value, duracao: Number($("duracao").value),
     servico: $("servico").value, profissional: $("profissional").value.trim(), status: $("status").value,
-    valor: lerValor($("valor").value), forma: $("forma").value, pago: $("pago").checked, obs: $("obs").value.trim()
+    forma: $("forma").value, pago: $("pago").checked, obs: $("obs").value.trim()
   };
   if (c) Object.assign(dados, { clienteId: c.id, clienteNome: c.nome, clienteNumero: c.numero, clienteWhatsapp: c.whatsapp || "" });
   if (!dados.data) { msg.textContent = "Escolha a data."; return; }
@@ -229,10 +243,12 @@ $("form").addEventListener("submit", async (e) => {
   try {
     if (editando) {
       await updateDoc(doc(db, "agenda", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+      await gravarValor(editando, dados.data);
       avisarGoogle(editando);
       aviso("Agendamento atualizado.");
     } else {
       const novoRef = await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      await gravarValor(novoRef.id, dados.data);
       avisarGoogle(novoRef.id);
       // cliente que ainda estava em contato passa para "Agendado"
       if (c && ["Lead", "Novo contato", "Em conversa", "Não seguiu"].includes(c.status)) {

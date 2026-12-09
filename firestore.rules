@@ -4,7 +4,9 @@ rules_version = '2';
 // O papel de cada pessoa fica gravado na própria conta (claim "papel") e só pode ser mudado pelo administrador do projeto.
 //   admin       -> Bia: tudo
 //   consultor   -> Maurício (consultoria): clientes, agenda, vendas e financeiro. Sem ficha clínica e sem testes.
-//   recepcao    -> Michelle: cadastro básico dos clientes, agenda e vendas
+//   recepcao    -> Michelle: cadastro básico dos clientes, agenda e vendas de produtos (gráfica/xerox).
+//                  Não vê nada de valor de serviço: vendas de serviço, entradas de clientes, planos, contratos,
+//                  valor combinado no cadastro e valor das sessões na agenda.
 //   financeiro  -> Roberto William: só o financeiro (DRE)
 //   pendente    -> conta criada, sem acesso a nada ainda (Lucas)
 //
@@ -72,25 +74,40 @@ service cloud.firestore {
     // O número tem que ser o próximo do contador, na mesma gravação, e nunca muda depois.
     match /clientes/{id} {
       allow read: if equipe() || robo();
-      allow create: if equipe()
+      allow create: if equipe() && semValorCliente()
         && request.resource.data.numero == getAfter(contador()).data.ultimo
         && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.nome is string && request.resource.data.nome.size() > 1;
-      allow update: if equipe()
+      allow update: if equipe() && semValorCliente()
         && request.resource.data.numero == resource.data.numero
         && request.resource.data.criadoPor == resource.data.criadoPor
         && request.resource.data.nome is string && request.resource.data.nome.size() > 1;
       allow delete: if tem(['admin']);
     }
 
+    // Valor combinado de cada cliente (fica fora do cadastro para a recepção não ver). O id é o mesmo do cliente.
+    function semValorCliente() { return !request.resource.data.keys().hasAny(['valorCombinado', 'cobranca', 'motivoDesconto']); }
+    match /valoresClientes/{id} {
+      allow read: if tem(['admin', 'consultor', 'financeiro']);
+      allow write: if tem(['admin', 'consultor'])
+        && request.resource.data.keys().hasOnly(['valorCombinado', 'cobranca', 'motivoDesconto', 'atualizadoEm', 'atualizadoPor']);
+    }
+
     // Agenda de atendimentos. Apagar só a Bia; a equipe usa o status "cancelado".
     match /agenda/{id} {
       allow read: if equipe() || robo();
-      allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid
+      allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid && !('valor' in request.resource.data)
         && request.resource.data.data is string && request.resource.data.hora is string;
-      allow update: if (equipe() && request.resource.data.criadoPor == resource.data.criadoPor)
+      allow update: if (equipe() && request.resource.data.criadoPor == resource.data.criadoPor && !('valor' in request.resource.data))
         || (robo() && soMarcacoes());
       allow delete: if tem(['admin']);
+    }
+
+    // Valor de cada sessão da agenda (fora do horário, para a recepção não ver). O id é o mesmo do horário.
+    match /valoresAgenda/{id} {
+      allow read: if tem(['admin', 'consultor', 'financeiro']);
+      allow write: if tem(['admin', 'consultor'])
+        && request.resource.data.keys().hasOnly(['valor', 'data', 'atualizadoEm']);
     }
 
     // Compromissos que já estavam na Google Agenda da Bia (trazidos pelo robô).
@@ -106,7 +123,7 @@ service cloud.firestore {
 
     // ===== DRE do Espaço =====
     // Bia, consultoria e Roberto (financeiro): tudo. Michelle (recepção): lança e vê só o que não é restrito
-    // (palestras, NR-1 e imersões ficam com o Roberto).
+    // (contas de serviço/atendimento, palestras, NR-1, imersões e pró-labore são restritas).
     function dre() { return tem(['admin', 'consultor', 'recepcao', 'financeiro']); }
     function dreCompleto() { return tem(['admin', 'consultor', 'financeiro']); }
     function contaRestrita(id) {
@@ -117,7 +134,8 @@ service cloud.firestore {
       return request.resource.data.restrito is bool
         && request.resource.data.restrito == contaRestrita(request.resource.data.contaId);
     }
-    function podeVer() { return dreCompleto() || (dre() && resource.data.get('restrito', false) == false); }
+    // (sem o campo "restrito" conta como restrito: numa busca sem filtro o padrão vale para tudo)
+    function podeVer() { return dreCompleto() || (dre() && resource.data.get('restrito', true) == false); }
     function podeGravar() { return dreCompleto() || request.resource.data.restrito == false; }
 
     // Plano de contas. O plano padrão (ids "padrao-...") pode ser criado por quem abrir o DRE primeiro;
@@ -167,12 +185,12 @@ service cloud.firestore {
     }
 
     // Contratos. O id do documento é o código secreto do link de assinatura (20 caracteres aleatórios):
-    // quem tem o link lê o próprio contrato sem login; listar todos, só a equipe.
+    // quem tem o link lê o próprio contrato sem login; listar, criar e cancelar: só Bia e consultoria (o contrato tem o valor do serviço).
     match /contratos/{id} {
       function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
       allow get: if true;
-      allow list: if equipe();
-      allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid
+      allow list: if tem(['admin', 'consultor']);
+      allow create: if tem(['admin', 'consultor']) && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.status == 'ativo'
         && !('assinaturaCliente' in request.resource.data) && !('assinaturaEspaco' in request.resource.data)
         && request.resource.data.texto is string && request.resource.data.texto.size() < 60000
@@ -195,7 +213,7 @@ service cloud.firestore {
         && request.resource.data.assinaturaEspaco.png is string && request.resource.data.assinaturaEspaco.png.size() < 400000
         && request.resource.data.assinaturaEspaco.hash == resource.data.hash;
       // a equipe cancela (o texto nunca muda depois de criado)
-      allow update: if equipe() && resource.data.status == 'ativo'
+      allow update: if tem(['admin', 'consultor']) && resource.data.status == 'ativo'
         && mudou().hasOnly(['status', 'canceladoEm', 'canceladoPorEmail', 'motivoCancelamento'])
         && request.resource.data.status == 'cancelado';
       allow delete: if tem(['admin']) && !('assinaturaCliente' in resource.data);
@@ -229,14 +247,19 @@ service cloud.firestore {
     }
 
     // Vendas (gráfica e serviços). Apagar só a Bia; a equipe marca como cancelada.
-    // O financeiro só lê (as vendas entram no DRE como receita).
+    // Venda de serviço é sempre "restrito": a Michelle (recepção) só vê, lança e mexe em venda de produto.
+    function vendaOk() {
+      return request.resource.data.total is number && request.resource.data.total >= 0
+        && request.resource.data.restrito is bool
+        && (request.resource.data.get('tipo', '') != 'Serviço' || request.resource.data.restrito == true)
+        && (dreCompleto() || request.resource.data.restrito == false);
+    }
     match /vendas/{id} {
-      allow read: if equipe() || tem(['financeiro']);
+      allow read: if dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false);
       // o Roberto (financeiro) também dá entrada de cliente pelo DRE, o que cria a venda
-      allow create: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == request.auth.uid
-        && request.resource.data.total is number && request.resource.data.total >= 0;
-      allow update: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == resource.data.criadoPor
-        && request.resource.data.total is number && request.resource.data.total >= 0;
+      allow create: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == request.auth.uid && vendaOk();
+      allow update: if (dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false))
+        && request.resource.data.criadoPor == resource.data.criadoPor && vendaOk();
       allow delete: if tem(['admin']);
     }
 

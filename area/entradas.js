@@ -3,15 +3,17 @@
    Quando o dinheiro entra, o botão "Dar entrada" transforma a conta numa VENDA REALIZADA:
    - aparece em Vendas (total do dia e do mês) e
    - sobe para o DRE na linha do serviço (Terapia, Avaliação…), porque a venda guarda a conta (contaId).
-   Contas restritas (palestras/NR-1) não viram venda: a baixa delas continua sendo um lançamento restrito, que a recepção não vê. */
+   Contas de serviço são restritas: a venda leva "restrito" e a recepção (Michelle) não vê.
+   Palestras/NR-1/imersões não viram venda: a baixa delas continua sendo um lançamento restrito. */
 import { collection, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { esc, moeda, hojeISO, somaDias } from "./comum.js";
-import { FORMAS_PAGAMENTO } from "./listas.js";
+import { FORMAS_PAGAMENTO, CONTA_DO_SERVICO } from "./listas.js";
 
 export const FORMAS_ENTRADA = FORMAS_PAGAMENTO.filter((f) => f !== "A receber").concat(["Permuta (mercadoria)", "Não informada"]);
 
-/* vira venda? (Espaço, a receber, conta não restrita) */
-export const viraVenda = (p) => p.tipo === "receber" && !p.restrito;
+/* vira venda? (Espaço, a receber, conta não restrita ou conta de serviço) */
+export const CONTAS_SERVICO = new Set(Object.values(CONTA_DO_SERVICO));
+export const viraVenda = (p) => p.tipo === "receber" && (!p.restrito || CONTAS_SERVICO.has(p.contaId));
 
 export async function darEntrada(db, user, p, { data, forma }) {
   if (!viraVenda(p)) return baixaRestrita(db, user, p, { data, forma });
@@ -26,6 +28,7 @@ export async function darEntrada(db, user, p, { data, forma }) {
     clienteId: p.clienteId || "", clienteNome: p.clienteNome || "",
     obs: "Entrada de cliente · " + p.descricao, status: "ok", comoConheceu: "",
     contaId: p.tipoVenda === "Gráfica" ? "" : (p.contaId || ""), origemPR: p.id,
+    restrito: (p.tipoVenda || "Serviço") === "Serviço" || !!p.restrito,
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   });
   lote.update(doc(db, "pagarReceber", p.id), { status: "pago", pagoEm: data, vendaId: ref.id, forma, baixaPorEmail: user.email });

@@ -44,7 +44,7 @@
         { id: 'ola', centro: true, manual: true, manualT: 'Vamos lá',
           texto: function () { return 'Esta é a sua área no sistema do Espaço. Aqui só aparece o que <b>o seu acesso</b> permite ver: ' +
             ({ admin: 'você (Bia) vê tudo, inclusive fichas e testes.', consultor: 'a consultoria vê tudo, menos fichas e testes clínicos.',
-               recepcao: 'clientes, agenda, vendas, recibo e o financeiro do Espaço (sem palestras/NR-1 e sem pró-labore).',
+               recepcao: 'clientes, agenda, vendas de produtos (gráfica, xerox), recibo e as despesas do Espaço. Valores de atendimentos e serviços, contratos e cobranças não aparecem para você.',
                financeiro: 'o financeiro do Espaço, as finanças da casa e o recibo.', pendente: 'por enquanto, o recibo.' }[P()] || ''); } },
         { id: 'mods', alvo: '#modulos', manual: true,
           texto: 'Cada cartão é um módulo. Clique em <b>Abrir →</b> para entrar. Os que dizem "Em construção" ainda estão sendo feitos.',
@@ -82,7 +82,7 @@
         { id: 'status', alvo: '#status', quando: aberta, manual: true,
           texto: '<b>Status</b>: <b>Lead</b> = contato captado (palestra, evento, panfleto) com quem ainda não conversou · Novo contato · Em conversa · Agendado · Em atendimento · Concluído · Não seguiu.',
           onde: 'Ao marcar um horário na Agenda, o status muda sozinho para <b>Agendado</b>. Use o filtro de status na lista para achar todos os Leads e fazer contato.' },
-        { id: 'valor', alvo: '#valorCombinado', quando: aberta, manual: true,
+        { id: 'valor', alvo: '#valorCombinado', quando: aberta, manual: true, so: function () { return !michelle(); },
           texto: '<b>Valor combinado</b> por sessão e, se tiver desconto, o motivo.',
           onde: 'Esse valor já aparece preenchido quando você agenda este cliente na Agenda, e no Recibo.' },
         { id: 'salvar', alvo: '#salvar', quando: aberta,
@@ -124,7 +124,7 @@
         { id: 'status', alvo: '#status', quando: aberta, manual: true,
           texto: '<b>Status</b>: Agendado → Confirmado → Realizado. Ou Faltou / Cancelado.',
           onde: 'Cancelado sai da Google Agenda da Bia. Faltou fica registrado para a Bia ver as faltas.' },
-        { id: 'valor', alvo: '#valor', quando: aberta, manual: true,
+        { id: 'valor', alvo: '#valor', quando: aberta, manual: true, so: function () { return !michelle(); },
           texto: '<b>Valor</b>, forma e se já foi <b>pago</b>.',
           onde: 'Fica anotado no horário para controle. O dinheiro que entrou vai para o financeiro pelo módulo <b>Vendas</b> (tipo Serviço) ou lançado no <b>DRE</b>.' },
         { id: 'salvar', alvo: '#salvar', quando: aberta, texto: 'Clique em <b>Salvar</b>.',
@@ -340,7 +340,7 @@
   /* =============================== COBRANÇAS =============================== */
   R.push({
     id: 'cob-plano', i: '🔁', t: 'Criar o plano de cobrança de um cliente', s: 'Mensal, duas vezes no mês, parcelado… as cobranças aparecem sozinhas',
-    papeis: EQUIPE, so: function () { return pagina('cobrancas'); },
+    papeis: ['admin', 'consultor', 'financeiro'], so: function () { return pagina('cobrancas'); },
     passos: function () {
       return [
         { id: 'novo', alvo: '#novoPlano', fixo: true, feito: aberta, texto: 'Clique em <b>+ Novo plano de cobrança</b>.' },
@@ -379,7 +379,7 @@
   /* =============================== CONTRATOS =============================== */
   R.push({
     id: 'ct-novo', i: '✍️', t: 'Fazer e enviar um contrato', s: 'Do modelo ao link de assinatura no WhatsApp',
-    papeis: EQUIPE, so: function () { return pagina('contratos'); },
+    papeis: ['admin', 'consultor'], so: function () { return pagina('contratos'); },
     passos: function () {
       return [
         { id: 'novo', alvo: '#novo', fixo: true, feito: aberta, texto: 'Clique em <b>+ Novo contrato</b>.' },

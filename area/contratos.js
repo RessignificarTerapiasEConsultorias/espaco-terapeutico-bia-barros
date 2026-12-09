@@ -5,17 +5,18 @@ import { collection, doc, onSnapshot, query, where, addDoc, updateDoc, serverTim
 import { MODELOS, montarTexto, impressao, aparelho, campoAssinatura } from "./contratos-modelos.js";
 import { textoFrequencia } from "./entradas.js";
 
-const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Contratos");
+const { user, papel } = await exigirAcesso(["admin", "consultor"], "Contratos");
 const ehBia = papel === "admin";
 
-let clientes = [], contratos = [], planos = [], filtro = "pendentes", assinando = null;
+let clientes = [], contratos = [], planos = [], filtro = "pendentes", assinando = null, valores = {};
+onSnapshot(collection(db, "valoresClientes"), (snap) => { valores = {}; snap.docs.forEach((d) => { valores[d.id] = d.data(); }); }, () => {});
 const link = (id) => new URL("assinar.html?c=" + id, location.href).href;
 
 onSnapshot(collection(db, "clientes"), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
   $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
 }, (e) => aviso(erroBanco(e), true));
-onSnapshot(query(collection(db, "planos"), where("restrito", "==", false)), (snap) => { planos = snap.docs.map((d) => ({ id: d.id, ...d.data() })); }, () => {});
+onSnapshot(collection(db, "planos"), (snap) => { planos = snap.docs.map((d) => ({ id: d.id, ...d.data() })); }, () => {});
 onSnapshot(collection(db, "contratos"), (snap) => { contratos = snap.docs.map((d) => ({ id: d.id, ...d.data() })); desenhar(); }, (e) => aviso(erroBanco(e), true));
 
 /* ---------- lista ---------- */
@@ -111,7 +112,7 @@ $("cCliente").addEventListener("change", () => {
   $("cServico").value = it && it !== "Outro" ? it : "Terapia";
   const pl = planos.find((p) => p.clienteId === c.id && p.status === "ativo");
   if (pl) { $("cValor").value = textoFrequencia(pl); $("cPagamento").value = "conforme os vencimentos do plano de cobrança, por Pix, cartão ou dinheiro"; }
-  else if (c.valorCombinado) { $("cValor").value = moeda(c.valorCombinado) + (c.cobranca ? " " + c.cobranca.toLowerCase() : ""); }
+  else if ((valores[c.id] || {}).valorCombinado) { const v = valores[c.id]; $("cValor").value = moeda(v.valorCombinado) + (v.cobranca ? " " + v.cobranca.toLowerCase() : ""); }
   if ($("cModelo").value === "avaliacao") { $("cFrequencia").value = "conforme cronograma da avaliação"; $("cVigencia").value = "até a entrega do relatório e devolutiva"; }
   if (!textoEditado) gerar();
 });

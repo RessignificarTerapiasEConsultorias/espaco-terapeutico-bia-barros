@@ -8,7 +8,7 @@ import {
   darEntrada, desfazerEntrada, janelaEntrada, viraVenda, manterEmDia, datasDoPlano, valorDaCobranca, textoFrequencia, FREQUENCIAS, HORIZONTE_DIAS, MESES, somaMeses
 } from "./entradas.js";
 
-const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao", "financeiro"], "Cobranças");
+const { user, papel } = await exigirAcesso(["admin", "consultor", "financeiro"], "Cobranças");
 const completo = ["admin", "consultor", "financeiro"].includes(papel);
 const parcial = !completo;   // Michelle: não vê contas restritas (empresas/NR-1)
 

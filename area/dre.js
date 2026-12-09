@@ -17,10 +17,11 @@ const parcial = !CASA && !completo;                                    // Michel
 
 /* ---------- planos de contas padrão ---------- */
 const PLANO_ESPACO = [
-  ["receita", "Atendimentos", ["Terapia", "Avaliação Neuropsicopedagógica", "Intervenção Pedagógica", "Orientação para pais", "Therapy Sênior", "Terapia ABA"]],
+  ["receita", "Atendimentos", ["Terapia", "Avaliação Neuropsicopedagógica", "Intervenção Pedagógica", "Orientação para pais", "Therapy Sênior", "Terapia ABA"], true],
   // (a conta "Mentoria para mediadores" foi criada depois, com id conta-mentoria)
   ["receita", "Empresas e eventos", ["Palestras e NR-1", "Imersões e cursos"], true],
-  ["receita", "Outras receitas", ["Sublocação de sala", "Outras receitas"]],
+  ["receita", "Outras receitas", ["Sublocação de sala"], true],
+  ["receita", "Outras receitas", ["Outras receitas"]],
   ["cmv", "Custos diretos", ["Papel, tinta e insumos da gráfica", "Materiais terapêuticos e pedagógicos", "Repasse a profissionais (pedagogas, psicopedagoga)"]],
   ["despesa", "Despesas fixas", ["Aluguel", "Energia elétrica", "Água", "Internet e telefone", "Sistemas e assinaturas", "Contador", "Consultoria", "Limpeza e manutenção"]],
   ["despesa", "Copa e escritório", ["Água mineral, lanche e copa", "Material de escritório e limpeza"]],
@@ -143,7 +144,9 @@ let pararVendas = null;
 function carregarVendas() {
   if (!L.vendas) return;
   if (pararVendas) pararVendas();
-  pararVendas = onSnapshot(query(collection(db, "vendas"), where("data", ">=", ano + "-01-01"), where("data", "<=", ano + "-12-31")), (snap) => {
+  const filtro = [where("data", ">=", ano + "-01-01"), where("data", "<=", ano + "-12-31")];
+  if (parcial) filtro.unshift(where("restrito", "==", false));   // Michelle: só vendas de produto
+  pararVendas = onSnapshot(query(collection(db, "vendas"), ...filtro), (snap) => {
     vendas = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((v) => v.status !== "cancelada"); desenharTudo();
   }, () => { vendas = []; });
 }

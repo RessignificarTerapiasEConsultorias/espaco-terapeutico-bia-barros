@@ -30,7 +30,7 @@ const NOMES = {
 const PAPEIS = {
   admin: "Administradora: acesso a tudo.",
   consultor: "Consultoria: clientes, agenda, vendas e financeiro.",
-  recepcao: "Recepção: clientes, agenda e vendas.",
+  recepcao: "Recepção: clientes, agenda e vendas de produtos.",
   financeiro: "Financeiro: DRE.",
   pendente: "Seu acesso está sendo configurado. Em breve os módulos aparecem aqui."
 };
@@ -43,8 +43,8 @@ const MODULOS = [
   { titulo: "Recibo", desc: "Preencha o recibo do Espaço e baixe em PDF ou imprima.", papeis: ["admin", "consultor", "recepcao", "financeiro", "pendente"], pronto: true, link: "recibo.html" },
   { titulo: "Fichas e anamnese", desc: "Informações clínicas dos pacientes. Só a Bia vê.", papeis: ["admin"], pronto: false },
   { titulo: "Resultados dos testes", desc: "Travas Mentais, Travas em Família e outros. Só a Bia vê.", papeis: ["admin"], pronto: false },
-  { titulo: "Contratos", desc: "Contrato de cada cliente a partir do modelo, assinado pelo celular com link no WhatsApp.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "contratos.html" },
-  { titulo: "Cobranças", desc: "Planos de cobrança de cada cliente, atrasados com aviso pelo WhatsApp e o que entra nos próximos dias.", papeis: ["admin", "consultor", "recepcao", "financeiro"], pronto: true, link: "cobrancas.html" },
+  { titulo: "Contratos", desc: "Contrato de cada cliente a partir do modelo, assinado pelo celular com link no WhatsApp.", papeis: ["admin", "consultor"], pronto: true, link: "contratos.html" },
+  { titulo: "Cobranças", desc: "Planos de cobrança de cada cliente, atrasados com aviso pelo WhatsApp e o que entra nos próximos dias.", papeis: ["admin", "consultor", "financeiro"], pronto: true, link: "cobrancas.html" },
   { titulo: "Financeiro e DRE", desc: "Entradas, custos e despesas, contas a pagar e receber, DRE do ano, painel e leituras do mês.", papeis: ["admin", "consultor", "recepcao", "financeiro"], pronto: true, link: "dre.html" },
   { titulo: "Finanças da casa", desc: "Renda e gastos pessoais, separados do Espaço. O pró-labore entra aqui.", papeis: ["admin", "consultor", "financeiro"], pronto: true, link: "dre.html?livro=casa" }
 ];

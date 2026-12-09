@@ -33,8 +33,9 @@ export function exigirAcesso(papeis, titulo) {
 function montarTopo(titulo, user, papel) {
   const equipe = ["admin", "consultor", "recepcao"].includes(papel);
   const links = (equipe ? [["clientes.html", "Clientes"], ["agenda.html", "Agenda"], ["vendas.html", "Vendas"]] : [["./", "Painel"]])
-    .concat(equipe ? [["contratos.html", "Contratos"]] : [])
-    .concat(equipe || papel === "financeiro" ? [["cobrancas.html", "Cobranças"], ["dre.html", "DRE"]] : [])
+    .concat(["admin", "consultor"].includes(papel) ? [["contratos.html", "Contratos"]] : [])
+    .concat(papel === "recepcao" ? [] : [["cobrancas.html", "Cobranças"]])
+    .concat(equipe || papel === "financeiro" ? [["dre.html", "DRE"]] : [])
     .concat([["recibo.html", "Recibo"]]);
   const h = document.createElement("header");
   h.className = "topo";

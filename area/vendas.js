@@ -6,7 +6,14 @@ import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Vendas");
+const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Vendas");
+// Michelle (recepção) só vê e lança venda de produto (gráfica, xerox, outros). Venda de serviço é restrita.
+const soProdutos = papel === "recepcao";
+if (soProdutos) {
+  document.querySelectorAll('[data-tipo="Serviço"]').forEach((b) => b.remove());
+  document.querySelectorAll(".so-servicos").forEach((e) => e.remove());
+  const t = document.getElementById("tReceber"); if (t) t.textContent = "Produtos a receber";
+}
 
 let tipo = "Gráfica";
 let itens = [];          // { descricao, qtd, unit }
@@ -108,11 +115,13 @@ $("salvar").addEventListener("click", async () => {
   const agora = new Date();
   // serviço vendido: guarda a conta do DRE (Terapia, Avaliação…) para cair na linha certa
   const contaId = tipo === "Serviço" ? (CONTA_DO_SERVICO[validos[0].descricao.trim()] || "") : "";
+  if (tipo === "Serviço" && !contaId && forma === "A receber") { msg.textContent = "Escolha o serviço pelos botões da lista (para cair na linha certa do DRE)."; return; }
   if (forma === "A receber") { await venderAReceber(validos, total, c, txtCli, contaId); return; }
   const venda = {
     data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
     tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
     clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu, contaId,
+    restrito: tipo === "Serviço",
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   };
   const b = $("salvar"); b.disabled = true;
@@ -149,14 +158,14 @@ async function venderAReceber(validos, total, c, txtCli, contaId) {
 
 /* ---------- entradas a receber de clientes ---------- */
 let receber = [], todasPR = null, planosV = null, mantendo = false;
-onSnapshot(query(collection(db, "pagarReceber"), where("restrito", "==", false)), (snap) => {
+onSnapshot(soProdutos ? query(collection(db, "pagarReceber"), where("restrito", "==", false)) : collection(db, "pagarReceber"), (snap) => {
   todasPR = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   receber = todasPR.filter((p) => p.tipo === "receber" && p.status !== "pago" && p.status !== "cancelada");
   desenharReceber(); emDia();
 }, (e) => { $("listaReceber").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });
 
 /* os planos de cobrança vão criando as cobranças dos próximos meses (também quando alguém abre Vendas) */
-onSnapshot(query(collection(db, "planos"), where("restrito", "==", false)), (snap) => { planosV = snap.docs.map((d) => ({ id: d.id, ...d.data() })); emDia(); }, () => {});
+if (!soProdutos) onSnapshot(collection(db, "planos"), (snap) => { planosV = snap.docs.map((d) => ({ id: d.id, ...d.data() })); emDia(); }, () => {});
 async function emDia() {
   if (!todasPR || !planosV || mantendo) return;
   mantendo = true;
@@ -205,7 +214,9 @@ function carregar() {
   if (mes !== mesCarregado) {
     mesCarregado = mes;
     if (pararMes) pararMes();
-    pararMes = onSnapshot(query(collection(db, "vendas"), where("data", ">=", mes + "-01"), where("data", "<=", mes + "-31")), (snap) => {
+    const filtro = [where("data", ">=", mes + "-01"), where("data", "<=", mes + "-31")];
+    if (soProdutos) filtro.unshift(where("restrito", "==", false));
+    pararMes = onSnapshot(query(collection(db, "vendas"), ...filtro), (snap) => {
       doMes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       desenhar();
     }, (e) => { $("lista").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });

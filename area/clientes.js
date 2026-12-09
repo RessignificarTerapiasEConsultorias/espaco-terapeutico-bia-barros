@@ -2,10 +2,15 @@
 import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js";
 import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js";
 import {
-  collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, serverTimestamp
+  collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Clientes");
+const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Clientes");
+// valor combinado, cobrança e desconto ficam em valoresClientes/{id}: a recepção (Michelle) não vê nem grava
+const veValores = ["admin", "consultor"].includes(papel);
+if (!veValores) document.querySelectorAll(".so-valores").forEach((e) => e.remove());
+let valores = {};
+if (veValores) onSnapshot(collection(db, "valoresClientes"), (snap) => { valores = {}; snap.docs.forEach((d) => { valores[d.id] = d.data(); }); desenhar(); }, () => {});
 
 opcoes($("fStatus"), STATUS_CLIENTE, "Todos os status");
 opcoes($("fOrigem"), ORIGENS, "Todas as origens");
@@ -65,7 +70,7 @@ function desenhar() {
     '<button type="button" class="item" data-id="' + esc(c.id) + '">' +
       '<span class="num">' + numeroCliente(c.numero) + "</span>" +
       '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" + (c.dadosPendentes ? '<span class="selo-pendente">completar cadastro</span>' : "") +
-        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse, c.valorCombinado ? moeda(c.valorCombinado) + (c.cobranca ? " " + c.cobranca.toLowerCase() : "") : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse, (valores[c.id] || {}).valorCombinado ? moeda(valores[c.id].valorCombinado) + (valores[c.id].cobranca ? " " + valores[c.id].cobranca.toLowerCase() : "") : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="chip ' + (CORES[c.status] || "cinza") + '">' + esc(c.status || "—") + "</span>" +
     "</button>").join("");
 }
@@ -76,7 +81,8 @@ $("novo").addEventListener("click", () => abrir(null));
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
 const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "cep", "endereco", "numeroEnd", "complemento", "bairro", "cidade",
-  "origem", "origemDetalhe", "interesse", "status", "valorCombinado", "cobranca", "motivoDesconto", "observacao"];
+  "origem", "origemDetalhe", "interesse", "status", "observacao"];
+const CAMPOS_VALOR = ["valorCombinado", "cobranca", "motivoDesconto"];
 
 /* CEP: preenche rua, bairro e cidade pelo ViaCEP (só o CEP sai do site). */
 $("cep").addEventListener("input", async () => {
@@ -102,7 +108,11 @@ function abrir(id) {
   $("form").reset();
   $("msgForm").textContent = "";
   CAMPOS.forEach((k) => { $(k).value = c ? (c[k] || "") : ""; });
-  $("valorCombinado").value = c && c.valorCombinado ? Number(c.valorCombinado).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "";
+  if (veValores) {
+    const v = (c && valores[c.id]) || {};
+    $("cobranca").value = v.cobranca || ""; $("motivoDesconto").value = v.motivoDesconto || "";
+    $("valorCombinado").value = v.valorCombinado ? Number(v.valorCombinado).toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "";
+  }
   if (!c) $("status").value = "Novo contato";
   $("cepInfo").textContent = "Digite o CEP para preencher rua, bairro e cidade.";
   $("dlgTitulo").textContent = c ? numeroCliente(c.numero) + " · " + c.nome : "Novo cliente";
@@ -131,7 +141,9 @@ $("form").addEventListener("submit", async (e) => {
   const msg = $("msgForm"); msg.textContent = "";
   const dados = {};
   CAMPOS.forEach((k) => { dados[k] = $(k).value.trim(); });
-  dados.valorCombinado = lerValor(dados.valorCombinado);
+  const val = {};
+  if (veValores) { CAMPOS_VALOR.forEach((k) => { val[k] = $(k).value.trim(); }); val.valorCombinado = lerValor(val.valorCombinado); }
+  const gravarValores = (id) => veValores ? setDoc(doc(db, "valoresClientes", id), { ...val, atualizadoEm: serverTimestamp(), atualizadoPor: user.email }) : null;
   dados.dadosPendentes = false;   // salvou pela tela, com WhatsApp: o cadastro está completo
   if (dados.nome.length < 2) { msg.textContent = "Escreva o nome do cliente."; $("nome").focus(); return; }
   if (soDigitos(dados.whatsapp).length < 10) { msg.textContent = "Escreva o WhatsApp com DDD."; $("whatsapp").focus(); return; }
@@ -145,6 +157,7 @@ $("form").addEventListener("submit", async (e) => {
   try {
     if (editando) {
       await updateDoc(doc(db, "clientes", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+      await gravarValores(editando);
       aviso("Cliente atualizado.");
     } else {
       // número sequencial: sobe o contador e cria o cliente na mesma gravação
@@ -157,6 +170,7 @@ $("form").addEventListener("submit", async (e) => {
         tx.set(novoRef, { ...dados, numero: n, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
         return n;
       });
+      await gravarValores(novoRef.id);
       aviso("Cliente " + numeroCliente(numero) + " cadastrado.");
     }
     $("dlg").close();
