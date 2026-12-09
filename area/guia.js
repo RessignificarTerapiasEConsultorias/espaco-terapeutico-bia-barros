@@ -29,7 +29,8 @@
 
   function montar() {
     botao = document.createElement('button');
-    botao.id = 'guia-abrir'; botao.type = 'button'; botao.textContent = '🧭 Orientação guiada';
+    botao.id = 'guia-abrir'; botao.type = 'button'; botao.title = 'Orientação guiada'; botao.setAttribute('aria-label', 'Orientação guiada');
+    botao.innerHTML = '<span aria-hidden="true">🧭</span><span class="guia-rotulo">Orientação guiada</span>';
     botao.addEventListener('click', abrirMenu);
     document.body.appendChild(botao);
 
@@ -66,7 +67,7 @@
       '<p class="sub">' + (window.GUIA_SUB || 'O que você quer aprender agora? Eu te mostro passo a passo, com uma seta.') + '</p>' +
       (lista.length ? lista.map(function (m) { return '<button type="button" class="guia-op" data-tour="' + m.id + '"><span class="i">' + m.i + '</span><span><b>' + m.t + '</b><small>' + m.s + '</small></span></button>'; }).join('')
         : '<p class="sub">Ainda não há roteiros para o seu acesso nesta tela.</p>');
-    S.aberto = true; menuRaiz.hidden = false; botao.classList.remove('ver'); raiz.hidden = true;
+    S.aberto = true; menuRaiz.hidden = false; botao.classList.remove('guia-ver'); raiz.hidden = true;
   }
   function fecharMenu() { S.aberto = false; menuRaiz.hidden = true; }
   function iniciar(id) {
@@ -152,7 +153,7 @@
     if (!botao) return;
     lugarCerto();
     var pode = pronta() && roteiros().length > 0;
-    botao.classList.toggle('ver', !!(pode && !S.aberto && !S.tour && !$('dialog[open]')));
+    botao.classList.toggle('guia-ver', !!(pode && !S.aberto && !S.tour && !$('dialog[open]')));
     if (!S.tour || !pronta()) { raiz.hidden = true; return; }
     raiz.hidden = false;
     var info = passoAtual();

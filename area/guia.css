@@ -1,6 +1,10 @@
 /* Orientação guiada da área restrita (mesmo modelo da plataforma Ressignificar), nas cores do Espaço. */
-#guia-abrir{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:2147482000;display:none;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:999px;background:#3D4922;color:#fff;font:700 15px/1 "Nunito Sans",system-ui,sans-serif;box-shadow:0 10px 26px -8px rgba(30,36,18,.65);cursor:pointer}
-#guia-abrir.ver{display:inline-flex}
+#guia-abrir{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147482000;display:none;align-items:center;justify-content:center;gap:6px;height:36px;min-width:36px;padding:0;border:0;border-radius:999px;background:#3D4922;color:#fff;font:700 13px/1 "Nunito Sans",system-ui,sans-serif;box-shadow:0 4px 12px -4px rgba(30,36,18,.55);cursor:pointer;opacity:.85;transition:opacity .15s,padding .15s}
+#guia-abrir>span:first-child{font-size:17px}
+#guia-abrir .guia-rotulo{display:none}
+#guia-abrir:hover,#guia-abrir:focus-visible{opacity:1;padding:0 12px}
+#guia-abrir:hover .guia-rotulo,#guia-abrir:focus-visible .guia-rotulo{display:inline}
+#guia-abrir.guia-ver{display:inline-flex}
 #guia-abrir:hover{background:#55652F}
 #guia-abrir:focus-visible,.guia-btn:focus-visible,.guia-op:focus-visible,.guia-x:focus-visible{outline:3px solid #E9C46A;outline-offset:2px}
 
