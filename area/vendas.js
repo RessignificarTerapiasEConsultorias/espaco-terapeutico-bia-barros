@@ -1,7 +1,7 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
 import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js";
 import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO } from "./listas.js";
-import { darEntrada, janelaEntrada } from "./entradas.js";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -148,11 +148,21 @@ async function venderAReceber(validos, total, c, txtCli, contaId) {
 }
 
 /* ---------- entradas a receber de clientes ---------- */
-let receber = [];
+let receber = [], todasPR = null, planosV = null, mantendo = false;
 onSnapshot(query(collection(db, "pagarReceber"), where("restrito", "==", false)), (snap) => {
-  receber = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.tipo === "receber" && p.status !== "pago");
-  desenharReceber();
+  todasPR = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  receber = todasPR.filter((p) => p.tipo === "receber" && p.status !== "pago" && p.status !== "cancelada");
+  desenharReceber(); emDia();
 }, (e) => { $("listaReceber").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });
+
+/* os planos de cobrança vão criando as cobranças dos próximos meses (também quando alguém abre Vendas) */
+onSnapshot(query(collection(db, "planos"), where("restrito", "==", false)), (snap) => { planosV = snap.docs.map((d) => ({ id: d.id, ...d.data() })); emDia(); }, () => {});
+async function emDia() {
+  if (!todasPR || !planosV || mantendo) return;
+  mantendo = true;
+  try { await manterEmDia(db, user, planosV, todasPR); } catch (e) { /* sem permissão ou sem rede: tenta na próxima */ }
+  finally { mantendo = false; }
+}
 
 function desenharReceber() {
   const h = hojeISO(), fimMes = h.slice(0, 7) + "-31";

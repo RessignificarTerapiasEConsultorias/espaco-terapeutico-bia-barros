@@ -190,3 +190,19 @@ label.marcar{display:flex;gap:8px;align-items:center;font-weight:700}
 label.marcar input{width:auto}
 #dlgEntrada form{display:grid;gap:10px}
 .selo-pendente{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:800;color:#8A5A12;background:#FBEFD5;border-radius:999px;padding:.15em .6em;vertical-align:middle}
+
+/* cobranças */
+.resumo-caixas.quatro{grid-template-columns:repeat(4,1fr);margin-bottom:16px}
+.cob-grade{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-bottom:16px;align-items:start}
+.cob-grade>.painel-caixa{margin:0}
+.cob-grade+.painel-caixa{margin-bottom:16px}
+.busca-cob{width:100%;margin:10px 0}
+#filtros{margin-top:4px}
+.grafico-cob{position:relative;height:260px}
+.tabela-wrap{overflow-x:auto}
+.tab-cob{width:100%;border-collapse:collapse;font-size:.9rem}
+.tab-cob th,.tab-cob td{padding:7px 8px;border-bottom:1px solid var(--borda);text-align:right;white-space:nowrap}
+.tab-cob th:first-child,.tab-cob td:first-child{text-align:left;white-space:normal}
+.tab-cob th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave)}
+details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:700;color:var(--suave)}
+@media (max-width:900px){.cob-grade{grid-template-columns:1fr}.resumo-caixas.quatro{grid-template-columns:1fr 1fr}}

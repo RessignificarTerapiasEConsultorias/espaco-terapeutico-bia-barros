@@ -395,7 +395,7 @@ if (completo) {
 
 function desenharPR() {
   const h = hojeISO(), lim = somaDias(h, 30);
-  const abertos = prs.filter((p) => p.status !== "pago" && p.status !== "aguardando" && p.vencimento && p.vencimento <= lim).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const abertos = prs.filter((p) => p.status !== "pago" && p.status !== "aguardando" && p.status !== "cancelada" && p.vencimento && p.vencimento <= lim).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   const receber = soma(abertos.filter((p) => p.tipo === "receber").map((p) => +p.valor));
   const pagar = soma(abertos.filter((p) => p.tipo === "pagar").map((p) => +p.valor));
   const temSaldo = completo && typeof config.saldoConta === "number";

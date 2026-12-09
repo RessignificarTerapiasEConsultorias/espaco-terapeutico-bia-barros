@@ -337,5 +337,44 @@
     fim: 'Pronto! Com Espaço e casa separados, dá para ver se o Espaço se paga sozinho e quanto a família pode gastar.'
   });
 
+  /* =============================== COBRANÇAS =============================== */
+  R.push({
+    id: 'cob-plano', i: '🔁', t: 'Criar o plano de cobrança de um cliente', s: 'Mensal, duas vezes no mês, parcelado… as cobranças aparecem sozinhas',
+    papeis: EQUIPE, so: function () { return pagina('cobrancas'); },
+    passos: function () {
+      return [
+        { id: 'novo', alvo: '#novoPlano', fixo: true, feito: aberta, texto: 'Clique em <b>+ Novo plano de cobrança</b>.' },
+        { id: 'cli', alvo: '#pCliente', quando: aberta, manual: true, texto: 'Escolha o <b>cliente</b> da lista. Se ele não existir, cadastre antes em Clientes.' },
+        { id: 'serv', alvo: '#pConta', quando: aberta, manual: true, texto: 'O <b>serviço</b> (Terapia, Avaliação, Therapy Sênior…).',
+          onde: 'É a linha do DRE onde o dinheiro vai entrar quando ele pagar.' },
+        { id: 'freq', alvo: '#pFreq', quando: aberta, manual: true,
+          texto: '<b>Como cobra</b>: todo mês, duas vezes por mês (ex.: dias 05 e 20), toda semana, ou <b>parcelado</b> (ex.: avaliação de R$ 935 em 5x).' },
+        { id: 'valor', alvo: '#pValor', quando: aberta, manual: true, texto: '<b>Valor</b> de cada cobrança (no parcelado, o valor total) e o <b>primeiro vencimento</b>.',
+          onde: 'Embaixo aparece a prévia: as datas e os valores que vão ser criados.' },
+        { id: 'salvar', alvo: '#salvarPlano', quando: aberta, texto: 'Clique em <b>Criar plano</b>.',
+          onde: 'As cobranças aparecem na lista desta tela e em <b>Vendas → Entradas a receber</b>. Os meses seguintes são criados sozinhos, sempre com uns 2 meses de antecedência.' }
+      ];
+    },
+    fim: 'Plano criado! Para mudar o preço depois, use <b>Mudar valor</b>; se o cliente parar, <b>Encerrar</b> (as cobranças futuras são canceladas).'
+  });
+  R.push({
+    id: 'cob-dia', i: '💸', t: 'Receber e cobrar', s: 'Dar entrada, atrasados no WhatsApp, editar uma cobrança',
+    papeis: DRE, so: function () { return pagina('cobrancas') && !aberta(); },
+    passos: function () {
+      return [
+        { id: 'kpis', alvo: '#kpis', manual: true, texto: 'O resumo: quanto já entrou no mês, quanto falta, o que está <b>atrasado</b> e o que vence nos próximos 30 dias.' },
+        { id: 'filtros', alvo: '#filtros', manual: true, texto: 'Escolha o que ver: atrasadas, próximos 30 dias, do mês, aguardando, pagas no mês ou todas.' },
+        { id: 'entrada', alvo: '#listaCob [data-entrada] || #listaCob', manual: true,
+          texto: 'Quando o cliente pagar: <b>Dar entrada</b>, com a data e a forma de pagamento.',
+          onde: 'Vira <b>venda realizada</b> em Vendas (total do dia e do mês) e sobe sozinha para o <b>DRE</b>, na linha do serviço. Não precisa lançar em outro lugar.' },
+        { id: 'editar', alvo: '#listaCob [data-editar] || #listaCob', manual: true,
+          texto: '<b>Editar</b> muda a data ou o valor só daquela cobrança (ex.: o cliente combinou pagar dia 10), ou cancela só ela.' },
+        { id: 'zap', alvo: '#listaAtrasados', manual: true, manualT: 'Entendi',
+          texto: '<b>Atrasados por pessoa</b>: o botão WhatsApp abre a conversa com o lembrete educado já escrito, com os valores e as datas.' }
+      ];
+    },
+    fim: 'Dica: abra esta tela todo dia de manhã e confira as atrasadas.'
+  });
+
   window.GUIA_ROTEIROS = R;
 })();

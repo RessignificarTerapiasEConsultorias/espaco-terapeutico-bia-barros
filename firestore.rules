@@ -155,6 +155,17 @@ service cloud.firestore {
       allow delete: if dreCompleto();
     }
 
+    // Planos de cobrança: geram as entradas a receber de cada cliente (mensal, parcelado...).
+    match /planos/{id} {
+      allow read: if podeVer();
+      allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.contaId is string && request.resource.data.inicio is string
+        && restritoCerto() && podeGravar();
+      allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
+        && restritoCerto() && podeGravar();
+      allow delete: if dreCompleto();
+    }
+
     // Configurações do financeiro (pró-labore definido, saldo em conta).
     // "espaco": pró-labore definido e saldo do Espaço; "casa": saldo da conta pessoal (só Bia, Roberto e consultoria)
     match /configFinanceiro/{id} {

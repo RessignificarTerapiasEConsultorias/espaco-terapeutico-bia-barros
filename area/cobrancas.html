@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cobranças · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+<link rel="stylesheet" href="guia.css">
+</head>
+<body class="modulo-pg">
+<main class="conteudo">
+  <div class="cabeca">
+    <div>
+      <h1>Cobranças</h1>
+      <p class="ajuda">Cadastre o plano de cada cliente uma vez: as cobranças do mês aparecem sozinhas. Quando pagar, <b>Dar entrada</b> (vira venda e sobe para o DRE).</p>
+    </div>
+    <button class="btn" type="button" id="novoPlano">+ Novo plano de cobrança</button>
+  </div>
+
+  <div class="resumo-caixas quatro" id="kpis"></div>
+
+  <div class="cob-grade">
+    <section class="painel-caixa" aria-labelledby="tCob">
+      <h2 id="tCob">Cobranças</h2>
+      <div class="botoes" id="filtros" role="group" aria-label="Filtro">
+        <button type="button" class="pilula ativo" data-f="atrasadas">Atrasadas</button>
+        <button type="button" class="pilula" data-f="proximas">Próximos 30 dias</button>
+        <button type="button" class="pilula" data-f="mes">Vencem este mês</button>
+        <button type="button" class="pilula" data-f="aguardando">⚠️ Aguardando</button>
+        <button type="button" class="pilula" data-f="pagas">Pagas no mês</button>
+        <button type="button" class="pilula" data-f="abertas">Todas em aberto</button>
+      </div>
+      <input type="search" id="busca" placeholder="Buscar cliente ou serviço" aria-label="Buscar cobrança" class="busca-cob">
+      <div class="lista" id="listaCob"></div>
+    </section>
+
+    <section class="painel-caixa" aria-labelledby="tAtr">
+      <h2 id="tAtr">Atrasados por pessoa</h2>
+      <p class="ajuda">O botão WhatsApp abre a conversa com o lembrete já escrito.</p>
+      <div class="lista" id="listaAtrasados"></div>
+    </section>
+  </div>
+
+  <section class="painel-caixa" aria-labelledby="tPlanos">
+    <h2 id="tPlanos">Planos de cobrança</h2>
+    <div class="lista" id="listaPlanos"></div>
+    <details class="pagas" id="caixaEncerrados" hidden><summary>Planos encerrados</summary><div class="lista" id="listaEncerrados"></div></details>
+  </section>
+
+  <div class="cob-grade">
+    <section class="painel-caixa" aria-labelledby="tGraf">
+      <h2 id="tGraf">Previsto x recebido (6 meses antes e depois)</h2>
+      <div class="grafico-cob"><canvas id="grafico" aria-label="Gráfico de previsto e recebido por mês"></canvas></div>
+    </section>
+    <section class="painel-caixa" aria-labelledby="tCli">
+      <h2 id="tCli">Resultado por cliente (ano)</h2>
+      <div class="tabela-wrap"><table class="tab-cob" id="tabClientes"></table></div>
+    </section>
+  </div>
+</main>
+
+<!-- novo plano -->
+<dialog id="dlgPlano" class="janela" aria-labelledby="tituloPlano">
+  <form id="formPlano" novalidate>
+    <div class="janela-topo"><h2 id="tituloPlano">Novo plano de cobrança</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+    <label>Cliente<input id="pCliente" list="listaClientes" autocomplete="off" placeholder="Digite o nome ou o número"><datalist id="listaClientes"></datalist></label>
+    <label>Serviço (linha do DRE)<select id="pConta"></select></label>
+    <label>Como cobra<select id="pFreq"></select></label>
+    <div class="dois">
+      <label id="rotValor">Valor de cada cobrança (R$)<input id="pValor" inputmode="decimal" placeholder="0,00" maxlength="14"></label>
+      <label id="caixaParcelas" hidden>Número de parcelas<input id="pParcelas" type="number" min="2" max="60" value="2"></label>
+    </div>
+    <div class="dois">
+      <label>Primeiro vencimento<input type="date" id="pInicio"></label>
+      <label id="caixaDia2" hidden>Segundo dia do mês<input id="pDia2" type="number" min="1" max="31" placeholder="Ex.: 20"></label>
+      <label id="caixaFim">Termina em (opcional)<input type="date" id="pFim"></label>
+    </div>
+    <label>Observação (opcional)<input id="pObs" maxlength="200" placeholder="Ex.: desconto de irmãos"></label>
+    <p class="ajuda" id="pPrevia"></p>
+    <p class="msg" id="msgPlano" role="alert"></p>
+    <div class="janela-acoes"><button type="button" class="btn contorno" data-fechar>Cancelar</button><span class="espaco"></span><button type="submit" class="btn" id="salvarPlano">Criar plano</button></div>
+  </form>
+</dialog>
+
+<!-- editar uma cobrança -->
+<dialog id="dlgEditar" class="janela" aria-labelledby="tituloEditar">
+  <form id="formEditar" novalidate>
+    <div class="janela-topo"><h2 id="tituloEditar">Editar cobrança</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+    <p class="ajuda" id="eqQuem"></p>
+    <div class="dois">
+      <label>Vencimento<input type="date" id="eqVenc"></label>
+      <label>Valor (R$)<input id="eqValor" inputmode="decimal" maxlength="14"></label>
+    </div>
+    <label>Observação<input id="eqObs" maxlength="200"></label>
+    <p class="msg" id="msgEditar" role="alert"></p>
+    <div class="janela-acoes"><button type="button" class="btn contorno" id="eqCancelarCob">Cancelar esta cobrança</button><span class="espaco"></span><button type="submit" class="btn">Salvar</button></div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="../firebase-config.js"></script>
+<script type="module" src="cobrancas.js"></script>
+<script src="guia-roteiros.js"></script>
+<script src="guia.js"></script>
+</body>
+</html>
