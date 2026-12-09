@@ -166,6 +166,41 @@ service cloud.firestore {
       allow delete: if dreCompleto();
     }
 
+    // Contratos. O id do documento é o código secreto do link de assinatura (20 caracteres aleatórios):
+    // quem tem o link lê o próprio contrato sem login; listar todos, só a equipe.
+    match /contratos/{id} {
+      function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      allow get: if true;
+      allow list: if equipe();
+      allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid
+        && request.resource.data.status == 'ativo'
+        && !('assinaturaCliente' in request.resource.data) && !('assinaturaEspaco' in request.resource.data)
+        && request.resource.data.texto is string && request.resource.data.texto.size() < 60000
+        && request.resource.data.hash is string && request.resource.data.hash.size() == 64;
+      // o cliente assina pelo link (sem login): uma vez só, só os campos da assinatura, do texto que está ali
+      allow update: if resource.data.status == 'ativo' && !('assinaturaCliente' in resource.data)
+        && mudou().hasOnly(['assinaturaCliente', 'assinadoClienteEm'])
+        && request.resource.data.assinadoClienteEm == request.time
+        && request.resource.data.assinaturaCliente.keys().hasOnly(['nome', 'documento', 'png', 'aparelho', 'hash'])
+        && request.resource.data.assinaturaCliente.nome is string && request.resource.data.assinaturaCliente.nome.size() > 3
+        && request.resource.data.assinaturaCliente.nome.size() < 130
+        && request.resource.data.assinaturaCliente.documento is string && request.resource.data.assinaturaCliente.documento.size() < 20
+        && request.resource.data.assinaturaCliente.png is string && request.resource.data.assinaturaCliente.png.size() < 400000
+        && request.resource.data.assinaturaCliente.png.matches('^data:image/png;base64,.*')
+        && request.resource.data.assinaturaCliente.hash == resource.data.hash;
+      // a Bia assina pelo Espaço
+      allow update: if tem(['admin']) && resource.data.status == 'ativo' && !('assinaturaEspaco' in resource.data)
+        && mudou().hasOnly(['assinaturaEspaco', 'assinadoEspacoEm'])
+        && request.resource.data.assinadoEspacoEm == request.time
+        && request.resource.data.assinaturaEspaco.png is string && request.resource.data.assinaturaEspaco.png.size() < 400000
+        && request.resource.data.assinaturaEspaco.hash == resource.data.hash;
+      // a equipe cancela (o texto nunca muda depois de criado)
+      allow update: if equipe() && resource.data.status == 'ativo'
+        && mudou().hasOnly(['status', 'canceladoEm', 'canceladoPorEmail', 'motivoCancelamento'])
+        && request.resource.data.status == 'cancelado';
+      allow delete: if tem(['admin']) && !('assinaturaCliente' in resource.data);
+    }
+
     // Configurações do financeiro (pró-labore definido, saldo em conta).
     // "espaco": pró-labore definido e saldo do Espaço; "casa": saldo da conta pessoal (só Bia, Roberto e consultoria)
     match /configFinanceiro/{id} {

@@ -376,5 +376,24 @@
     fim: 'Dica: abra esta tela todo dia de manhã e confira as atrasadas.'
   });
 
+  /* =============================== CONTRATOS =============================== */
+  R.push({
+    id: 'ct-novo', i: '✍️', t: 'Fazer e enviar um contrato', s: 'Do modelo ao link de assinatura no WhatsApp',
+    papeis: EQUIPE, so: function () { return pagina('contratos'); },
+    passos: function () {
+      return [
+        { id: 'novo', alvo: '#novo', fixo: true, feito: aberta, texto: 'Clique em <b>+ Novo contrato</b>.' },
+        { id: 'cli', alvo: '#cCliente', quando: aberta, manual: true, texto: 'Escolha o <b>cliente</b>.',
+          onde: 'O sistema preenche sozinho com o cadastro (responsável, endereço, serviço) e com o plano de cobrança (valor).' },
+        { id: 'mod', alvo: '#cModelo', quando: aberta, manual: true, texto: 'Confira o <b>modelo</b>: terapia, avaliação, intervenção ou grupo.' },
+        { id: 'valor', alvo: '#cValor', quando: aberta, manual: true, texto: 'Confira <b>valor</b>, <b>como paga</b>, início e frequência. O texto embaixo se atualiza sozinho.' },
+        { id: 'texto', alvo: '#cTexto', quando: aberta, manual: true, texto: 'Leia o <b>texto do contrato</b>. Dá para ajustar alguma frase aqui.',
+          onde: 'Depois que alguém assinar, o texto fica travado: ninguém consegue mudar.' },
+        { id: 'salvar', alvo: '#salvar', quando: aberta, texto: 'Clique em <b>Salvar e gerar link</b>.' }
+      ];
+    },
+    fim: 'Pronto! Na lista, toque em <b>Enviar no WhatsApp</b>: o cliente recebe o link, lê e assina com o dedo. Depois a Bia toca em <b>Assinar pelo Espaço</b>. Em <b>Ver / PDF</b> fica a cópia com as assinaturas e o comprovante.'
+  });
+
   window.GUIA_ROTEIROS = R;
 })();

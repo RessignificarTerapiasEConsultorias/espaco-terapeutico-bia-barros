@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Contratos · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css">
+<link rel="stylesheet" href="contrato.css">
+<link rel="stylesheet" href="guia.css">
+</head>
+<body class="modulo-pg">
+<main class="conteudo">
+  <div class="cabeca">
+    <div>
+      <h1>Contratos</h1>
+      <p class="ajuda">Gere o contrato do cliente, mande o link pelo WhatsApp e ele assina pelo celular. A Bia assina pelo Espaço aqui mesmo.</p>
+    </div>
+    <button class="btn" type="button" id="novo">+ Novo contrato</button>
+  </div>
+
+  <section class="painel-caixa">
+    <div class="botoes" id="filtros" role="group" aria-label="Filtro">
+      <button type="button" class="pilula ativo" data-f="pendentes">Aguardando assinatura</button>
+      <button type="button" class="pilula" data-f="assinados">Assinados por todos</button>
+      <button type="button" class="pilula" data-f="cancelados">Cancelados</button>
+      <button type="button" class="pilula" data-f="todos">Todos</button>
+    </div>
+    <input type="search" id="busca" class="busca-cob" placeholder="Buscar cliente" aria-label="Buscar contrato">
+    <div class="lista" id="lista"></div>
+  </section>
+</main>
+
+<!-- novo contrato -->
+<dialog id="dlgNovo" class="janela janela-larga" aria-labelledby="tNovo">
+  <form id="formNovo" novalidate>
+    <div class="janela-topo"><h2 id="tNovo">Novo contrato</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+    <label>Cliente<input id="cCliente" list="listaClientes" autocomplete="off" placeholder="Digite o nome ou o número"><datalist id="listaClientes"></datalist></label>
+    <label>Modelo<select id="cModelo"></select></label>
+    <div class="dois">
+      <label>Contratante (quem assina e paga)<input id="cContratante" maxlength="120"></label>
+      <label>CPF do contratante <span class="opcional">(se não souber, ele preenche ao assinar)</span><input id="cCpf" maxlength="14" inputmode="numeric"></label>
+    </div>
+    <div class="dois">
+      <label>Atendido <span class="opcional">(se for outra pessoa, ex.: filho)</span><input id="cPaciente" maxlength="120"></label>
+      <label>Endereço do contratante<input id="cEndereco" maxlength="200"></label>
+    </div>
+    <div class="dois">
+      <label>Serviço<input id="cServico" maxlength="80" placeholder="Ex.: Terapia"></label>
+      <label>Início<input type="date" id="cInicio"></label>
+    </div>
+    <div class="dois">
+      <label>Duração de cada sessão (minutos)<input id="cDuracao" type="number" min="10" max="240" value="50"></label>
+      <label>Frequência<input id="cFrequencia" maxlength="80" value="semanal" placeholder="Ex.: semanal, quinzenal"></label>
+    </div>
+    <div class="dois">
+      <label>Valor<input id="cValor" maxlength="120" placeholder="Ex.: R$ 400,00 por mês"></label>
+      <label>Como paga<input id="cPagamento" maxlength="160" placeholder="Ex.: até o dia 05 de cada mês, por Pix"></label>
+    </div>
+    <label>Vigência<input id="cVigencia" maxlength="80" value="indeterminado"></label>
+    <label>Observações (opcional)<input id="cObs" maxlength="300" placeholder="Ex.: desconto de 10% para irmãos"></label>
+    <div class="linha-acoes"><span class="ajuda peq">Confira o texto antes de salvar. Depois que alguém assinar, ele não muda mais.</span><button type="button" class="btn contorno peq" id="gerar">Atualizar texto</button></div>
+    <label>Texto do contrato<textarea id="cTexto" rows="14" class="texto-contrato"></textarea></label>
+    <p class="msg" id="msgNovo" role="alert"></p>
+    <div class="janela-acoes"><button type="button" class="btn contorno" data-fechar>Cancelar</button><span class="espaco"></span><button type="submit" class="btn" id="salvar">Salvar e gerar link</button></div>
+  </form>
+</dialog>
+
+<!-- Bia assina pelo Espaço -->
+<dialog id="dlgAssinar" class="janela" aria-labelledby="tAss">
+  <form id="formAssinar" novalidate>
+    <div class="janela-topo"><h2 id="tAss">Assinar pelo Espaço</h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+    <p class="ajuda" id="assQuem"></p>
+    <label>Nome de quem assina pelo Espaço<input id="assNome" maxlength="120"></label>
+    <label>Assinatura</label><canvas class="quadro-assinatura" id="quadroEspaco" aria-label="Quadro para desenhar a assinatura"></canvas>
+    <div class="linha-acoes"><button type="button" class="link" id="limparEspaco">Limpar assinatura</button><a class="link" id="lerContrato" target="_blank" rel="noopener">Ler o contrato</a></div>
+    <p class="msg" id="msgAss" role="alert"></p>
+    <div class="janela-acoes"><button type="button" class="btn contorno" data-fechar>Cancelar</button><span class="espaco"></span><button type="submit" class="btn">Assinar</button></div>
+  </form>
+</dialog>
+
+<script src="../firebase-config.js"></script>
+<script type="module" src="contratos.js"></script>
+<script src="guia-roteiros.js"></script>
+<script src="guia.js"></script>
+</body>
+</html>
