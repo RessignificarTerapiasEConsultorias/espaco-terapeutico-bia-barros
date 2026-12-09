@@ -3,8 +3,9 @@
      Michelle lança o dia a dia; contas restritas (palestras, NR-1, imersões) ficam só com Bia, Roberto e consultoria.
    - Casa (dre.html?livro=casa): renda e gastos pessoais. Só Bia, Roberto e consultoria.
    O pró-labore sai do Espaço (despesa) e entra na Casa (renda) numa gravação só. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente } from "./comum.js";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js";
 import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, deleteDoc, setDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -15,7 +16,10 @@ const completo = ["admin", "consultor", "financeiro"].includes(papel);   // vê 
 const editaPlano = CASA ? completo : ["admin", "consultor"].includes(papel);
 const parcial = !CASA && !completo;                                    // Michelle
 const podeEsconder = !CASA && completo;                                 // Bia, consultoria e Roberto marcam "esconder da recepção"
-let todasContas = [], contaTodas = {};
+let todasContas = [], contaTodas = {}; let criouConsulta = false;
+// a recepção apaga (ou desfaz) o que ela mesma lançou nas últimas 24h
+const podeApagar = (x) => completo || (parcial && meuRecente(x, user));
+if (parcial) caixaEscondidos($("meusEscondidos"), user);
 if (podeEsconder) document.querySelectorAll(".so-esconder").forEach((e) => { e.hidden = false; });
 
 /* ---------- planos de contas padrão ---------- */
@@ -130,6 +134,12 @@ onSnapshot(collection(db, L.contas), async (snap) => {
     try { await semear(L.contas, L.plano); } catch (e) { aviso("Não deu para criar o plano de contas: " + erroBanco(e), true); }
     return;
   }
+  // linha "Consulta" (criada depois do plano padrão): a Bia ou a consultoria criam sozinhas ao abrir o DRE
+  if (!CASA && editaPlano && !criouConsulta && !contas.some((c) => c.id === "conta-consulta")) {
+    criouConsulta = true;
+    const t = contas.find((c) => c.id === "padrao-01");
+    setDoc(doc(db, L.contas, "conta-consulta"), { tipo: "receita", grupo: "Atendimentos", nome: "Consulta", ordem: t ? (t.ordem || 10) + 1 : 11, ativo: true, restrita: true }).catch(() => {});
+  }
   // Michelle lança em conta restrita (ex.: serviço, salário), mas o lançamento some para ela depois
   todasContas = contas.slice(); contaTodas = {}; todasContas.forEach((c) => { contaTodas[c.id] = c; });
   if (parcial) contas = contas.filter((c) => !c.restrita);
@@ -236,7 +246,11 @@ $("formLanc").addEventListener("submit", async (e) => {
   const b = $("lSalvar"); b.disabled = true;
   try {
     if (editId) { await updateDoc(doc(db, L.lanc, editId), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Lançamento atualizado."); }
-    else { await addDoc(collection(db, L.lanc), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email }); aviso("Lançado: " + moeda(valor) + "." + (some ? " Essa conta é restrita: o lançamento fica guardado, mas não aparece para você." : "")); }
+    else {
+      const ref = await addDoc(collection(db, L.lanc), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      if (some) anotarEscondido(L.lanc, ref.id, user.uid, ((contaTodas[contaId] || {}).nome || "Lançamento") + (dados.descricao ? " · " + dados.descricao : ""), valor);
+      aviso("Lançado: " + moeda(valor) + "." + (some ? " Essa conta é restrita: o lançamento fica guardado, mas não aparece para você." : ""));
+    }
     const manterTipo = tipoSel; limparForm(); escolherTipo(manterTipo);
     irPara(data);
   } catch (err) { msg.textContent = erroBanco(err); }
@@ -273,7 +287,7 @@ function desenharLancamentos() {
       '<span class="item-corpo"><b>' + esc(c.nome) + "</b><small>" + esc([dataBonita(l.data, false).slice(0, 5), l.descricao, extra, l.criadoPorEmail].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor ' + (entrada ? "v-ent" : "v-sai") + '">' + (entrada ? "" : "− ") + moeda(l.valor) + "</b>" +
       (l.proLabore ? "" : '<button type="button" class="link" data-ed="' + esc(l.id) + '">Editar</button>') +
-      (completo ? '<button type="button" class="link" data-del="' + esc(l.id) + '">Apagar</button>' : "") + "</span></div>";
+      (podeApagar(l) ? '<button type="button" class="link" data-del="' + esc(l.id) + '">Apagar</button>' : "") + "</span></div>";
   }).join("") : (linhaVendas ? "" : '<p class="vazio">Nenhum lançamento neste mês.</p>'));
 }
 $("filtro").addEventListener("input", desenharLancamentos);
@@ -389,7 +403,9 @@ $("formPR").addEventListener("submit", async (e) => {
         status: aguardando ? "aguardando" : "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: grupo, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email };
       if (!CASA && prTipo === "receber") Object.assign(item, { clienteId: cli ? cli.id : "", clienteNome: cli ? cli.nome : txtCli, servico: c.nome || "" });
       if (!CASA) item.restrito = !!c.restrita || esconder;
-      lote.set(doc(collection(db, L.pr)), item);
+      const refPR = doc(collection(db, L.pr));
+      lote.set(refPR, item);
+      if (parcial && item.restrito) anotarEscondido(L.pr, refPR.id, user.uid, (prTipo === "receber" ? "A receber · " : "A pagar · ") + item.descricao, valor);
     }
     await lote.commit();
     $("formPR").reset(); $("prVenc").disabled = false; preencherContasPR();
@@ -428,7 +444,7 @@ function desenharPR() {
       '<span class="item-corpo"><b>' + esc(p.clienteNome ? p.clienteNome + " · " + p.descricao : p.descricao) + "</b><small>" + esc([c.nome, p.tipo === "receber" ? "a receber" : "a pagar", saldo !== null ? "saldo depois: " + moeda(saldo) : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor ' + (p.tipo === "receber" ? "v-ent" : "v-sai") + '">' + (p.tipo === "receber" ? "" : "− ") + moeda(p.valor) + "</b>" +
       '<button type="button" class="btn peq" data-baixa="' + esc(p.id) + '">' + (p.tipo === "receber" ? (!CASA && viraVenda(p) ? "Dar entrada" : "Recebido") : "Pago") + "</button>" +
-      (completo ? '<button type="button" class="link" data-delpr="' + esc(p.id) + '">Apagar</button>' : "") + "</span></div>";
+      (podeApagar(p) ? '<button type="button" class="link" data-delpr="' + esc(p.id) + '">Apagar</button>' : "") + "</span></div>";
   }).join("") : '<p class="vazio">Nada a pagar ou receber nos próximos 30 dias.</p>';
   const agu = prs.filter((p) => p.status === "aguardando").sort((a, b) => (a.clienteNome || a.descricao).localeCompare(b.clienteNome || b.descricao, "pt-BR"));
   $("caixaAguardando").hidden = !agu.length;
@@ -437,13 +453,13 @@ function desenharPR() {
     const c = contaMap[p.contaId] || {};
     return '<div class="item pr-item"><span class="item-corpo"><b>' + esc(p.clienteNome ? p.clienteNome + " · " + p.descricao : p.descricao) + "</b><small>" + esc([c.nome, "sem data: começa quando confirmar"].join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor v-ent">' + moeda(p.valor) + '</b><button type="button" class="btn peq" data-baixa="' + esc(p.id) + '">Dar entrada</button>' +
-      (completo ? '<button type="button" class="link" data-delpr="' + esc(p.id) + '">Apagar</button>' : "") + "</span></div>";
+      (podeApagar(p) ? '<button type="button" class="link" data-delpr="' + esc(p.id) + '">Apagar</button>' : "") + "</span></div>";
   }).join("");
   const pagas = prs.filter((p) => p.status === "pago" && p.pagoEm >= somaDias(h, -60)).sort((a, b) => b.pagoEm.localeCompare(a.pagoEm));
   $("listaPagas").innerHTML = pagas.length ? pagas.map((p) =>
     '<div class="item pr-item pago"><span class="item-corpo"><b>' + esc(p.clienteNome ? p.clienteNome + " · " + p.descricao : p.descricao) + "</b><small>" + (p.tipo === "receber" ? "recebido" : "pago") + " em " + esc(dataBonita(p.pagoEm, false)) + (p.vendaId ? " · em Vendas" : "") + (p.forma ? " · " + esc(p.forma) : "") +
     '</small></span><span class="item-acoes"><b class="valor">' + moeda(p.valor) + "</b>" +
-    (completo ? '<button type="button" class="link" data-desfazer="' + esc(p.id) + '">Desfazer</button>' : "") + "</span></div>").join("") : '<p class="vazio peq">Nenhuma ainda.</p>';
+    (completo || (parcial && p.baixaPorEmail === user.email && p.pagoEm >= somaDias(h, -1)) ? '<button type="button" class="link" data-desfazer="' + esc(p.id) + '">Desfazer</button>' : "") + "</span></div>").join("") : '<p class="vazio peq">Nenhuma ainda.</p>';
 }
 async function cliquePR(e) {
   const bx = e.target.closest("[data-baixa]"), del = e.target.closest("[data-delpr]");
@@ -495,7 +511,7 @@ $("listaPagas").addEventListener("click", async (e) => {
 });
 
 /* ================= DRE DO ANO ================= */
-const num = (v) => (v ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "–");
+const num = (v) => (v ? (OCULTO ? "•••••" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) : "–");
 const pct = (v) => (isFinite(v) ? (v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%" : "–");
 function linha(rotulo, valores, classe, ehPct, totalPct, tag) {
   const cel = (v, i) => '<td class="' + (i === mes ? "mes-atual " : "") + (v < 0 ? "neg" : "") + '">' + (ehPct ? pct(v) : num(v)) + "</td>";
@@ -593,7 +609,7 @@ function desenharLeituras(d) {
 }
 const CORES = ["#55652F", "#B8964E", "#8FB3AE", "#C9742F", "#7A6A9E", "#3D4922", "#D9B977", "#9A3A26", "#5E7A8C", "#A7B57A"];
 function grafico(id, cfg) { if (graficos[id]) graficos[id].destroy(); graficos[id] = new Chart($(id), cfg); }
-const tick = (v) => "R$ " + Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+const tick = (v) => OCULTO ? "R$ •••" : "R$ " + Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 0 });
 const tip = { callbacks: { label: (c) => (c.dataset.label ? c.dataset.label + ": " : "") + moeda(c.parsed.y !== undefined ? c.parsed.y : c.parsed) } };
 function desenharGraficos(d) {
   if (typeof Chart === "undefined") return;

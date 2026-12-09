@@ -139,6 +139,11 @@ service cloud.firestore {
     }
     // (sem o campo "restrito" conta como restrito: numa busca sem filtro o padrão vale para tudo)
     function podeVer() { return dreCompleto() || (dre() && resource.data.get('restrito', true) == false); }
+    // a recepção apaga o que ela mesma lançou nas últimas 24 horas (errou, apaga); depois, só Bia, consultoria e Roberto
+    function meuRecente() {
+      return tem(['recepcao']) && resource.data.criadoPor == request.auth.uid
+        && resource.data.criadoEm is timestamp && resource.data.criadoEm > request.time - duration.value(24, 'h');
+    }
     function podeGravar() { return dreCompleto() || request.resource.data.restrito == false; }
 
     // Plano de contas. O plano padrão (ids "padrao-...") pode ser criado por quem abrir o DRE primeiro;
@@ -160,7 +165,7 @@ service cloud.firestore {
       allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && restritoCerto() && podeGravar();
-      allow delete: if dreCompleto();
+      allow delete: if dreCompleto() || (meuRecente() && !resource.data.get('proLabore', false));
     }
 
     // Contas a pagar e a receber do Espaço. "Dar baixa" vira lançamento.
@@ -173,7 +178,7 @@ service cloud.firestore {
       allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && restritoCerto() && podeGravar();
-      allow delete: if dreCompleto();
+      allow delete: if dreCompleto() || (meuRecente() && resource.data.get('status', '') != 'pago');
     }
 
     // Planos de cobrança: geram as entradas a receber de cada cliente (mensal, parcelado...).
@@ -264,7 +269,7 @@ service cloud.firestore {
       allow create: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == request.auth.uid && vendaOk();
       allow update: if request.resource.data.criadoPor == resource.data.criadoPor && vendaOk()
         && (dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false && request.resource.data.restrito == false));
-      allow delete: if tem(['admin']);
+      allow delete: if tem(['admin']) || (meuRecente() && resource.data.get('origemPR', '') == '');
     }
 
     // Ficha clínica, anamnese e anotações: só a Bia.

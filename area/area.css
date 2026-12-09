@@ -206,3 +206,12 @@ label.marcar input{width:auto}
 .tab-cob th{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave)}
 details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:700;color:var(--suave)}
 @media (max-width:900px){.cob-grade{grid-template-columns:1fr}.resumo-caixas.quatro{grid-template-columns:1fr 1fr}}
+
+/* 👁 esconder valores (topo) */
+.olho{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--linha,#e6dfcc);background:#fff;color:var(--oliva);cursor:pointer;flex:none}
+.olho:hover{background:var(--creme)}
+.olho.fechado{background:var(--oliva);color:#fff;border-color:var(--oliva)}
+/* com valores escondidos, campos de valor também ficam borrados até tocar neles */
+.valores-ocultos input[inputmode="decimal"]:not(:focus){color:transparent;text-shadow:0 0 8px rgba(0,0,0,.45)}
+.meus-escondidos{margin-top:14px;padding-top:10px;border-top:1px dashed var(--linha,#e6dfcc)}
+.meus-escondidos .rotulo{font-size:.8rem;color:var(--suave);margin:0 0 6px}

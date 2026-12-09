@@ -3,6 +3,7 @@
 export const SERVICOS = [
   "Acolhimento Avaliativo",
   "Avaliação Neuropsicopedagógica",
+  "Consulta",
   "Intervenção Pedagógica",
   "Orientação para pais",
   "Terapia",
@@ -46,7 +47,7 @@ export const STATUS_AGENDA = ["Agendado", "Confirmado", "Realizado", "Faltou", "
 
 // Em que linha do DRE cada serviço entra (contas do plano do Espaço). Serviço fora da lista vai para "Serviços lançados em Vendas".
 export const CONTA_DO_SERVICO = {
-  "Terapia": "padrao-01", "Avaliação Neuropsicopedagógica": "padrao-02", "Acolhimento Avaliativo": "padrao-02",
+  "Terapia": "padrao-01", "Avaliação Neuropsicopedagógica": "padrao-02", "Acolhimento Avaliativo": "padrao-02", "Consulta": "conta-consulta",
   "Intervenção Pedagógica": "padrao-03", "Orientação para pais": "padrao-04", "Therapy Sênior": "padrao-05",
   "Terapia ABA": "padrao-06", "Mentoria para mediadores": "conta-mentoria", "Sublocação de sala": "padrao-09"
 };

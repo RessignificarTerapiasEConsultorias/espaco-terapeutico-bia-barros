@@ -1,6 +1,6 @@
 /* Cobranças: planos de cobrança por cliente, atrasados, próximos vencimentos, "Dar entrada", gráfico e resultado por cliente.
    As cobranças são as entradas a receber (coleção pagarReceber, tipo "receber"); os planos ficam em "planos". */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco } from "./comum.js";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -165,7 +165,7 @@ function desenharGrafico() {
   if (grafico) { grafico.data = dados; grafico.update("none"); return; }
   grafico = new Chart($("grafico"), { type: "bar", data: dados, options: { responsive: true, maintainAspectRatio: false, animation: false,
     plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => c.dataset.label + ": " + moeda(c.raw) } } },
-    scales: { y: { ticks: { callback: (v) => "R$ " + v.toLocaleString("pt-BR") } } } } });
+    scales: { y: { ticks: { callback: (v) => OCULTO ? "R$ •••" : "R$ " + v.toLocaleString("pt-BR") } } } } });
 }
 
 /* ---------- filtros e ações da lista ---------- */

@@ -1,9 +1,10 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js";
 import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO } from "./listas.js";
 import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js";
 import {
-  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp, getDoc
+  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Vendas");
@@ -14,8 +15,10 @@ if (soProdutos) {
   document.querySelectorAll(".so-servicos").forEach((e) => e.remove());
   const t = document.getElementById("tReceber"); if (t) t.textContent = "A receber";
 }
-let contasRestritas = new Set();
-onSnapshot(collection(db, "planoContas"), (snap) => { contasRestritas = new Set(snap.docs.filter((d) => d.data().restrita).map((d) => d.id)); }, () => {});
+if (soProdutos) caixaEscondidos($("meusEscondidos"), user);
+// contas abertas para a recepção (ex.: sublocação); serviço de conta restrita ou desconhecida fica escondido
+let contasAbertas = new Set();
+onSnapshot(collection(db, "planoContas"), (snap) => { contasAbertas = new Set(snap.docs.filter((d) => !d.data().restrita).map((d) => d.id)); }, () => {});
 
 let tipo = "Gráfica";
 let itens = [];          // { descricao, qtd, unit }
@@ -28,7 +31,7 @@ let pararMes = null, mesCarregado = "";
 /* ---------- cardápio e serviços ---------- */
 $("cardapio").innerHTML = PRECOS_GRAFICA.map((g) =>
   '<p class="rotulo">' + esc(g.grupo) + '</p><div class="botoes">' +
-  g.itens.map(([n, v]) => '<button type="button" class="pilula" data-n="' + esc(n) + '" data-v="' + v + '">' + esc(n) + " <b>" + moeda(v) + "</b></button>").join("") +
+  g.itens.map(([n, v]) => '<button type="button" class="pilula" data-n="' + esc(n) + '" data-v="' + v + '">' + esc(n) + " <b>" + moedaSempre(v) + "</b></button>").join("") +
   "</div>").join("");
 $("servicosRapidos").innerHTML = '<div class="botoes">' + SERVICOS.filter((s) => !/Gráfica/.test(s)).map((s) =>
   '<button type="button" class="pilula" data-n="' + esc(s) + '" data-v="0">' + esc(s) + "</button>").join("") + "</div>";
@@ -123,12 +126,13 @@ $("salvar").addEventListener("click", async () => {
     data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
     tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
     clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu, contaId,
-    restrito: tipo === "Serviço" && (!contaId || contasRestritas.has(contaId)),
+    restrito: tipo === "Serviço" && !contasAbertas.has(contaId),
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   };
   const b = $("salvar"); b.disabled = true;
   try {
-    await addDoc(collection(db, "vendas"), venda);
+    const ref = await addDoc(collection(db, "vendas"), venda);
+    if (soProdutos && venda.restrito) anotarEscondido("vendas", ref.id, user.uid, "Venda · " + venda.itens.map((i) => i.descricao).join(", ") + (venda.clienteNome ? " · " + venda.clienteNome : ""), total);
     aviso("Venda registrada: " + moeda(total) + " (" + forma + ")." + (soProdutos && venda.restrito ? " É serviço: fica guardada para a Bia, mas não aparece na sua lista." : ""));
     limpar();
     if (dia !== venda.data) { dia = venda.data; carregar(); }
@@ -146,13 +150,14 @@ async function venderAReceber(validos, total, c, txtCli, contaId) {
   try {
     const cd = await getDoc(doc(db, "planoContas", conta));
     const restrita = !!(cd.exists() && cd.data().restrita);
-    await addDoc(collection(db, "pagarReceber"), {
+    const refPR = await addDoc(collection(db, "pagarReceber"), {
       tipo: "receber", descricao: validos.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao.trim()).join(", "), valor: total, vencimento: venc,
       contaId: conta, restrito: restrita, status: "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: "",
       clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, servico: tipo === "Serviço" ? validos[0].descricao.trim() : tipo,
       tipoVenda: tipo, comoConheceu: conheceu, obs: $("obs").value.trim(),
       criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
     });
+    if (soProdutos && restrita) anotarEscondido("pagarReceber", refPR.id, user.uid, "A receber · " + validos.map((i) => i.descricao.trim()).join(", ") + " · " + (c ? c.nome : txtCli), total);
     aviso(soProdutos && restrita ? "Guardado: " + moeda(total) + " a receber. É serviço: não aparece para você; a Bia dá a entrada quando pagar."
       : "Guardado em “Entradas a receber”: " + moeda(total) + ". Quando pagar, toque em Dar entrada.");
     limpar(); $("vencVenda").value = "";
@@ -253,12 +258,20 @@ function desenhar() {
       '<span class="item-corpo"><b>' + esc(v.itens.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao).join(", ")) + "</b>" +
         "<small>" + esc([v.forma, v.clienteNome, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
-        (v.status !== "cancelada" ? '<button type="button" class="link cancelar" data-id="' + esc(v.id) + '">Cancelar</button>' : "") +
+        (v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar" data-id="' + esc(v.id) + '">Apagar</button>'
+          : '<button type="button" class="link cancelar" data-id="' + esc(v.id) + '">Cancelar</button>') +
       "</span>" +
     "</div>").join("") : '<p class="vazio">Nenhuma venda neste dia.</p>';
 }
 
 $("lista").addEventListener("click", async (e) => {
+  const ap = e.target.closest(".apagar");
+  if (ap) {
+    const v = doMes.find((x) => x.id === ap.dataset.id);
+    if (!v || !confirm("Apagar a venda de " + moeda(v.total) + " das " + v.hora + "? (lançou errado)")) return;
+    try { await deleteDoc(doc(db, "vendas", v.id)); aviso("Venda apagada."); } catch (err) { aviso(erroBanco(err), true); }
+    return;
+  }
   const b = e.target.closest(".cancelar"); if (!b) return;
   const v = doMes.find((x) => x.id === b.dataset.id);
   if (!v || !confirm("Cancelar a venda de " + moeda(v.total) + " das " + v.hora + "?\nEla continua na lista, riscada, e sai dos totais.")) return;
