@@ -7,13 +7,15 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Vendas");
-// Michelle (recepção) só vê e lança venda de produto (gráfica, xerox, outros). Venda de serviço é restrita.
+// Michelle (recepção) vê venda de produto (gráfica, xerox, outros) e de sublocação de sala.
+// Ela pode LANÇAR venda de serviço de atendimento, mas depois de salva a venda é restrita e não aparece para ela.
 const soProdutos = papel === "recepcao";
 if (soProdutos) {
-  document.querySelectorAll('[data-tipo="Serviço"]').forEach((b) => b.remove());
   document.querySelectorAll(".so-servicos").forEach((e) => e.remove());
-  const t = document.getElementById("tReceber"); if (t) t.textContent = "Produtos a receber";
+  const t = document.getElementById("tReceber"); if (t) t.textContent = "A receber";
 }
+let contasRestritas = new Set();
+onSnapshot(collection(db, "planoContas"), (snap) => { contasRestritas = new Set(snap.docs.filter((d) => d.data().restrita).map((d) => d.id)); }, () => {});
 
 let tipo = "Gráfica";
 let itens = [];          // { descricao, qtd, unit }
@@ -121,13 +123,13 @@ $("salvar").addEventListener("click", async () => {
     data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
     tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
     clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu, contaId,
-    restrito: tipo === "Serviço",
+    restrito: tipo === "Serviço" && (!contaId || contasRestritas.has(contaId)),
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   };
   const b = $("salvar"); b.disabled = true;
   try {
     await addDoc(collection(db, "vendas"), venda);
-    aviso("Venda registrada: " + moeda(total) + " (" + forma + ").");
+    aviso("Venda registrada: " + moeda(total) + " (" + forma + ")." + (soProdutos && venda.restrito ? " É serviço: fica guardada para a Bia, mas não aparece na sua lista." : ""));
     limpar();
     if (dia !== venda.data) { dia = venda.data; carregar(); }
   } catch (err) { msg.textContent = erroBanco(err); }
@@ -143,14 +145,16 @@ async function venderAReceber(validos, total, c, txtCli, contaId) {
   const b = $("salvar"); b.disabled = true;
   try {
     const cd = await getDoc(doc(db, "planoContas", conta));
+    const restrita = !!(cd.exists() && cd.data().restrita);
     await addDoc(collection(db, "pagarReceber"), {
       tipo: "receber", descricao: validos.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao.trim()).join(", "), valor: total, vencimento: venc,
-      contaId: conta, restrito: !!(cd.exists() && cd.data().restrita), status: "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: "",
+      contaId: conta, restrito: restrita, status: "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: "",
       clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, servico: tipo === "Serviço" ? validos[0].descricao.trim() : tipo,
       tipoVenda: tipo, comoConheceu: conheceu, obs: $("obs").value.trim(),
       criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
     });
-    aviso("Guardado em “Entradas a receber”: " + moeda(total) + ". Quando pagar, toque em Dar entrada.");
+    aviso(soProdutos && restrita ? "Guardado: " + moeda(total) + " a receber. É serviço: não aparece para você; a Bia dá a entrada quando pagar."
+      : "Guardado em “Entradas a receber”: " + moeda(total) + ". Quando pagar, toque em Dar entrada.");
     limpar(); $("vencVenda").value = "";
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }

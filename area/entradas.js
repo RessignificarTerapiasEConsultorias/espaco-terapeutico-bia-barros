@@ -28,7 +28,7 @@ export async function darEntrada(db, user, p, { data, forma }) {
     clienteId: p.clienteId || "", clienteNome: p.clienteNome || "",
     obs: "Entrada de cliente · " + p.descricao, status: "ok", comoConheceu: "",
     contaId: p.tipoVenda === "Gráfica" ? "" : (p.contaId || ""), origemPR: p.id,
-    restrito: (p.tipoVenda || "Serviço") === "Serviço" || !!p.restrito,
+    restrito: !!p.restrito,   // segue a conta: serviço de atendimento é restrito; sublocação e produto, não
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   });
   lote.update(doc(db, "pagarReceber", p.id), { status: "pago", pagoEm: data, vendaId: ref.id, forma, baixaPorEmail: user.email });

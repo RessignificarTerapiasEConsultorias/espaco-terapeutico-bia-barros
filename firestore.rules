@@ -4,9 +4,10 @@ rules_version = '2';
 // O papel de cada pessoa fica gravado na própria conta (claim "papel") e só pode ser mudado pelo administrador do projeto.
 //   admin       -> Bia: tudo
 //   consultor   -> Maurício (consultoria): clientes, agenda, vendas e financeiro. Sem ficha clínica e sem testes.
-//   recepcao    -> Michelle: cadastro básico dos clientes, agenda e vendas de produtos (gráfica/xerox).
-//                  Não vê nada de valor de serviço: vendas de serviço, entradas de clientes, planos, contratos,
-//                  valor combinado no cadastro e valor das sessões na agenda.
+//   recepcao    -> Michelle: cadastro básico dos clientes, agenda, vendas de produtos (gráfica/xerox) e sublocação.
+//                  Pode LANÇAR serviço, salário etc., mas não vê nada que seja restrito: vendas e entradas de serviço,
+//                  planos, contratos, valor combinado, valor das sessões, salários, encargos, repasses, consultoria,
+//                  pró-labore, palestras/NR-1 e o que a Bia marcar como "esconder da recepção".
 //   financeiro  -> Roberto William: só o financeiro (DRE)
 //   pendente    -> conta criada, sem acesso a nada ainda (Lucas)
 //
@@ -129,10 +130,12 @@ service cloud.firestore {
     function contaRestrita(id) {
       return get(/databases/$(database)/documents/planoContas/$(id)).data.get('restrita', false);
     }
-    // o campo "restrito" do lançamento tem que bater com a conta escolhida
+    // o campo "restrito" tem que bater com a conta escolhida; Bia, consultoria e Roberto podem ainda
+    // esconder da recepção um lançamento de conta aberta (ex.: internet da casa paga pelo Espaço)
     function restritoCerto() {
       return request.resource.data.restrito is bool
-        && request.resource.data.restrito == contaRestrita(request.resource.data.contaId);
+        && (request.resource.data.restrito == contaRestrita(request.resource.data.contaId)
+            || (dreCompleto() && request.resource.data.restrito == true));
     }
     // (sem o campo "restrito" conta como restrito: numa busca sem filtro o padrão vale para tudo)
     function podeVer() { return dreCompleto() || (dre() && resource.data.get('restrito', true) == false); }
@@ -153,7 +156,7 @@ service cloud.firestore {
       allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.data is string && request.resource.data.contaId is string
-        && restritoCerto() && podeGravar();
+        && restritoCerto();
       allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && restritoCerto() && podeGravar();
@@ -166,7 +169,7 @@ service cloud.firestore {
       allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.vencimento is string && request.resource.data.contaId is string
-        && restritoCerto() && podeGravar();
+        && restritoCerto();
       allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && restritoCerto() && podeGravar();
@@ -247,19 +250,20 @@ service cloud.firestore {
     }
 
     // Vendas (gráfica e serviços). Apagar só a Bia; a equipe marca como cancelada.
-    // Venda de serviço é sempre "restrito": a Michelle (recepção) só vê, lança e mexe em venda de produto.
+    // A Michelle (recepção) lança qualquer venda, mas só vê e mexe nas que não são restritas.
+    // serviço de conta restrita (atendimentos) é sempre restrito; sublocação (conta aberta) pode ser visível
     function vendaOk() {
-      return request.resource.data.total is number && request.resource.data.total >= 0
-        && request.resource.data.restrito is bool
-        && (request.resource.data.get('tipo', '') != 'Serviço' || request.resource.data.restrito == true)
-        && (dreCompleto() || request.resource.data.restrito == false);
+      let v = request.resource.data;
+      return v.total is number && v.total >= 0 && v.restrito is bool
+        && (v.get('tipo', '') != 'Serviço' || v.restrito == true
+            || (v.get('contaId', '') is string && v.get('contaId', '') != '' && contaRestrita(v.contaId) == false));
     }
     match /vendas/{id} {
       allow read: if dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false);
       // o Roberto (financeiro) também dá entrada de cliente pelo DRE, o que cria a venda
       allow create: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == request.auth.uid && vendaOk();
-      allow update: if (dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false))
-        && request.resource.data.criadoPor == resource.data.criadoPor && vendaOk();
+      allow update: if request.resource.data.criadoPor == resource.data.criadoPor && vendaOk()
+        && (dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false && request.resource.data.restrito == false));
       allow delete: if tem(['admin']);
     }
 

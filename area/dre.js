@@ -14,18 +14,23 @@ const { user, papel } = await exigirAcesso(CASA ? ["admin", "consultor", "financ
 const completo = ["admin", "consultor", "financeiro"].includes(papel);   // vê tudo do Espaço e a Casa
 const editaPlano = CASA ? completo : ["admin", "consultor"].includes(papel);
 const parcial = !CASA && !completo;                                    // Michelle
+const podeEsconder = !CASA && completo;                                 // Bia, consultoria e Roberto marcam "esconder da recepção"
+let todasContas = [], contaTodas = {};
+if (podeEsconder) document.querySelectorAll(".so-esconder").forEach((e) => { e.hidden = false; });
 
 /* ---------- planos de contas padrão ---------- */
 const PLANO_ESPACO = [
   ["receita", "Atendimentos", ["Terapia", "Avaliação Neuropsicopedagógica", "Intervenção Pedagógica", "Orientação para pais", "Therapy Sênior", "Terapia ABA"], true],
   // (a conta "Mentoria para mediadores" foi criada depois, com id conta-mentoria)
   ["receita", "Empresas e eventos", ["Palestras e NR-1", "Imersões e cursos"], true],
-  ["receita", "Outras receitas", ["Sublocação de sala"], true],
-  ["receita", "Outras receitas", ["Outras receitas"]],
-  ["cmv", "Custos diretos", ["Papel, tinta e insumos da gráfica", "Materiais terapêuticos e pedagógicos", "Repasse a profissionais (pedagogas, psicopedagoga)"]],
-  ["despesa", "Despesas fixas", ["Aluguel", "Energia elétrica", "Água", "Internet e telefone", "Sistemas e assinaturas", "Contador", "Consultoria", "Limpeza e manutenção"]],
+  ["receita", "Outras receitas", ["Sublocação de sala", "Outras receitas"]],
+  ["cmv", "Custos diretos", ["Papel, tinta e insumos da gráfica", "Materiais terapêuticos e pedagógicos"]],
+  ["cmv", "Custos diretos", ["Repasse a profissionais (pedagogas, psicopedagoga)"], true],
+  ["despesa", "Despesas fixas", ["Aluguel", "Energia elétrica", "Água", "Internet e telefone", "Sistemas e assinaturas", "Contador"]],
+  ["despesa", "Despesas fixas", ["Consultoria"], true],
+  ["despesa", "Despesas fixas", ["Limpeza e manutenção"]],
   ["despesa", "Copa e escritório", ["Água mineral, lanche e copa", "Material de escritório e limpeza"]],
-  ["despesa", "Pessoal", ["Salários e diárias", "Encargos (INSS, FGTS)"]],
+  ["despesa", "Pessoal", ["Salários e diárias", "Encargos (INSS, FGTS)"], true],
   ["despesa", "Pró-labore", ["Pró-labore"], true],
   ["despesa", "Impostos", ["Simples Nacional / MEI"]],
   ["despesa", "Marketing e captação", ["Tráfego pago", "Conteúdo e redes sociais", "Empresa de captação (comissão)", "Material de divulgação"]],
@@ -125,6 +130,8 @@ onSnapshot(collection(db, L.contas), async (snap) => {
     try { await semear(L.contas, L.plano); } catch (e) { aviso("Não deu para criar o plano de contas: " + erroBanco(e), true); }
     return;
   }
+  // Michelle lança em conta restrita (ex.: serviço, salário), mas o lançamento some para ela depois
+  todasContas = contas.slice(); contaTodas = {}; todasContas.forEach((c) => { contaTodas[c.id] = c; });
   if (parcial) contas = contas.filter((c) => !c.restrita);
   contaMap = {}; contas.forEach((c) => { contaMap[c.id] = c; });
   if (L.vendas) Object.values(CONTAS_VENDAS).forEach((c) => { contaMap[c.id] = c; });
@@ -193,10 +200,10 @@ $("tiposLanc").addEventListener("click", (e) => { const b = e.target.closest("[d
 function opcoesContas(lista, manter) {
   const grupos = [...new Set(lista.map((c) => c.grupo))];
   return '<option value="">Escolha a conta</option>' + grupos.map((g) =>
-    '<optgroup label="' + esc(g) + '">' + lista.filter((c) => c.grupo === g).map((c) => '<option value="' + esc(c.id) + '">' + esc(c.nome) + "</option>").join("") + "</optgroup>").join("");
+    '<optgroup label="' + esc(g) + '">' + lista.filter((c) => c.grupo === g).map((c) => '<option value="' + esc(c.id) + '">' + esc(c.nome) + (parcial && c.restrita ? " 🔒" : "") + "</option>").join("") + "</optgroup>").join("");
 }
 function preencherContas(manter) {
-  const lista = contas.filter((c) => c.tipo === tipoSel && (c.ativo !== false || c.id === manter));
+  const lista = (parcial ? todasContas : contas).filter((c) => c.tipo === tipoSel && (c.ativo !== false || c.id === manter));
   const atual = manter || $("lConta").value;
   $("lConta").innerHTML = opcoesContas(lista);
   if (atual && lista.some((c) => c.id === atual)) $("lConta").value = atual;
@@ -210,10 +217,10 @@ function limparForm() {
 $("lCancelar").addEventListener("click", limparForm);
 
 // dados comuns de um lançamento do livro atual
-function dadosLanc(contaId, valor, data, descricao) {
-  const c = contaMap[contaId] || {};
+function dadosLanc(contaId, valor, data, descricao, esconder) {
+  const c = contaTodas[contaId] || contaMap[contaId] || {};
   const d = { data, valor, contaId, tipo: c.tipo || tipoSel, descricao: descricao || "" };
-  if (!CASA) d.restrito = !!c.restrita;
+  if (!CASA) d.restrito = !!c.restrita || (podeEsconder && !!esconder);
   return d;
 }
 
@@ -224,11 +231,12 @@ $("formLanc").addEventListener("submit", async (e) => {
   if (!data) { msg.textContent = "Escolha a data."; return; }
   if (!(valor > 0)) { msg.textContent = "Digite o valor."; $("lValor").focus(); return; }
   if (!contaId) { msg.textContent = "Escolha a conta."; $("lConta").focus(); return; }
-  const dados = dadosLanc(contaId, valor, data, $("lDesc").value.trim());
+  const dados = dadosLanc(contaId, valor, data, $("lDesc").value.trim(), $("lEsconder").checked);
+  const some = parcial && dados.restrito;
   const b = $("lSalvar"); b.disabled = true;
   try {
     if (editId) { await updateDoc(doc(db, L.lanc, editId), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Lançamento atualizado."); }
-    else { await addDoc(collection(db, L.lanc), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email }); aviso("Lançado: " + moeda(valor) + "."); }
+    else { await addDoc(collection(db, L.lanc), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email }); aviso("Lançado: " + moeda(valor) + "." + (some ? " Essa conta é restrita: o lançamento fica guardado, mas não aparece para você." : "")); }
     const manterTipo = tipoSel; limparForm(); escolherTipo(manterTipo);
     irPara(data);
   } catch (err) { msg.textContent = erroBanco(err); }
@@ -275,6 +283,7 @@ $("listaLanc").addEventListener("click", async (e) => {
     const l = lanc.find((x) => x.id === ed.dataset.ed); const c = l && contaMap[l.contaId]; if (!l) return;
     editId = l.id; escolherTipo(c ? c.tipo : "despesa"); preencherContas(l.contaId);
     $("lData").value = l.data; $("lValor").value = String(l.valor).replace(".", ","); $("lConta").value = l.contaId; $("lDesc").value = l.descricao || "";
+    $("lEsconder").checked = !!l.restrito && !(c && c.restrita);
     $("tituloForm").textContent = "Editar lançamento"; $("lSalvar").textContent = "Salvar alteração"; $("lCancelar").hidden = false;
     $("lValor").focus(); window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -349,7 +358,7 @@ if (!CASA) onSnapshot(collection(db, "clientes"), (snap) => {
 $("prAguardando").addEventListener("change", () => { $("prVenc").disabled = $("prAguardando").checked; });
 function preencherContasPR() {
   const tipos = prTipo === "receber" ? ["receita"] : ["cmv", "despesa"];
-  $("prConta").innerHTML = opcoesContas(contas.filter((c) => tipos.includes(c.tipo) && c.ativo !== false));
+  $("prConta").innerHTML = opcoesContas((parcial ? todasContas : contas).filter((c) => tipos.includes(c.tipo) && c.ativo !== false));
 }
 $("formPR").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -364,7 +373,8 @@ $("formPR").addEventListener("submit", async (e) => {
   if (aguardando && vezes > 1) { msg.textContent = "Entrada aguardando não repete: escolha “Não repetir”."; return; }
   if (!(valor > 0)) { msg.textContent = "Digite o valor."; return; }
   if (!contaId) { msg.textContent = "Escolha a conta."; return; }
-  const c = contaMap[contaId] || {};
+  const c = contaTodas[contaId] || contaMap[contaId] || {};
+  const esconder = podeEsconder && $("prEsconder").checked;
   try {
     const lote = writeBatch(db);
     const grupo = vezes > 1 ? doc(collection(db, L.pr)).id : "";
@@ -378,12 +388,12 @@ $("formPR").addEventListener("submit", async (e) => {
       const item = { tipo: prTipo, descricao: desc + (vezes > 1 ? " (" + (i + 1) + "/" + vezes + ")" : ""), valor, vencimento: vencI, contaId,
         status: aguardando ? "aguardando" : "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: grupo, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email };
       if (!CASA && prTipo === "receber") Object.assign(item, { clienteId: cli ? cli.id : "", clienteNome: cli ? cli.nome : txtCli, servico: c.nome || "" });
-      if (!CASA) item.restrito = !!c.restrita;
+      if (!CASA) item.restrito = !!c.restrita || esconder;
       lote.set(doc(collection(db, L.pr)), item);
     }
     await lote.commit();
     $("formPR").reset(); $("prVenc").disabled = false; preencherContasPR();
-    aviso(vezes > 1 ? vezes + " vencimentos criados." : "Conta salva.");
+    aviso((vezes > 1 ? vezes + " vencimentos criados." : "Conta salva.") + (parcial && c.restrita ? " Essa conta é restrita: fica guardada, mas não aparece para você." : ""));
   } catch (err) { msg.textContent = erroBanco(err); }
 });
 
@@ -457,7 +467,7 @@ async function cliquePR(e) {
     try {
       const ref = doc(collection(db, L.lanc));
       const lote = writeBatch(db);
-      lote.set(ref, { ...dadosLanc(p.contaId, +p.valor, data, p.descricao), origemPR: p.id, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      lote.set(ref, { ...dadosLanc(p.contaId, +p.valor, data, p.descricao, !!p.restrito), origemPR: p.id, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
       lote.update(doc(db, L.pr, p.id), { status: "pago", pagoEm: data, lancamentoId: ref.id, baixaPorEmail: user.email });
       await lote.commit();
       aviso("Baixa feita: " + moeda(p.valor) + " lançado no " + (CASA ? "financeiro da casa" : "DRE") + ".");

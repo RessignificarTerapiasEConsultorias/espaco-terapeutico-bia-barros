@@ -53,6 +53,7 @@
           <label>Valor (R$)<input id="lValor" inputmode="decimal" placeholder="0,00" maxlength="14" required></label>
         </div>
         <label>Conta<select id="lConta" required></select></label>
+        <label class="marcar so-esconder" hidden><input type="checkbox" id="lEsconder"> 🔒 Esconder da recepção (ex.: gasto da casa pago pelo Espaço)</label>
         <label>Descrição (opcional)<input id="lDesc" maxlength="140" placeholder="Ex.: aluguel de dezembro, 4 sessões da Maria"></label>
         <p class="msg" id="msgLanc" role="alert"></p>
         <div class="janela-acoes">
@@ -102,6 +103,7 @@
         <label>Conta<select id="prConta"></select></label>
         <label class="so-receber" id="caixaPrCliente" hidden>Cliente (opcional)<input id="prCliente" list="prListaClientes" placeholder="Digite o nome" autocomplete="off"><datalist id="prListaClientes"></datalist></label>
         <label class="so-receber marcar" hidden><input type="checkbox" id="prAguardando"> ⚠️ Aguardando resposta ou pagamento (ainda sem data)</label>
+        <label class="marcar so-esconder" hidden><input type="checkbox" id="prEsconder"> 🔒 Esconder da recepção (ex.: conta da casa paga pelo Espaço)</label>
         <label>Repetir todo mês
           <select id="prRepetir"><option value="1">Não repetir</option><option value="3">Por 3 meses</option><option value="6">Por 6 meses</option><option value="12">Por 12 meses</option></select>
         </label>
