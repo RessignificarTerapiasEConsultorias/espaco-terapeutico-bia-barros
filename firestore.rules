@@ -186,9 +186,10 @@ service cloud.firestore {
     // O financeiro só lê (as vendas entram no DRE como receita).
     match /vendas/{id} {
       allow read: if equipe() || tem(['financeiro']);
-      allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid
+      // o Roberto (financeiro) também dá entrada de cliente pelo DRE, o que cria a venda
+      allow create: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == request.auth.uid
         && request.resource.data.total is number && request.resource.data.total >= 0;
-      allow update: if equipe() && request.resource.data.criadoPor == resource.data.criadoPor
+      allow update: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == resource.data.criadoPor
         && request.resource.data.total is number && request.resource.data.total >= 0;
       allow delete: if tem(['admin']);
     }

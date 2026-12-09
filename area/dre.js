@@ -3,7 +3,8 @@
      Michelle lança o dia a dia; contas restritas (palestras, NR-1, imersões) ficam só com Bia, Roberto e consultoria.
    - Casa (dre.html?livro=casa): renda e gastos pessoais. Só Bia, Roberto e consultoria.
    O pró-labore sai do Espaço (despesa) e entra na Casa (renda) numa gravação só. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco } from "./comum.js";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente } from "./comum.js";
+import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, deleteDoc, setDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -17,6 +18,7 @@ const parcial = !CASA && !completo;                                    // Michel
 /* ---------- planos de contas padrão ---------- */
 const PLANO_ESPACO = [
   ["receita", "Atendimentos", ["Terapia", "Avaliação Neuropsicopedagógica", "Intervenção Pedagógica", "Orientação para pais", "Therapy Sênior", "Terapia ABA"]],
+  // (a conta "Mentoria para mediadores" foi criada depois, com id conta-mentoria)
   ["receita", "Empresas e eventos", ["Palestras e NR-1", "Imersões e cursos"], true],
   ["receita", "Outras receitas", ["Sublocação de sala", "Outras receitas"]],
   ["cmv", "Custos diretos", ["Papel, tinta e insumos da gráfica", "Materiais terapêuticos e pedagógicos", "Repasse a profissionais (pedagogas, psicopedagoga)"]],
@@ -169,7 +171,8 @@ function calcular() {
     if (c.tipo !== "receita") (porGrupo[c.grupo] = porGrupo[c.grupo] || zeros())[m] += v;
   };
   lanc.forEach((l) => { const c = contaMap[l.contaId]; if (c) somar(c, mesDe(l.data), Number(l.valor) || 0); });
-  if (L.vendas) vendas.forEach((v) => { const c = CONTAS_VENDAS[v.tipo] || CONTAS_VENDAS.Outro; somar(c, mesDe(v.data), Number(v.total) || 0); });
+  // venda com conta (serviço ou entrada de cliente) cai na linha do serviço; as outras, nas linhas "Vendas"
+  if (L.vendas) vendas.forEach((v) => { const c = (v.contaId && contaMap[v.contaId] && !contaMap[v.contaId].vendas ? contaMap[v.contaId] : null) || CONTAS_VENDAS[v.tipo] || CONTAS_VENDAS.Outro; somar(c, mesDe(v.data), Number(v.total) || 0); });
   const lucroBruto = tot.receita.map((v, i) => v - tot.cmv[i]);
   const resultado = lucroBruto.map((v, i) => v - tot.despesa[i]);
   return { porConta, porGrupo, tot, lucroBruto, resultado };
@@ -331,8 +334,16 @@ function statusProLabore() {
 document.querySelectorAll("[data-pr]").forEach((b) => b.addEventListener("click", () => {
   prTipo = b.dataset.pr;
   document.querySelectorAll("[data-pr]").forEach((x) => x.classList.toggle("ativo", x === b));
+  document.querySelectorAll(".so-receber").forEach((x) => { x.hidden = CASA || prTipo !== "receber"; });
   preencherContasPR();
 }));
+/* clientes para ligar a entrada ao cadastro (só quem vê clientes; o Roberto lança sem cliente) */
+let clientesPR = [];
+if (!CASA) onSnapshot(collection(db, "clientes"), (snap) => {
+  clientesPR = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  $("prListaClientes").innerHTML = clientesPR.map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
+}, () => {});
+$("prAguardando").addEventListener("change", () => { $("prVenc").disabled = $("prAguardando").checked; });
 function preencherContasPR() {
   const tipos = prTipo === "receber" ? ["receita"] : ["cmv", "despesa"];
   $("prConta").innerHTML = opcoesContas(contas.filter((c) => tipos.includes(c.tipo) && c.ativo !== false));
@@ -342,8 +353,12 @@ $("formPR").addEventListener("submit", async (e) => {
   const msg = $("msgPR"); msg.textContent = "";
   const desc = $("prDesc").value.trim(), venc = $("prVenc").value, valor = lerValor($("prValor").value), contaId = $("prConta").value;
   const vezes = +$("prRepetir").value;
+  const aguardando = !CASA && prTipo === "receber" && $("prAguardando").checked;
+  const txtCli = !CASA && prTipo === "receber" ? $("prCliente").value.trim() : "";
+  const cli = clientesPR.find((x) => numeroCliente(x.numero) + " · " + x.nome === txtCli);
   if (!desc) { msg.textContent = "Escreva a descrição."; return; }
-  if (!venc) { msg.textContent = "Escolha o vencimento."; return; }
+  if (!venc && !aguardando) { msg.textContent = "Escolha o vencimento."; return; }
+  if (aguardando && vezes > 1) { msg.textContent = "Entrada aguardando não repete: escolha “Não repetir”."; return; }
   if (!(valor > 0)) { msg.textContent = "Digite o valor."; return; }
   if (!contaId) { msg.textContent = "Escolha a conta."; return; }
   const c = contaMap[contaId] || {};
@@ -351,16 +366,20 @@ $("formPR").addEventListener("submit", async (e) => {
     const lote = writeBatch(db);
     const grupo = vezes > 1 ? doc(collection(db, L.pr)).id : "";
     for (let i = 0; i < vezes; i++) {
-      const d = new Date(+venc.slice(0, 4), +venc.slice(5, 7) - 1 + i, 1);
-      const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      const vencI = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(Math.min(+venc.slice(8, 10), ultimo)).padStart(2, "0");
+      let vencI = "";
+      if (!aguardando) {
+        const d = new Date(+venc.slice(0, 4), +venc.slice(5, 7) - 1 + i, 1);
+        const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        vencI = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(Math.min(+venc.slice(8, 10), ultimo)).padStart(2, "0");
+      }
       const item = { tipo: prTipo, descricao: desc + (vezes > 1 ? " (" + (i + 1) + "/" + vezes + ")" : ""), valor, vencimento: vencI, contaId,
-        status: "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: grupo, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email };
+        status: aguardando ? "aguardando" : "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: grupo, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email };
+      if (!CASA && prTipo === "receber") Object.assign(item, { clienteId: cli ? cli.id : "", clienteNome: cli ? cli.nome : txtCli, servico: c.nome || "" });
       if (!CASA) item.restrito = !!c.restrita;
       lote.set(doc(collection(db, L.pr)), item);
     }
     await lote.commit();
-    $("formPR").reset(); preencherContasPR();
+    $("formPR").reset(); $("prVenc").disabled = false; preencherContasPR();
     aviso(vezes > 1 ? vezes + " vencimentos criados." : "Conta salva.");
   } catch (err) { msg.textContent = erroBanco(err); }
 });
@@ -376,7 +395,7 @@ if (completo) {
 
 function desenharPR() {
   const h = hojeISO(), lim = somaDias(h, 30);
-  const abertos = prs.filter((p) => p.status !== "pago" && p.vencimento <= lim).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  const abertos = prs.filter((p) => p.status !== "pago" && p.status !== "aguardando" && p.vencimento && p.vencimento <= lim).sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   const receber = soma(abertos.filter((p) => p.tipo === "receber").map((p) => +p.valor));
   const pagar = soma(abertos.filter((p) => p.tipo === "pagar").map((p) => +p.valor));
   const temSaldo = completo && typeof config.saldoConta === "number";
@@ -393,19 +412,38 @@ function desenharPR() {
     if (saldo !== null) saldo += p.tipo === "receber" ? +p.valor : -p.valor;
     return '<div class="item pr-item' + (vencido ? " vencido" : "") + '">' +
       '<span class="hora">' + esc(dataBonita(p.vencimento, false).slice(0, 5)) + "<small>" + (vencido ? "vencida" : hojeVence ? "hoje" : esc(dataBonita(p.vencimento).split(",")[0])) + "</small></span>" +
-      '<span class="item-corpo"><b>' + esc(p.descricao) + "</b><small>" + esc([c.nome, p.tipo === "receber" ? "a receber" : "a pagar", saldo !== null ? "saldo depois: " + moeda(saldo) : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+      '<span class="item-corpo"><b>' + esc(p.clienteNome ? p.clienteNome + " · " + p.descricao : p.descricao) + "</b><small>" + esc([c.nome, p.tipo === "receber" ? "a receber" : "a pagar", saldo !== null ? "saldo depois: " + moeda(saldo) : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor ' + (p.tipo === "receber" ? "v-ent" : "v-sai") + '">' + (p.tipo === "receber" ? "" : "− ") + moeda(p.valor) + "</b>" +
-      '<button type="button" class="btn peq" data-baixa="' + esc(p.id) + '">' + (p.tipo === "receber" ? "Recebido" : "Pago") + "</button>" +
+      '<button type="button" class="btn peq" data-baixa="' + esc(p.id) + '">' + (p.tipo === "receber" ? (!CASA && viraVenda(p) ? "Dar entrada" : "Recebido") : "Pago") + "</button>" +
       (completo ? '<button type="button" class="link" data-delpr="' + esc(p.id) + '">Apagar</button>' : "") + "</span></div>";
   }).join("") : '<p class="vazio">Nada a pagar ou receber nos próximos 30 dias.</p>';
+  const agu = prs.filter((p) => p.status === "aguardando").sort((a, b) => (a.clienteNome || a.descricao).localeCompare(b.clienteNome || b.descricao, "pt-BR"));
+  $("caixaAguardando").hidden = !agu.length;
+  $("tituloAguardando").textContent = "⚠️ Aguardando resposta ou pagamento (" + agu.length + " · " + moeda(soma(agu.map((p) => +p.valor))) + ")";
+  $("listaAguardando").innerHTML = agu.map((p) => {
+    const c = contaMap[p.contaId] || {};
+    return '<div class="item pr-item"><span class="item-corpo"><b>' + esc(p.clienteNome ? p.clienteNome + " · " + p.descricao : p.descricao) + "</b><small>" + esc([c.nome, "sem data: começa quando confirmar"].join(" · ")) + "</small></span>" +
+      '<span class="item-acoes"><b class="valor v-ent">' + moeda(p.valor) + '</b><button type="button" class="btn peq" data-baixa="' + esc(p.id) + '">Dar entrada</button>' +
+      (completo ? '<button type="button" class="link" data-delpr="' + esc(p.id) + '">Apagar</button>' : "") + "</span></div>";
+  }).join("");
   const pagas = prs.filter((p) => p.status === "pago" && p.pagoEm >= somaDias(h, -60)).sort((a, b) => b.pagoEm.localeCompare(a.pagoEm));
   $("listaPagas").innerHTML = pagas.length ? pagas.map((p) =>
-    '<div class="item pr-item pago"><span class="item-corpo"><b>' + esc(p.descricao) + "</b><small>" + (p.tipo === "receber" ? "recebido" : "pago") + " em " + esc(dataBonita(p.pagoEm, false)) +
+    '<div class="item pr-item pago"><span class="item-corpo"><b>' + esc(p.clienteNome ? p.clienteNome + " · " + p.descricao : p.descricao) + "</b><small>" + (p.tipo === "receber" ? "recebido" : "pago") + " em " + esc(dataBonita(p.pagoEm, false)) + (p.vendaId ? " · em Vendas" : "") + (p.forma ? " · " + esc(p.forma) : "") +
     '</small></span><span class="item-acoes"><b class="valor">' + moeda(p.valor) + "</b>" +
     (completo ? '<button type="button" class="link" data-desfazer="' + esc(p.id) + '">Desfazer</button>' : "") + "</span></div>").join("") : '<p class="vazio peq">Nenhuma ainda.</p>';
 }
-$("listaPR").addEventListener("click", async (e) => {
+async function cliquePR(e) {
   const bx = e.target.closest("[data-baixa]"), del = e.target.closest("[data-delpr]");
+  if (bx && !CASA) {
+    const p = prs.find((x) => x.id === bx.dataset.baixa);
+    if (p && viraVenda(p)) {
+      const r = await janelaEntrada(p, "Ao confirmar, vira venda realizada (aparece em Vendas) e sobe para o DRE na linha “" + ((contaMap[p.contaId] || {}).nome || "do serviço") + "”.");
+      if (!r) return;
+      try { await darEntrada(db, user, p, r); aviso("Entrada feita: " + moeda(p.valor) + " · já está em Vendas e no DRE."); }
+      catch (err) { aviso(erroBanco(err), true); }
+      return;
+    }
+  }
   if (bx) {
     const p = prs.find((x) => x.id === bx.dataset.baixa); if (!p) return;
     const quando = prompt("Data do " + (p.tipo === "receber" ? "recebimento" : "pagamento") + " (dd/mm/aaaa):", dataBonita(hojeISO(), false));
@@ -427,11 +465,14 @@ $("listaPR").addEventListener("click", async (e) => {
     if (!confirm("Apagar “" + p.descricao + "”?")) return;
     try { await deleteDoc(doc(db, L.pr, p.id)); aviso("Apagada."); } catch (err) { aviso(erroBanco(err), true); }
   }
-});
+}
+$("listaPR").addEventListener("click", cliquePR);
+$("listaAguardando").addEventListener("click", cliquePR);
 $("listaPagas").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-desfazer]"); if (!b) return;
   const p = prs.find((x) => x.id === b.dataset.desfazer); if (!p) return;
-  if (!confirm("Desfazer a baixa de “" + p.descricao + "”? O lançamento sai do DRE e a conta volta a ficar em aberto.")) return;
+  if (!confirm("Desfazer a baixa de “" + p.descricao + "”? " + (p.vendaId ? "A venda fica cancelada (sai de Vendas e do DRE)" : "O lançamento sai do DRE") + " e a conta volta a ficar em aberto.")) return;
+  if (p.vendaId) { try { await desfazerEntrada(db, user, p); aviso("Entrada desfeita."); } catch (err) { aviso(erroBanco(err), true); } return; }
   try {
     const lote = writeBatch(db);
     if (p.lancamentoId) lote.delete(doc(db, L.lanc, p.lancamentoId));
@@ -473,7 +514,7 @@ function desenharDre(d) {
   h += linha(L.T.margem, div(d.resultado, d.tot.receita), "pct", true, rec ? soma(d.resultado) / rec : NaN);
   $("tabDre").innerHTML = h + "</tbody>";
   $("notaDre").textContent = CASA ? "O pró-labore lançado no DRE do Espaço aparece aqui como renda." :
-    "As linhas marcadas com “Vendas” vêm do módulo Vendas (vendas canceladas não entram)." + (parcial ? " Contas restritas não aparecem para você." : "");
+    "As linhas marcadas com “Vendas” vêm do módulo Vendas (vendas canceladas não entram). Entradas de clientes e serviços vendidos entram na linha do serviço." + (parcial ? " Contas restritas não aparecem para você." : "");
 }
 $("mostrarZeradas").addEventListener("change", () => desenharDre(calcular()));
 

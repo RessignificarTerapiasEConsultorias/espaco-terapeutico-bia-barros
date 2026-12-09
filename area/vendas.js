@@ -1,8 +1,9 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
 import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU } from "./listas.js";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO } from "./listas.js";
+import { darEntrada, janelaEntrada } from "./entradas.js";
 import {
-  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp
+  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const { user } = await exigirAcesso(["admin", "consultor", "recepcao"], "Vendas");
@@ -52,6 +53,7 @@ $("formas").addEventListener("click", (e) => {
   const b = e.target.closest(".forma"); if (!b) return;
   forma = b.dataset.f;
   $("formas").querySelectorAll(".forma").forEach((x) => x.classList.toggle("ativo", x === b));
+  $("caixaVenc").hidden = forma !== "A receber";
 });
 
 const totalItens = () => Math.round(itens.reduce((s, i) => s + i.qtd * i.unit, 0) * 100) / 100;
@@ -104,10 +106,13 @@ $("salvar").addEventListener("click", async () => {
   const txtCli = $("cliente").value.trim();
   const c = clientes.find((x) => numeroCliente(x.numero) + " · " + x.nome === txtCli);
   const agora = new Date();
+  // serviço vendido: guarda a conta do DRE (Terapia, Avaliação…) para cair na linha certa
+  const contaId = tipo === "Serviço" ? (CONTA_DO_SERVICO[validos[0].descricao.trim()] || "") : "";
+  if (forma === "A receber") { await venderAReceber(validos, total, c, txtCli, contaId); return; }
   const venda = {
     data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
     tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
-    clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu,
+    clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu, contaId,
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   };
   const b = $("salvar"); b.disabled = true;
@@ -118,6 +123,68 @@ $("salvar").addEventListener("click", async () => {
     if (dia !== venda.data) { dia = venda.data; carregar(); }
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }
+});
+
+/* "A receber": não entra como venda ainda. Vira uma entrada a receber do cliente; quando ele pagar, "Dar entrada". */
+async function venderAReceber(validos, total, c, txtCli, contaId) {
+  const msg = $("msgVenda"), venc = $("vencVenda").value;
+  if (!txtCli) { msg.textContent = "Venda a receber precisa do cliente."; $("cliente").focus(); return; }
+  if (!venc) { msg.textContent = "Escolha a data prevista do pagamento."; $("vencVenda").focus(); return; }
+  const conta = contaId || "padrao-10";
+  const b = $("salvar"); b.disabled = true;
+  try {
+    const cd = await getDoc(doc(db, "planoContas", conta));
+    await addDoc(collection(db, "pagarReceber"), {
+      tipo: "receber", descricao: validos.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao.trim()).join(", "), valor: total, vencimento: venc,
+      contaId: conta, restrito: !!(cd.exists() && cd.data().restrita), status: "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: "",
+      clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, servico: tipo === "Serviço" ? validos[0].descricao.trim() : tipo,
+      tipoVenda: tipo, comoConheceu: conheceu, obs: $("obs").value.trim(),
+      criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
+    });
+    aviso("Guardado em “Entradas a receber”: " + moeda(total) + ". Quando pagar, toque em Dar entrada.");
+    limpar(); $("vencVenda").value = "";
+  } catch (err) { msg.textContent = erroBanco(err); }
+  finally { b.disabled = false; }
+}
+
+/* ---------- entradas a receber de clientes ---------- */
+let receber = [];
+onSnapshot(query(collection(db, "pagarReceber"), where("restrito", "==", false)), (snap) => {
+  receber = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.tipo === "receber" && p.status !== "pago");
+  desenharReceber();
+}, (e) => { $("listaReceber").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });
+
+function desenharReceber() {
+  const h = hojeISO(), fimMes = h.slice(0, 7) + "-31";
+  const comData = receber.filter((p) => p.vencimento).sort((a, b) => a.vencimento.localeCompare(b.vencimento) || (a.clienteNome || "").localeCompare(b.clienteNome || ""));
+  const agu = receber.filter((p) => !p.vencimento || p.status === "aguardando");
+  const sm = (l) => l.reduce((s, p) => s + Number(p.valor), 0);
+  const venc = comData.filter((p) => p.vencimento < h);
+  $("resumoReceber").innerHTML =
+    '<div><small>A receber até o fim do mês</small><b class="v-ent">' + moeda(sm(comData.filter((p) => p.vencimento <= fimMes))) + "</b></div>" +
+    '<div><small>Atrasadas (' + venc.length + ')</small><b class="' + (venc.length ? "v-sai" : "") + '">' + moeda(sm(venc)) + "</b></div>" +
+    '<div><small>⚠️ Aguardando (' + agu.length + ')</small><b>' + moeda(sm(agu)) + "</b></div>";
+  const linha = (p) => {
+    const atras = p.vencimento && p.vencimento < h;
+    return '<div class="item pr-item' + (atras ? " vencido" : "") + '">' +
+      '<span class="hora">' + (p.vencimento ? esc(dataBonita(p.vencimento, false).slice(0, 5)) + "<small>" + (atras ? "atrasada" : p.vencimento === h ? "hoje" : "prevista") + "</small>" : "⚠️<small>aguardando</small>") + "</span>" +
+      '<span class="item-corpo"><b>' + esc(p.clienteNome || p.descricao) + "</b><small>" + esc([p.servico, p.descricao !== p.servico ? p.descricao : "", p.obs].filter(Boolean).join(" · ")) + "</small></span>" +
+      '<span class="item-acoes"><b class="valor v-ent">' + moeda(p.valor) + '</b><button type="button" class="btn peq" data-entrada="' + esc(p.id) + '">Dar entrada</button></span></div>';
+  };
+  $("listaReceber").innerHTML = comData.length || agu.length
+    ? comData.map(linha).join("") + (agu.length ? '<p class="rotulo">⚠️ Aguardando resposta ou pagamento para começar</p>' + agu.map(linha).join("") : "")
+    : '<p class="vazio">Nenhuma entrada a receber.</p>';
+}
+$("listaReceber").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-entrada]"); if (!b) return;
+  const p = receber.find((x) => x.id === b.dataset.entrada); if (!p) return;
+  const r = await janelaEntrada(p, "Ao confirmar, vira venda realizada nesta tela e sobe para o DRE.");
+  if (!r) return;
+  try {
+    await darEntrada(db, user, p, r);
+    aviso("Entrada feita: " + moeda(p.valor) + " · já está em Vendas e no DRE.");
+    if (r.data !== dia) { dia = r.data; carregar(); }
+  } catch (err) { aviso(erroBanco(err), true); }
 });
 
 /* ---------- vendas do dia e do mês ---------- */

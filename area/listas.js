@@ -8,6 +8,8 @@ export const SERVICOS = [
   "Terapia",
   "Therapy Sênior",
   "Terapia ABA",
+  "Mentoria para mediadores",
+  "Sublocação de sala",
   "Palestra / empresa (NR-1)",
   "Gráfica / Produções",
   "Outro"
@@ -41,6 +43,13 @@ export const STATUS_CLIENTE = [
 ];
 
 export const STATUS_AGENDA = ["Agendado", "Confirmado", "Realizado", "Faltou", "Remarcar", "Cancelado"];
+
+// Em que linha do DRE cada serviço entra (contas do plano do Espaço). Serviço fora da lista vai para "Serviços lançados em Vendas".
+export const CONTA_DO_SERVICO = {
+  "Terapia": "padrao-01", "Avaliação Neuropsicopedagógica": "padrao-02", "Acolhimento Avaliativo": "padrao-02",
+  "Intervenção Pedagógica": "padrao-03", "Orientação para pais": "padrao-04", "Therapy Sênior": "padrao-05",
+  "Terapia ABA": "padrao-06", "Mentoria para mediadores": "conta-mentoria", "Sublocação de sala": "padrao-09"
+};
 
 export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de débito", "Cartão de crédito", "A receber"];
 

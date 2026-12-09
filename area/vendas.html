@@ -41,6 +41,7 @@
 
       <p class="rotulo">Pagamento</p>
       <div class="formas" id="formas"></div>
+      <label id="caixaVenc" hidden>Data prevista do pagamento<input type="date" id="vencVenda"></label>
 
       <p class="rotulo">Como conheceu? <span class="opcional">(pergunte a quem é novo)</span></p>
       <div class="formas" id="conheceu"></div>
@@ -76,6 +77,14 @@
       <div id="lista" class="lista"></div>
     </section>
   </div>
+
+  <!-- ENTRADAS A RECEBER DE CLIENTES -->
+  <section class="painel-caixa entradas-caixa" aria-labelledby="tReceber">
+    <h2 id="tReceber">Entradas a receber de clientes</h2>
+    <p class="ajuda">Quando o cliente pagar, toque em <b>Dar entrada</b>: vira venda realizada aqui e sobe sozinha para o DRE, na linha do serviço.</p>
+    <div class="resumo-caixas tres" id="resumoReceber"></div>
+    <div class="lista" id="listaReceber"></div>
+  </section>
 </main>
 
 <script src="../firebase-config.js"></script>

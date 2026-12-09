@@ -96,10 +96,12 @@
         </div>
         <label>Descrição<input id="prDesc" maxlength="120" placeholder="Ex.: aluguel, conta de luz, mensalidade do Pedro"></label>
         <div class="dois">
-          <label>Vencimento<input type="date" id="prVenc"></label>
+          <label>Vencimento (data prevista)<input type="date" id="prVenc"></label>
           <label>Valor (R$)<input id="prValor" inputmode="decimal" placeholder="0,00" maxlength="14"></label>
         </div>
         <label>Conta<select id="prConta"></select></label>
+        <label class="so-receber" id="caixaPrCliente" hidden>Cliente (opcional)<input id="prCliente" list="prListaClientes" placeholder="Digite o nome" autocomplete="off"><datalist id="prListaClientes"></datalist></label>
+        <label class="so-receber marcar" hidden><input type="checkbox" id="prAguardando"> ⚠️ Aguardando resposta ou pagamento (ainda sem data)</label>
         <label>Repetir todo mês
           <select id="prRepetir"><option value="1">Não repetir</option><option value="3">Por 3 meses</option><option value="6">Por 6 meses</option><option value="12">Por 12 meses</option></select>
         </label>
@@ -115,6 +117,7 @@
       <h2>Próximos 30 dias</h2>
       <div class="resumo-caixas tres" id="resumoFluxo"></div>
       <div class="lista" id="listaPR"></div>
+      <details class="pagas" id="caixaAguardando" hidden><summary id="tituloAguardando">⚠️ Aguardando resposta ou pagamento</summary><div class="lista" id="listaAguardando"></div></details>
       <details class="pagas"><summary>Já pagas e recebidas (últimos 60 dias)</summary><div class="lista" id="listaPagas"></div></details>
     </div>
   </section>

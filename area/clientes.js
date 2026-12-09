@@ -64,7 +64,7 @@ function desenhar() {
   $("lista").innerHTML = l.map((c) =>
     '<button type="button" class="item" data-id="' + esc(c.id) + '">' +
       '<span class="num">' + numeroCliente(c.numero) + "</span>" +
-      '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" +
+      '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" + (c.dadosPendentes ? '<span class="selo-pendente">completar cadastro</span>' : "") +
         '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse, c.valorCombinado ? moeda(c.valorCombinado) + (c.cobranca ? " " + c.cobranca.toLowerCase() : "") : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="chip ' + (CORES[c.status] || "cinza") + '">' + esc(c.status || "—") + "</span>" +
     "</button>").join("");
@@ -132,6 +132,7 @@ $("form").addEventListener("submit", async (e) => {
   const dados = {};
   CAMPOS.forEach((k) => { dados[k] = $(k).value.trim(); });
   dados.valorCombinado = lerValor(dados.valorCombinado);
+  dados.dadosPendentes = false;   // salvou pela tela, com WhatsApp: o cadastro está completo
   if (dados.nome.length < 2) { msg.textContent = "Escreva o nome do cliente."; $("nome").focus(); return; }
   if (soDigitos(dados.whatsapp).length < 10) { msg.textContent = "Escreva o WhatsApp com DDD."; $("whatsapp").focus(); return; }
   if (dados.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) { msg.textContent = "Confira o e-mail."; $("email").focus(); return; }
