@@ -140,6 +140,8 @@ service cloud.firestore {
     // (sem o campo "restrito" conta como restrito: numa busca sem filtro o padrão vale para tudo)
     function podeVer() { return dreCompleto() || (dre() && resource.data.get('restrito', true) == false); }
     // a recepção apaga o que ela mesma lançou nas últimas 24 horas (errou, apaga); depois, só Bia, consultoria e Roberto
+    // a data de criação é a do servidor (ninguém consegue "rejuvenescer" um lançamento antigo para poder apagar)
+    function criadoAgora() { return request.resource.data.get('criadoEm', null) == request.time; }
     function meuRecente() {
       return tem(['recepcao']) && resource.data.criadoPor == request.auth.uid
         && resource.data.criadoEm is timestamp && resource.data.criadoEm > request.time - duration.value(24, 'h');
@@ -158,11 +160,12 @@ service cloud.firestore {
     // Lançamentos de entradas, custos e despesas.
     match /lancamentos/{id} {
       allow read: if podeVer();
-      allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
+      allow create: if dre() && request.resource.data.criadoPor == request.auth.uid && criadoAgora()
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.data is string && request.resource.data.contaId is string
         && restritoCerto();
       allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.get('criadoEm', null) == resource.data.get('criadoEm', null)
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && restritoCerto() && podeGravar();
       allow delete: if dreCompleto() || (meuRecente() && !resource.data.get('proLabore', false));
@@ -171,11 +174,12 @@ service cloud.firestore {
     // Contas a pagar e a receber do Espaço. "Dar baixa" vira lançamento.
     match /pagarReceber/{id} {
       allow read: if podeVer();
-      allow create: if dre() && request.resource.data.criadoPor == request.auth.uid
+      allow create: if dre() && request.resource.data.criadoPor == request.auth.uid && criadoAgora()
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && request.resource.data.vencimento is string && request.resource.data.contaId is string
         && restritoCerto();
       allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.get('criadoEm', null) == resource.data.get('criadoEm', null)
         && request.resource.data.valor is number && request.resource.data.valor > 0
         && restritoCerto() && podeGravar();
       allow delete: if dreCompleto() || (meuRecente() && resource.data.get('status', '') != 'pago');
@@ -188,6 +192,7 @@ service cloud.firestore {
         && request.resource.data.contaId is string && request.resource.data.inicio is string
         && restritoCerto() && podeGravar();
       allow update: if dre() && podeVer() && request.resource.data.criadoPor == resource.data.criadoPor
+        && request.resource.data.get('criadoEm', null) == resource.data.get('criadoEm', null)
         && restritoCerto() && podeGravar();
       allow delete: if dreCompleto();
     }
@@ -266,8 +271,9 @@ service cloud.firestore {
     match /vendas/{id} {
       allow read: if dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false);
       // o Roberto (financeiro) também dá entrada de cliente pelo DRE, o que cria a venda
-      allow create: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == request.auth.uid && vendaOk();
+      allow create: if (equipe() || tem(['financeiro'])) && request.resource.data.criadoPor == request.auth.uid && criadoAgora() && vendaOk();
       allow update: if request.resource.data.criadoPor == resource.data.criadoPor && vendaOk()
+        && request.resource.data.get('criadoEm', null) == resource.data.get('criadoEm', null)
         && (dreCompleto() || (tem(['recepcao']) && resource.data.get('restrito', true) == false && request.resource.data.restrito == false));
       allow delete: if tem(['admin']) || (meuRecente() && resource.data.get('origemPR', '') == '');
     }
