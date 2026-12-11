@@ -3,9 +3,9 @@
      Michelle lança o dia a dia; contas restritas (palestras, NR-1, imersões) ficam só com Bia, Roberto e consultoria.
    - Casa (dre.html?livro=casa): renda e gastos pessoais. Só Bia, Roberto e consultoria.
    O pró-labore sai do Espaço (despesa) e entra na Casa (renda) numa gravação só. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612112022";
-import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612112022";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612112022";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612112048";
+import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612112048";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612112048";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, deleteDoc, setDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

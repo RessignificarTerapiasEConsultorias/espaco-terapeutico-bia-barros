@@ -2,10 +2,11 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612112022";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA } from "./listas.js?v=202612112022";
+} from "./comum.js?v=202612112048";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612112048";
+import { desenharAniversarios } from "./aniversarios.js?v=202612112048";
 import {
-  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, serverTimestamp
+  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- Google Agenda da Bia (via Apps Script) ---------- */
@@ -55,6 +56,7 @@ const CORES = { Agendado: "azul", Confirmado: "verde", Realizado: "cinza", Falto
 /* ---------- clientes (para escolher no agendamento) ---------- */
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  desenharAniversarios($("aniversarios"), clientes, 7);
   $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '">').join("");
   const pre = new URLSearchParams(location.search).get("cliente");
   if (pre && clientes.length) {
@@ -132,7 +134,7 @@ function desenhar() {
       '<div class="item agenda-item' + (i.status === "Cancelado" ? " apagado" : "") + '">' +
         '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
         '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + (i.tipo === "compromisso" ? "📌 " : "") + esc(i.clienteNome || "—") + "</b>" +
-          "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.profissional].filter(Boolean).join(" · ")) +
+          "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.pacoteTexto, i.profissional].filter(Boolean).join(" · ")) +
           (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small></button>" +
         '<span class="item-acoes">' +
           (wa && ["Agendado", "Remarcar"].includes(i.status) ? '<a class="btn peq zap" target="_blank" rel="noopener" href="' + esc(wa) + '">Confirmar</a>' : "") +
@@ -178,7 +180,89 @@ $("cliente").addEventListener("change", () => {
   const c = acharCliente($("cliente").value);
   if (veValores && combinado(c) && !lerValor($("valor").value)) $("valor").value = String(combinado(c).toFixed(2)).replace(".", ",");
   if (c && c.interesse && !$("servico").value) $("servico").value = c.interesse;
+  atualizarProduto();
 });
+$("servico").addEventListener("change", atualizarProduto);
+
+/* ---------- serviço vendido como produto (Therapy Sênior) ----------
+   A sessão fica ligada ao que foi vendido (coleção "pacotes", sem valores: a recepção também vê).
+   O pacote nasce em Vendas/Cobranças ao vender, ou aqui mesmo ("+ Registrar como foi vendido"). */
+let pacotesCli = [], usoPacote = {}, pacoteAtual = "";
+$("pModalidade").innerHTML = Object.entries(MODALIDADES).map(([k, v]) => '<option value="' + k + '">' + esc(v) + "</option>").join("");
+const ehProduto = () => modo === "atendimento" && SERVICOS_PRODUTO.includes($("servico").value);
+const textoPacote = (p, usadas) => {
+  if (p.modalidade === "mensal") return "Mensalidade";
+  if (p.modalidade === "avulsa") return "Sessão avulsa" + (usadas ? " (já usada)" : "");
+  const total = Number(p.sessoes) || 0;
+  return (p.modalidade === "instituicao" ? "Instituição" : "Pacote") + (total ? " de " + total + " sessões · usadas " + usadas : " · " + usadas + " sessão(ões)");
+};
+function cheio(p) { const t = p.modalidade === "avulsa" ? 1 : Number(p.sessoes) || 0; return t > 0 && (usoPacote[p.id] || 0) >= t; }
+async function atualizarProduto() {
+  const mostra = ehProduto();
+  $("caixaProduto").hidden = !mostra;
+  if (!mostra) return;
+  $("tProduto").textContent = $("servico").value;
+  const c = acharCliente($("cliente").value);
+  $("rotNasc").hidden = !c || !!c.nascimento;
+  pacotesCli = []; usoPacote = {};
+  if (c) {
+    try {
+      const [ps, ag] = await Promise.all([
+        getDocs(query(collection(db, "pacotes"), where("clienteId", "==", c.id))),
+        getDocs(query(collection(db, "agenda"), where("clienteId", "==", c.id)))
+      ]);
+      pacotesCli = ps.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.servico === $("servico").value);
+      ag.docs.forEach((d) => { const x = d.data(); if (x.pacoteId && x.status !== "Cancelado" && d.id !== editando) usoPacote[x.pacoteId] = (usoPacote[x.pacoteId] || 0) + 1; });
+    } catch (e) { /* sem rede: só deixa registrar */ }
+  }
+  const visiveis = pacotesCli.filter((p) => p.ativo !== false || p.id === pacoteAtual)
+    .sort((a, b) => (cheio(a) - cheio(b)) || String(b.criadoEm && b.criadoEm.seconds || 0).localeCompare(String(a.criadoEm && a.criadoEm.seconds || 0)));
+  $("pacote").innerHTML = '<option value="">' + (c ? "Escolha o que foi vendido" : "Escolha o cliente primeiro") + "</option>" +
+    visiveis.map((p) => '<option value="' + esc(p.id) + '">' + esc(textoPacote(p, usoPacote[p.id] || 0) + (cheio(p) ? " · completo" : "")) + "</option>").join("") +
+    (c ? '<option value="__novo">+ Registrar como foi vendido</option>' : "");
+  const livre = visiveis.find((p) => !cheio(p));
+  $("pacote").value = pacoteAtual && visiveis.some((p) => p.id === pacoteAtual) ? pacoteAtual : livre ? livre.id : c && !visiveis.length ? "__novo" : "";
+  mostrarNovoPacote();
+}
+function mostrarNovoPacote() {
+  $("novoPacote").hidden = $("pacote").value !== "__novo";
+  const m = $("pModalidade").value;
+  $("rotSessoes").hidden = m === "avulsa" || m === "mensal";
+}
+$("pacote").addEventListener("change", mostrarNovoPacote);
+$("pModalidade").addEventListener("change", mostrarNovoPacote);
+
+/* confere e grava o vínculo com o produto; devolve os campos para a sessão (ou null se faltar algo) */
+async function vinculoProduto(c, msg, antigo) {
+  if (!ehProduto()) return { pacoteId: "", pacoteSessao: null, pacoteTexto: "" };
+  if (!c) { msg.textContent = "Escolha o cliente da lista."; return null; }
+  if (!c.nascimento) {
+    const n = $("nascProduto").value;
+    if (!n) { msg.textContent = "No " + $("servico").value + " a data de nascimento é obrigatória."; $("nascProduto").focus(); return null; }
+    await updateDoc(doc(db, "clientes", c.id), { nascimento: n, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+    c.nascimento = n;
+  }
+  let id = $("pacote").value;
+  if (!id) { msg.textContent = "Escolha o produto vendido (ou “+ Registrar como foi vendido”)."; $("pacote").focus(); return null; }
+  let p;
+  if (id === "__novo") {
+    const mod = $("pModalidade").value;
+    const sessoes = mod === "avulsa" ? 1 : mod === "mensal" ? 0 : Math.round(Number($("pSessoes").value) || 0);
+    if ((mod === "pacote") && !(sessoes > 0)) { msg.textContent = "Quantas sessões tem o pacote?"; $("pSessoes").focus(); return null; }
+    p = { clienteId: c.id, clienteNome: c.nome, servico: $("servico").value, modalidade: mod, sessoes, ativo: true, origem: "agenda",
+      criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email };
+    const ref = await addDoc(collection(db, "pacotes"), p);
+    id = ref.id; p.id = id; pacotesCli.push(p);
+  } else p = pacotesCli.find((x) => x.id === id) || {};
+  const mesmo = antigo && antigo.pacoteId === id && antigo.pacoteSessao;
+  const usadas = usoPacote[id] || 0;
+  if (!mesmo && cheio(p) && !confirm(textoPacote(p, usadas) + ": já está completo.\n\nAgendar mesmo assim? (combine com a Bia a renovação)")) return null;
+  const n = mesmo ? antigo.pacoteSessao : usadas + 1;
+  const total = p.modalidade === "avulsa" ? 1 : Number(p.sessoes) || 0;
+  const texto = p.modalidade === "mensal" ? "mensalidade · sessão " + n
+    : p.modalidade === "avulsa" ? "sessão avulsa" : "sessão " + n + (total ? " de " + total : "") + (p.modalidade === "instituicao" ? " · instituição" : "");
+  return { pacoteId: id, pacoteSessao: n, pacoteTexto: texto };
+}
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
 /* Atendimento (com cliente) ou Compromisso (reunião, palestra, médico...: sem cliente, sem valor) */
@@ -189,6 +273,7 @@ function escolherModo(m) {
   document.querySelectorAll("#form .so-compromisso").forEach((e) => { e.hidden = m !== "compromisso"; });
   document.querySelectorAll("#form .so-atendimento").forEach((e) => { e.hidden = m === "compromisso"; });
   $("rotProf").textContent = m === "compromisso" ? "Com quem (de quem é o compromisso)" : "Profissional";
+  $("caixaProduto").hidden = !ehProduto();
 }
 $("modos").addEventListener("click", (e) => { const b = e.target.closest("[data-modo]"); if (b) { escolherModo(b.dataset.modo); (modo === "compromisso" ? $("titulo") : $("cliente")).focus(); } });
 
@@ -212,6 +297,8 @@ function abrir(id, clientePre) {
   $("forma").value = i ? i.forma || "" : "";
   $("pago").checked = !!(i && i.pago);
   $("obs").value = i ? i.obs || "" : "";
+  pacoteAtual = i ? i.pacoteId || "" : "";
+  atualizarProduto();
   $("dlgTitulo").textContent = i ? (modo === "compromisso" ? "Compromisso" : "Agendamento") : "Novo agendamento";
   const wa = i && mensagemConfirmacao(i);
   $("btnConfirmar").hidden = !wa; if (wa) $("btnConfirmar").href = wa;
@@ -268,6 +355,8 @@ $("form").addEventListener("submit", async (e) => {
 
   const b = $("salvar"); b.disabled = true;
   try {
+    // Therapy Sênior: nascimento obrigatório e sessão ligada ao produto vendido
+    if (!compromisso) { const vinc = await vinculoProduto(c || (antigo && clientes.find((x) => x.id === antigo.clienteId)), msg, antigo); if (!vinc) return; Object.assign(dados, vinc); }
     if (editando) {
       await updateDoc(doc(db, "agenda", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
       await gravarValor(editando, dados.data);

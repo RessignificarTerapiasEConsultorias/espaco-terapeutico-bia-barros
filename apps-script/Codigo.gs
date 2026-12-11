@@ -8,7 +8,8 @@
  *  - cria, atualiza e apaga os eventos na Google Agenda dela;
  *  - traz para o site os compromissos que já estão na Google Agenda dela (como "Ocupado" para a equipe);
  *  - manda os e-mails automáticos aos clientes pelo Gmail dela
- *    (confirmação, mudança de horário, cancelamento e lembrete na véspera).
+ *    (confirmação, mudança de horário, cancelamento e lembrete na véspera);
+ *  - cria na Google Agenda dela o aniversário de cada cliente (evento de dia inteiro que se repete todo ano).
  *
  * Três caminhos chamam a mesma sincronização:
  *  1. o site, logo depois que alguém salva um agendamento (doPost, acao "item");
@@ -39,6 +40,10 @@ var CONFIG = {
   DIAS_IMPORTAR: 60,
   LEMBRETE_A_PARTIR_DAS: 9,                                   // lembrete da véspera sai a partir das 9h
   WHATSAPP_ESPACO: '(22) 99613-4616',
+
+  // Aniversários dos clientes (campo "Data de nascimento" do cadastro) na Google Agenda, uma vez por dia
+  ANIVERSARIOS: true,
+  ANIVERSARIO_AVISO_MIN: 900,                                 // aviso no celular: 900 min antes = 9h da véspera
   ENDERECO: 'Centro Comercial Salete, sobreloja · Centro, Campos dos Goytacazes - RJ'
 };
 // =========================================================
@@ -55,6 +60,7 @@ function instalar() {
   ScriptApp.newTrigger('sincronizarPendentes').timeBased().everyMinutes(5).create();
   var r = sincronizar_({ tudo: true, semEmail: true }); // a primeira carga não manda e-mail para agendamentos antigos
   if (CONFIG.IMPORTAR_GOOGLE) r.importados = importarGoogle_();
+  if (CONFIG.ANIVERSARIOS) r.aniversarios = aniversarios_(true);
   Logger.log('Instalado na conta ' + Session.getEffectiveUser().getEmail() + '. Agenda: ' + agenda.getName() + '. Primeira sincronização: ' + JSON.stringify(r));
 }
 
@@ -72,6 +78,7 @@ function sincronizarPendentes() {
   sincronizar_({ tudo: false });
   if (CONFIG.IMPORTAR_GOOGLE) importarGoogle_();
   if (CONFIG.EMAILS_LIGADOS && CONFIG.LEMBRETE_VESPERA) lembretes_();
+  if (CONFIG.ANIVERSARIOS) { try { aniversarios_(false); } catch (e) { Logger.log('Aniversários: ' + e); } }
 }
 
 /* ---------------- Chamadas do site ---------------- */
@@ -92,7 +99,7 @@ function doPost(e) {
   }
 }
 
-function doGet() { return json_({ ok: true, servico: 'agenda-google', versao: 3 }); }
+function doGet() { return json_({ ok: true, servico: 'agenda-google', versao: 4 }); }
 
 /* ---------------- Sincronização ---------------- */
 /**
@@ -148,7 +155,7 @@ function aplicar_(agenda, it, chave) {
   }
 
   var ini = inicio_(it), fim = new Date(ini.getTime() + (Number(it.duracao) || 50) * 60000);
-  var titulo = (it.clienteNome || 'Atendimento') + ' · ' + (it.servico || 'Atendimento');
+  var titulo = (it.clienteNome || 'Atendimento') + ' · ' + (it.servico || 'Atendimento') + (it.pacoteTexto ? ' (' + it.pacoteTexto + ')' : '');
   var descricao = [
     it.clienteNumero ? 'Cliente nº ' + ('00' + it.clienteNumero).slice(-3) : '',
     it.servico ? 'Serviço: ' + it.servico : '',
@@ -295,6 +302,7 @@ function importarGoogle_() {
   var vistos = {};
   agenda.getEvents(ini, fim).forEach(function (ev) {
     if (ev.getTag('agendaId')) return;                                     // veio do site: já está lá
+    if (ev.getTag('aniversarioCliente') || /^🎂 Aniversário: /.test(ev.getTitle())) return; // aniversário de cliente: não ocupa horário
     try { if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; } catch (e) {} // convite recusado
     var comeco = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
     var termino = ev.isAllDayEvent() ? ev.getAllDayEndDate() : ev.getEndTime();
@@ -326,6 +334,45 @@ function importarGoogle_() {
   });
   return r;
 }
+
+/* ---------------- Aniversários dos clientes na Google Agenda ----------------
+   Um evento de dia inteiro, repetido todo ano: "🎂 Aniversário: Nome". Roda uma vez por dia (e na instalação).
+   Se a data de nascimento ou o nome mudar no site, o evento é refeito; se o cliente sair ("Não seguiu") ou for apagado, some.
+   A ligação cliente -> série de eventos fica nas Propriedades do script (chaves "aniv_<id do cliente>"). */
+function aniversarios_(forcar) {
+  var props = PropertiesService.getScriptProperties();
+  var hoje = Utilities.formatDate(new Date(), CONFIG.FUSO, 'yyyy-MM-dd');
+  if (!forcar && props.getProperty('anivDia') === hoje) return { pulado: true };
+  var agenda = CalendarApp.getDefaultCalendar();
+  var r = { criados: 0, refeitos: 0, removidos: 0 };
+  var vistos = {};
+  listarTodos_('clientes').forEach(function (c) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.nascimento || '') || c.status === 'Não seguiu') return;
+    var chave = 'aniv_' + c.id, assinatura = c.nascimento + '|' + (c.nome || '');
+    vistos[chave] = true;
+    var salvo = (props.getProperty(chave) || '').split('#');          // "<id da série>#<nascimento>|<nome>"
+    if (salvo[1] === assinatura && serieExiste_(agenda, salvo[0])) return;
+    if (salvo[0]) { apagarSerie_(agenda, salvo[0]); r.refeitos++; } else r.criados++;
+    var mes = Number(c.nascimento.slice(5, 7)), dia = Number(c.nascimento.slice(8, 10));
+    if (mes === 2 && dia === 29) dia = 28;                             // 29/02: lembra em 28/02 todo ano
+    var ano = Number(hoje.slice(0, 4));
+    var serie = agenda.createAllDayEventSeries('🎂 Aniversário: ' + (c.nome || 'cliente'), new Date(ano, mes - 1, dia),
+      CalendarApp.newRecurrence().addYearlyRule(),
+      { description: 'Cliente nº ' + ('00' + (c.numero || 0)).slice(-3) + ' · nascimento ' + c.nascimento.slice(8, 10) + '/' + c.nascimento.slice(5, 7) + '/' + c.nascimento.slice(0, 4) +
+        '.\nNo dia, o site (Painel e Agenda) mostra o botão "Parabéns no WhatsApp" com a mensagem pronta.' });
+    try { serie.setTag('aniversarioCliente', c.id); serie.removeAllReminders(); serie.addPopupReminder(CONFIG.ANIVERSARIO_AVISO_MIN); } catch (e) {}
+    props.setProperty(chave, serie.getId() + '#' + assinatura);
+  });
+  Object.keys(props.getProperties()).forEach(function (k) {
+    if (k.indexOf('aniv_') === 0 && !vistos[k]) {
+      apagarSerie_(agenda, props.getProperty(k).split('#')[0]); props.deleteProperty(k); r.removidos++;
+    }
+  });
+  props.setProperty('anivDia', hoje);
+  return r;
+}
+function serieExiste_(agenda, id) { try { return !!(id && agenda.getEventSeriesById(id)); } catch (e) { return false; } }
+function apagarSerie_(agenda, id) { try { var s = id && agenda.getEventSeriesById(id); if (s) s.deleteEventSeries(); } catch (e) {} }
 
 /* ---------------- Firestore (REST, entrando como o robô da agenda) ---------------- */
 function tokenRobo_() {
@@ -391,6 +438,19 @@ function listar_(colecao, desdeIso) {
   var r = UrlFetchApp.fetch(BASE + ':runQuery', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), headers: cabecalho_(), muteHttpExceptions: true });
   respostaOk_(r);
   return JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { return converter_(x.document); });
+}
+
+/* lê a coleção inteira (de 300 em 300) */
+function listarTodos_(colecao) {
+  var out = [], pagina = '';
+  do {
+    var r = UrlFetchApp.fetch(BASE + '/' + colecao + '?pageSize=300' + (pagina ? '&pageToken=' + encodeURIComponent(pagina) : ''), { headers: cabecalho_(), muteHttpExceptions: true });
+    respostaOk_(r);
+    var j = JSON.parse(r.getContentText());
+    (j.documents || []).forEach(function (d) { out.push(converter_(d)); });
+    pagina = j.nextPageToken || '';
+  } while (pagina);
+  return out;
 }
 
 function salvarDoc_(colecao, id, obj) {

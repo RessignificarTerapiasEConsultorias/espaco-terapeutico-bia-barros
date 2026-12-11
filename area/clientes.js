@@ -1,6 +1,7 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612112022";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612112022";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612112048";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612112048";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612112048";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -58,7 +59,13 @@ function filtrados() {
   }).sort(ORDENS[$("ordem").value] || comparaNome);
 }
 
+function seloAniv(c) {
+  const n = diasAte(c.nascimento); if (n === null || n > 7) return "";
+  return ' <span class="selo-aniv" title="Aniversário">🎂 ' + (n === 0 ? "hoje" : n === 1 ? "amanhã" : "em " + n + " dias") + "</span>";
+}
+
 function desenhar() {
+  desenharAniversarios($("aniversarios"), clientes, 7);
   const l = filtrados();
   $("contagem").textContent = clientes.length + (clientes.length === 1 ? " cliente cadastrado" : " clientes cadastrados") +
     (l.length !== clientes.length ? " · " + l.length + " no filtro" : "");
@@ -69,7 +76,7 @@ function desenhar() {
   $("lista").innerHTML = l.map((c) =>
     '<button type="button" class="item" data-id="' + esc(c.id) + '">' +
       '<span class="num">' + numeroCliente(c.numero) + "</span>" +
-      '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" + (c.dadosPendentes ? '<span class="selo-pendente">completar cadastro</span>' : "") +
+      '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" + seloAniv(c) + (c.dadosPendentes ? '<span class="selo-pendente">completar cadastro</span>' : "") +
         '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse, (valores[c.id] || {}).valorCombinado ? moeda(valores[c.id].valorCombinado) + (valores[c.id].cobranca ? " " + valores[c.id].cobranca.toLowerCase() : "") : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="chip ' + (CORES[c.status] || "cinza") + '">' + esc(c.status || "—") + "</span>" +
     "</button>").join("");

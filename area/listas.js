@@ -54,6 +54,10 @@ export const CONTA_DO_SERVICO = {
 
 export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de débito", "Cartão de crédito", "A receber"];
 
+// serviços vendidos como produto: a sessão agendada fica ligada ao que foi vendido (pacote, avulsa, mensalidade, instituição)
+export const SERVICOS_PRODUTO = ["Therapy Sênior"];
+export const MODALIDADES = { pacote: "Pacote de sessões", avulsa: "Sessão avulsa", mensal: "Mensalidade", instituicao: "Instituição (asilo, empresa)" };
+
 export const PROFISSIONAIS = ["Bia Barros", "Roberto William", "Bia Barros e Roberto William", "Equipe do Espaço"];
 
 // Horário de atendimento da Bia no Espaço. Fora disso a Agenda avisa (às vezes ela encaixa às 8h).

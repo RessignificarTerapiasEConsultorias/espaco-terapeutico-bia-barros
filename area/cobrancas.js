@@ -1,12 +1,12 @@
 /* Cobranças: planos de cobrança por cliente, atrasados, próximos vencimentos, "Dar entrada", gráfico e resultado por cliente.
    As cobranças são as entradas a receber (coleção pagarReceber, tipo "receber"); os planos ficam em "planos". */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612112022";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612112048";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   darEntrada, desfazerEntrada, janelaEntrada, viraVenda, manterEmDia, datasDoPlano, valorDaCobranca, textoFrequencia, FREQUENCIAS, HORIZONTE_DIAS, MESES, somaMeses
-} from "./entradas.js?v=202612112022";
+} from "./entradas.js?v=202612112048";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "financeiro"], "Cobranças");
 const completo = ["admin", "consultor", "financeiro"].includes(papel);
@@ -253,8 +253,13 @@ $("formPlano").addEventListener("submit", async (e) => {
   try {
     const ref = await addDoc(collection(db, "planos"), { ...pl, clienteId: c.id, clienteNome: c.nome, contaId: conta.id, servico: conta.nome, restrito: !!conta.restrita,
       status: "ativo", obs: $("pObs").value.trim(), historico: [], criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+    // Therapy Sênior (vendido como produto): o plano vira uma "Mensalidade" para ligar as sessões na Agenda
+    if (conta.id === "padrao-05" || /s[eê]nior/i.test(conta.nome || "")) {
+      await addDoc(collection(db, "pacotes"), { clienteId: c.id, clienteNome: c.nome, servico: "Therapy Sênior", modalidade: "mensal",
+        sessoes: 0, ativo: true, origem: "cobrancas", planoId: ref.id,
+        criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email }).catch(() => {});
+    }
     $("dlgPlano").close(); aviso("Plano criado para " + c.nome + ". As cobranças já estão na lista.");
-    void ref;
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }
 });

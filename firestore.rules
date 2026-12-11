@@ -111,6 +111,25 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['valor', 'data', 'atualizadoEm']);
     }
 
+    // Serviço vendido como produto (Therapy Sênior): o que foi vendido a cada cliente (pacote, avulsa, mensalidade,
+    // instituição), para ligar as sessões da agenda. SEM valores: a recepção também vê e registra.
+    function pacoteOk() {
+      let p = request.resource.data;
+      return p.keys().hasOnly(['clienteId', 'clienteNome', 'servico', 'modalidade', 'sessoes', 'ativo', 'origem',
+          'vendaId', 'prId', 'planoId', 'obs', 'criadoEm', 'criadoPor', 'criadoPorEmail', 'atualizadoEm', 'atualizadoPorEmail'])
+        && p.clienteId is string && p.clienteId.size() > 0
+        && p.modalidade in ['pacote', 'avulsa', 'mensal', 'instituicao']
+        && p.sessoes is int && p.sessoes >= 0 && p.sessoes <= 500;
+    }
+    match /pacotes/{id} {
+      allow read: if equipe() || tem(['financeiro']);
+      allow create: if (equipe() || tem(['financeiro'])) && pacoteOk()
+        && request.resource.data.criadoPor == request.auth.uid && request.resource.data.criadoEm == request.time;
+      allow update: if (equipe() || tem(['financeiro'])) && pacoteOk()
+        && request.resource.data.criadoPor == resource.data.criadoPor && request.resource.data.criadoEm == resource.data.criadoEm;
+      allow delete: if tem(['admin']);
+    }
+
     // Compromissos que já estavam na Google Agenda da Bia (trazidos pelo robô).
     // A equipe vê só o horário ("Ocupado"); título, local e link do Meet ficam em bloqueios_detalhe, só para a Bia.
     match /bloqueios/{id} {

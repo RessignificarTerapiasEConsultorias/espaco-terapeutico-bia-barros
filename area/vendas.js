@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612112022";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO } from "./listas.js?v=202612112022";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612112022";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612112022";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612112048";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612112048";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612112048";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612112048";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -132,6 +132,7 @@ $("salvar").addEventListener("click", async () => {
   const b = $("salvar"); b.disabled = true;
   try {
     const ref = await addDoc(collection(db, "vendas"), venda);
+    await registrarPacotes(validos, c, { vendaId: ref.id });
     if (soProdutos && venda.restrito) anotarEscondido("vendas", ref.id, user.uid, "Venda · " + venda.itens.map((i) => i.descricao).join(", ") + (venda.clienteNome ? " · " + venda.clienteNome : ""), total);
     aviso("Venda registrada: " + moeda(total) + " (" + forma + ")." + (soProdutos && venda.restrito ? " É serviço: fica guardada para a Bia, mas não aparece na sua lista." : ""));
     limpar();
@@ -160,9 +161,26 @@ async function venderAReceber(validos, total, c, txtCli, contaId) {
     if (soProdutos && restrita) anotarEscondido("pagarReceber", refPR.id, user.uid, "A receber · " + validos.map((i) => i.descricao.trim()).join(", ") + " · " + (c ? c.nome : txtCli), total);
     aviso(soProdutos && restrita ? "Guardado: " + moeda(total) + " a receber. É serviço: não aparece para você; a Bia dá a entrada quando pagar."
       : "Guardado em “Entradas a receber”: " + moeda(total) + ". Quando pagar, toque em Dar entrada.");
+    await registrarPacotes(validos, c, { prId: refPR.id });
     limpar(); $("vencVenda").value = "";
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }
+}
+
+/* Therapy Sênior (serviço vendido como produto): a venda cria o "pacote" que as sessões da Agenda vão usar.
+   Quantidade 1 = sessão avulsa; mais de 1 = pacote com essa quantidade de sessões. Sem valores. */
+async function registrarPacotes(validos, c, origem) {
+  if (tipo !== "Serviço" || !c) return;
+  for (const i of validos) {
+    const servico = i.descricao.trim();
+    if (!SERVICOS_PRODUTO.includes(servico)) continue;
+    const qtd = Math.max(1, Math.round(i.qtd || 1));
+    try {
+      await addDoc(collection(db, "pacotes"), { clienteId: c.id, clienteNome: c.nome, servico, modalidade: qtd > 1 ? "pacote" : "avulsa", sessoes: qtd,
+        ativo: true, origem: "vendas", ...origem, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      aviso(servico + ": " + (qtd > 1 ? "pacote de " + qtd + " sessões" : "sessão avulsa") + " registrado para " + c.nome + ". Na Agenda, ligue as sessões a ele.");
+    } catch (e) { /* a venda já está salva; o pacote pode ser registrado na Agenda */ }
+  }
 }
 
 /* ---------- entradas a receber de clientes ---------- */

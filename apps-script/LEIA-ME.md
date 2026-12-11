@@ -16,6 +16,14 @@ Tudo roda na conta Google da Bia (**contatobiabarros.biabarros@gmail.com**):
 | Cancelado | apaga o evento | "Atendimento cancelado" |
 | Véspera, a partir das 9h | — | "Lembrete: amanhã às …" |
 
+## Aniversários dos clientes
+Uma vez por dia, o robô lê a **Data de nascimento** do cadastro de cada cliente e cria na Google Agenda da Bia
+um evento de dia inteiro que se repete todo ano: **🎂 Aniversário: Nome do cliente**, com aviso no celular às 9h da véspera.
+- Se a data ou o nome mudar no site, o evento é refeito no dia seguinte; se o cliente for apagado ou ficar como "Não seguiu", o evento some.
+- Esses eventos **não** viram "Ocupado" na agenda do site.
+- No site, o Painel, a Agenda e a lista de Clientes mostram os aniversários dos próximos 7 dias; no dia, aparece o botão **Parabéns no WhatsApp** com a mensagem pronta.
+- Para desligar: no Codigo.gs, `ANIVERSARIOS: false`.
+
 ## Google Agenda → site
 Os compromissos que já estão na Google Agenda da Bia (convites, reuniões, Meet, palestras, compromissos pessoais)
 aparecem na Agenda do site, de ontem até 60 dias à frente, atualizados a cada 5 minutos:

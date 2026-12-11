@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612112022">
-<link rel="stylesheet" href="guia.css?v=202612112022">
+<link rel="stylesheet" href="area.css?v=202612112048">
+<link rel="stylesheet" href="guia.css?v=202612112048">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -37,6 +37,7 @@
   </div>
   <h2 class="titulo-dia" id="tituloDia"></h2>
 
+  <div id="aniversarios" class="aniversarios" hidden></div>
   <div id="lista" class="lista"></div>
 </main>
 
@@ -71,6 +72,15 @@
         </select>
       </label>
       <label class="so-atendimento">Serviço<select id="servico"></select></label>
+      <div class="largo caixa-produto so-atendimento" id="caixaProduto" hidden>
+        <p class="rotulo">🎁 <span id="tProduto">Therapy Sênior</span> é vendido como produto: ligue a sessão ao que foi vendido</p>
+        <label id="rotNasc" hidden>Data de nascimento (falta no cadastro) *<input type="date" id="nascProduto"></label>
+        <label>Produto vendido *<select id="pacote"></select></label>
+        <div class="dois" id="novoPacote" hidden>
+          <label>Como foi vendido<select id="pModalidade"></select></label>
+          <label id="rotSessoes">Quantas sessões<input id="pSessoes" type="number" min="1" max="200" value="4" inputmode="numeric"></label>
+        </div>
+      </div>
       <label><span id="rotProf">Profissional</span><input id="profissional" list="listaProf" maxlength="80"><datalist id="listaProf"></datalist></label>
       <label>Status<select id="status"></select></label>
       <label class="so-valores so-atendimento">Valor (R$)<input id="valor" inputmode="decimal" placeholder="0,00" maxlength="12"></label>
@@ -91,9 +101,9 @@
   </form>
 </dialog>
 
-<script src="../firebase-config.js?v=202612112022"></script>
-<script type="module" src="agenda.js?v=202612112022"></script>
-<script src="guia-roteiros.js?v=202612112022"></script>
-<script src="guia.js?v=202612112022"></script>
+<script src="../firebase-config.js?v=202612112048"></script>
+<script type="module" src="agenda.js?v=202612112048"></script>
+<script src="guia-roteiros.js?v=202612112048"></script>
+<script src="guia.js?v=202612112048"></script>
 </body>
 </html>

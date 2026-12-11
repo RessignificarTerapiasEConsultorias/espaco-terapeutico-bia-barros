@@ -215,3 +215,16 @@ details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:7
 .valores-ocultos input[inputmode="decimal"]:not(:focus){color:transparent;text-shadow:0 0 8px rgba(0,0,0,.45)}
 .meus-escondidos{margin-top:14px;padding-top:10px;border-top:1px dashed var(--linha,#e6dfcc)}
 .meus-escondidos .rotulo{font-size:.8rem;color:var(--suave);margin:0 0 6px}
+/* aniversários (Painel, Clientes, Agenda) */
+.aniversarios{background:#fff;border:1px solid var(--borda);border-left:4px solid var(--ouro);border-radius:14px;padding:10px 14px;margin:12px 0;display:grid;gap:6px;text-align:left}
+.aniversarios[hidden]{display:none}
+.aniv-titulo{margin:0;font-weight:800;color:var(--ouro-esc)}
+.aniv-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:4px 0;border-top:1px dashed var(--borda)}
+.aniv-item small{color:var(--suave)}
+.aniv-item.hoje b{color:var(--oliva-esc)}
+.aniv-item .btn{text-decoration:none;padding:.45em 1em;font-size:.88rem}
+.selo-aniv{font-size:.78rem;font-weight:700;color:var(--ouro-esc);white-space:nowrap}
+/* Therapy Sênior: sessão ligada ao produto vendido */
+.caixa-produto{background:#F6F1E4;border:1px solid var(--borda);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.caixa-produto[hidden]{display:none}
+.caixa-produto .rotulo{margin:0;font-weight:700;color:var(--oliva-esc);font-size:.92rem}
