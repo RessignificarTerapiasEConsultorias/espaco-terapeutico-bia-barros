@@ -1,0 +1,91 @@
+﻿ATUALIZAR O ROBÔ DA GOOGLE AGENDA (APPS SCRIPT)
+Espaço Terapêutico Bia Barros · dezembro de 2026
+===============================================================
+
+O QUE ESTA ATUALIZAÇÃO TRAZ
+- Aniversário de cada cliente na Google Agenda da Bia: "🎂 Aniversário: Nome",
+  todo ano, com aviso no celular às 9h da véspera.
+- Sessões de Therapy Sênior aparecem na agenda com o pacote (ex.: "sessão 3 de 8").
+- O robô só altera na Google Agenda o que mudou. Isso evita o bloqueio do Google
+  ("Você criou ou excluiu muitos eventos em um curto espaço de tempo").
+
+QUEM FAZ: a Bia, ou alguém no computador dela, LOGADO NA CONTA GOOGLE DELA
+(contatobiabarros.biabarros@gmail.com). Leva uns 10 minutos.
+
+ARQUIVOS (nesta mesma pasta)
+  1-PASSO-A-PASSO.txt    -> este guia
+  2-Codigo.txt           -> o código novo (vai no arquivo Código.gs)
+  3-appsscript-json.txt  -> o manifesto (só se o passo 4 pedir)
+
+IMPORTANTE: NÃO mexa nas "Propriedades do script" (ROBO_EMAIL e ROBO_SENHA).
+Elas já estão configuradas e continuam valendo.
+
+---------------------------------------------------------------
+PASSO 1 - ABRIR O PROJETO
+---------------------------------------------------------------
+1. No navegador, logado como a Bia, abra:  https://script.google.com
+2. Clique no projeto do robô da agenda (o mesmo que já está funcionando).
+3. Na lateral esquerda, em "Arquivos", clique em  Código.gs
+
+---------------------------------------------------------------
+PASSO 2 - TROCAR O CÓDIGO
+---------------------------------------------------------------
+1. Abra o arquivo  2-Codigo.txt  no Bloco de Notas.
+2. Aperte  Ctrl + A  (seleciona tudo) e depois  Ctrl + C  (copia).
+3. Volte ao Apps Script, clique dentro do código de Código.gs.
+4. Aperte  Ctrl + A  (seleciona tudo o que está lá) e  Ctrl + V  (cola o novo).
+   O código antigo some e fica só o novo.
+5. Confira: a 1ª linha começa com  /**  e a última termina com  }
+6. Clique no ícone de DISQUETE (Salvar projeto) ou aperte  Ctrl + S.
+   Se aparecer erro de sintaxe, o código não foi copiado inteiro: repita o passo 2.
+
+---------------------------------------------------------------
+PASSO 3 - RODAR "instalar"
+---------------------------------------------------------------
+1. Na barra de cima, ao lado de "Executar", tem uma caixinha com o nome de uma função.
+   Escolha:  instalar
+2. Clique em  Executar.
+3. Se o Google pedir autorização de novo:
+   Revisar permissões -> escolher a conta da Bia ->
+   "O Google não verificou este app" -> Avançado -> Acessar (não seguro) -> Permitir.
+   (É normal: o script é da própria Bia.)
+4. Embaixo abre o "Registro de execução". Deve aparecer algo como:
+   "Instalado na conta contatobiabarros... Primeira sincronização: {...}"
+   Pode demorar 1 ou 2 minutos.
+
+---------------------------------------------------------------
+PASSO 4 - SÓ SE APARECER ERRO DE PERMISSÃO
+---------------------------------------------------------------
+Se o registro mostrar algo como "não tem permissão" ou "authorization":
+1. Engrenagem (Configurações do projeto) -> marque
+   "Mostrar arquivo de manifesto appsscript.json no editor".
+2. Volte ao editor, abra  appsscript.json, apague tudo e cole o conteúdo
+   de  3-appsscript-json.txt  (Ctrl+A, Ctrl+C / Ctrl+A, Ctrl+V). Salve.
+3. Rode  instalar  de novo (passo 3).
+
+---------------------------------------------------------------
+PASSO 5 - PUBLICAR A NOVA VERSÃO (o site usa esta)
+---------------------------------------------------------------
+1. Botão azul  Implantar  (canto de cima, à direita) -> Gerenciar implantações.
+2. Clique no LÁPIS (Editar) da implantação que já existe.
+3. Em "Versão", escolha:  Nova versão.
+4. Clique em  Implantar.
+   O endereço (URL) continua o mesmo; não precisa mudar nada no site.
+   ATENÇÃO: não clique em "Nova implantação" (isso cria outro endereço).
+
+---------------------------------------------------------------
+PASSO 6 - CONFERIR
+---------------------------------------------------------------
+- Em até 1 hora, os aniversários aparecem na Google Agenda da Bia
+  ("🎂 Aniversário: ..."). O robô cria 8 de cada vez, a cada 5 minutos,
+  para o Google não bloquear.
+- No site, na Agenda, os atendimentos continuam com "✓ Google".
+- Se um aniversário estiver errado, corrija a data de nascimento no cadastro
+  do cliente, no site. No dia seguinte, a Google Agenda se acerta sozinha.
+
+DICA: evite apertar várias vezes o botão "Sincronizar com Google" no site.
+A sincronização já acontece sozinha a cada 5 minutos.
+
+PRECISA DESLIGAR OS ANIVERSÁRIOS?
+No Código.gs, troque  ANIVERSARIOS: true,  por  ANIVERSARIOS: false,
+salve e faça o passo 5 de novo.

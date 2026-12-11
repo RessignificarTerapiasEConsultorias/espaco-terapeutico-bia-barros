@@ -60,7 +60,7 @@ function instalar() {
   ScriptApp.newTrigger('sincronizarPendentes').timeBased().everyMinutes(5).create();
   var r = sincronizar_({ tudo: true, semEmail: true }); // a primeira carga não manda e-mail para agendamentos antigos
   if (CONFIG.IMPORTAR_GOOGLE) r.importados = importarGoogle_();
-  if (CONFIG.ANIVERSARIOS) r.aniversarios = aniversarios_(true);
+  if (CONFIG.ANIVERSARIOS) { try { r.aniversarios = aniversarios_(true); } catch (e) { r.aniversarios = 'continua sozinho: ' + e; } }
   Logger.log('Instalado na conta ' + Session.getEffectiveUser().getEmail() + '. Agenda: ' + agenda.getName() + '. Primeira sincronização: ' + JSON.stringify(r));
 }
 
@@ -346,20 +346,23 @@ function importarGoogle_() {
 /* ---------------- Aniversários dos clientes na Google Agenda ----------------
    Um evento de dia inteiro, repetido todo ano: "🎂 Aniversário: Nome". Roda uma vez por dia (e na instalação).
    Se a data de nascimento ou o nome mudar no site, o evento é refeito; se o cliente sair ("Não seguiu") ou for apagado, some.
-   A ligação cliente -> série de eventos fica nas Propriedades do script (chaves "aniv_<id do cliente>"). */
+   A ligação cliente -> série de eventos fica nas Propriedades do script (chaves "aniv_<id do cliente>").
+   Para o Google não bloquear por excesso de alterações, cria no máximo 8 por vez (o resto vai nos ciclos seguintes, de 5 em 5 minutos). */
 function aniversarios_(forcar) {
   var props = PropertiesService.getScriptProperties();
   var hoje = Utilities.formatDate(new Date(), CONFIG.FUSO, 'yyyy-MM-dd');
   if (!forcar && props.getProperty('anivDia') === hoje) return { pulado: true };
   var agenda = CalendarApp.getDefaultCalendar();
-  var r = { criados: 0, refeitos: 0, removidos: 0 };
-  var vistos = {};
+  var r = { criados: 0, refeitos: 0, removidos: 0, faltam: 0 };
+  var vistos = {}, feitos = 0, MAX = 8;
   listarTodos_('clientes').forEach(function (c) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.nascimento || '') || c.status === 'Não seguiu') return;
     var chave = 'aniv_' + c.id, assinatura = c.nascimento + '|' + (c.nome || '');
     vistos[chave] = true;
     var salvo = (props.getProperty(chave) || '').split('#');          // "<id da série>#<nascimento>|<nome>"
     if (salvo[1] === assinatura && serieExiste_(agenda, salvo[0])) return;
+    if (feitos >= MAX) { r.faltam++; return; }
+    feitos++;
     if (salvo[0]) { apagarSerie_(agenda, salvo[0]); r.refeitos++; } else r.criados++;
     var mes = Number(c.nascimento.slice(5, 7)), dia = Number(c.nascimento.slice(8, 10));
     if (mes === 2 && dia === 29) dia = 28;                             // 29/02: lembra em 28/02 todo ano
@@ -368,15 +371,16 @@ function aniversarios_(forcar) {
       CalendarApp.newRecurrence().addYearlyRule(),
       { description: 'Cliente nº ' + ('00' + (c.numero || 0)).slice(-3) + ' · nascimento ' + c.nascimento.slice(8, 10) + '/' + c.nascimento.slice(5, 7) + '/' + c.nascimento.slice(0, 4) +
         '.\nNo dia, o site (Painel e Agenda) mostra o botão "Parabéns no WhatsApp" com a mensagem pronta.' });
-    try { serie.setTag('aniversarioCliente', c.id); serie.removeAllReminders(); serie.addPopupReminder(CONFIG.ANIVERSARIO_AVISO_MIN); } catch (e) {}
     props.setProperty(chave, serie.getId() + '#' + assinatura);
+    try { serie.setTag('aniversarioCliente', c.id); serie.removeAllReminders(); serie.addPopupReminder(CONFIG.ANIVERSARIO_AVISO_MIN); } catch (e) {}
+    Utilities.sleep(1000);
   });
   Object.keys(props.getProperties()).forEach(function (k) {
     if (k.indexOf('aniv_') === 0 && !vistos[k]) {
       apagarSerie_(agenda, props.getProperty(k).split('#')[0]); props.deleteProperty(k); r.removidos++;
     }
   });
-  props.setProperty('anivDia', hoje);
+  if (!r.faltam) props.setProperty('anivDia', hoje);              // só dá o dia por encerrado quando todos estiverem na agenda
   return r;
 }
 function serieExiste_(agenda, id) { try { return !!(id && agenda.getEventSeriesById(id)); } catch (e) { return false; } }
