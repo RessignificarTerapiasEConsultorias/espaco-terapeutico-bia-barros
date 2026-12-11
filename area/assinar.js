@@ -3,7 +3,7 @@
    (as regras do banco travam) e a "impressão digital" (SHA-256) do texto aparece no comprovante. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { impressao, aparelho, campoAssinatura } from "./contratos-modelos.js?v=202612112048";
+import { impressao, aparelho, campoAssinatura } from "./contratos-modelos.js?v=202612112155";
 
 const db = getFirestore(initializeApp(window.FIREBASE_CONFIG));
 const app = document.getElementById("app");

@@ -1,12 +1,12 @@
 /* Cobranças: planos de cobrança por cliente, atrasados, próximos vencimentos, "Dar entrada", gráfico e resultado por cliente.
    As cobranças são as entradas a receber (coleção pagarReceber, tipo "receber"); os planos ficam em "planos". */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612112048";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612112155";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   darEntrada, desfazerEntrada, janelaEntrada, viraVenda, manterEmDia, datasDoPlano, valorDaCobranca, textoFrequencia, FREQUENCIAS, HORIZONTE_DIAS, MESES, somaMeses
-} from "./entradas.js?v=202612112048";
+} from "./entradas.js?v=202612112155";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "financeiro"], "Cobranças");
 const completo = ["admin", "consultor", "financeiro"].includes(papel);

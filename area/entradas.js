@@ -6,8 +6,8 @@
    Contas de serviço são restritas: a venda leva "restrito" e a recepção (Michelle) não vê.
    Palestras/NR-1/imersões não viram venda: a baixa delas continua sendo um lançamento restrito. */
 import { collection, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { esc, moeda, hojeISO, somaDias } from "./comum.js?v=202612112048";
-import { FORMAS_PAGAMENTO, CONTA_DO_SERVICO } from "./listas.js?v=202612112048";
+import { esc, moeda, hojeISO, somaDias } from "./comum.js?v=202612112155";
+import { FORMAS_PAGAMENTO, CONTA_DO_SERVICO } from "./listas.js?v=202612112155";
 
 export const FORMAS_ENTRADA = FORMAS_PAGAMENTO.filter((f) => f !== "A receber").concat(["Permuta (mercadoria)", "Não informada"]);
 

@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612112048";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612112048";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612112048";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612112048";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612112155";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612112155";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612112155";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612112155";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -27,6 +27,7 @@ let dia = hojeISO();
 let doMes = [];
 let clientes = [];
 let pararMes = null, mesCarregado = "";
+let editando = null;     // venda sendo corrigida (Editar)
 
 /* ---------- cardápio e serviços ---------- */
 $("cardapio").innerHTML = PRECOS_GRAFICA.map((g) =>
@@ -96,6 +97,7 @@ $("itens").addEventListener("click", (e) => {
 });
 
 function limpar() {
+  editando = null; $("tNova").textContent = "Nova venda"; $("salvar").textContent = "Registrar venda"; $("limpar").textContent = "Limpar";
   itens = []; $("cliente").value = ""; $("obs").value = ""; $("msgVenda").textContent = ""; conheceu = "";
   $("conheceu").querySelectorAll(".cc").forEach((x) => x.classList.remove("ativo"));
   desenharItens();
@@ -121,6 +123,7 @@ $("salvar").addEventListener("click", async () => {
   // serviço vendido: guarda a conta do DRE (Terapia, Avaliação…) para cair na linha certa
   const contaId = tipo === "Serviço" ? (CONTA_DO_SERVICO[validos[0].descricao.trim()] || "") : "";
   if (tipo === "Serviço" && !contaId && forma === "A receber") { msg.textContent = "Escolha o serviço pelos botões da lista (para cair na linha certa do DRE)."; return; }
+  if (editando) { await salvarEdicao(validos, total, c, txtCli, contaId); return; }
   if (forma === "A receber") { await venderAReceber(validos, total, c, txtCli, contaId); return; }
   const venda = {
     data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
@@ -140,6 +143,42 @@ $("salvar").addEventListener("click", async () => {
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }
 });
+
+/* Editar: corrige itens, valores, forma, cliente e observação de uma venda já registrada (data e hora continuam as mesmas) */
+function abrirEdicao(v) {
+  editando = v;
+  const bt = document.querySelector('[data-tipo="' + v.tipo + '"]'); if (bt) bt.click();
+  itens = (v.itens || []).map((i) => ({ descricao: i.descricao || "", qtd: Number(i.qtd) || 1, unit: Number(i.unit) || 0 }));
+  forma = v.forma || "Pix";
+  $("formas").querySelectorAll(".forma").forEach((x) => x.classList.toggle("ativo", x.dataset.f === forma));
+  $("caixaVenc").hidden = true;
+  const c = clientes.find((x) => x.id === v.clienteId);
+  $("cliente").value = c ? numeroCliente(c.numero) + " · " + c.nome : (v.clienteNome || "");
+  $("obs").value = v.obs || ""; conheceu = v.comoConheceu || "";
+  $("conheceu").querySelectorAll(".cc").forEach((x) => x.classList.toggle("ativo", x.dataset.c === conheceu));
+  $("msgVenda").textContent = "";
+  $("tNova").textContent = "Editando a venda das " + v.hora + " (" + dataBonita(v.data, false).slice(0, 5) + ")";
+  $("salvar").textContent = "Salvar correção"; $("limpar").textContent = "Desistir da correção";
+  desenharItens();
+  $("tNova").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+async function salvarEdicao(validos, total, c, txtCli, contaId) {
+  const msg = $("msgVenda"), v = editando;
+  if (forma === "A receber") { msg.textContent = "Uma venda já registrada não vira “A receber”. Apague (ou cancele) e lance de novo."; return; }
+  const restrito = tipo === "Serviço" && !contasAbertas.has(contaId);
+  if (soProdutos && restrito) { msg.textContent = "Para trocar para um serviço de atendimento, apague esta venda e lance de novo."; return; }
+  const b = $("salvar"); b.disabled = true;
+  try {
+    await updateDoc(doc(db, "vendas", v.id), {
+      tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
+      clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), comoConheceu: conheceu, contaId, restrito,
+      atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email
+    });
+    aviso("Venda corrigida: " + moeda(total) + " (" + forma + ").");
+    limpar();
+  } catch (err) { msg.textContent = erroBanco(err); }
+  finally { b.disabled = false; }
+}
 
 /* "A receber": não entra como venda ainda. Vira uma entrada a receber do cliente; quando ele pagar, "Dar entrada". */
 async function venderAReceber(validos, total, c, txtCli, contaId) {
@@ -276,6 +315,7 @@ function desenhar() {
       '<span class="item-corpo"><b>' + esc(v.itens.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao).join(", ")) + "</b>" +
         "<small>" + esc([v.forma, v.clienteNome, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
+        (v.status === "cancelada" || v.origemPR ? "" : '<button type="button" class="link editar" data-id="' + esc(v.id) + '">Editar</button>') +
         (v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar" data-id="' + esc(v.id) + '">Apagar</button>'
           : '<button type="button" class="link cancelar" data-id="' + esc(v.id) + '">Cancelar</button>') +
       "</span>" +
@@ -283,6 +323,8 @@ function desenhar() {
 }
 
 $("lista").addEventListener("click", async (e) => {
+  const ed = e.target.closest(".editar");
+  if (ed) { const v = doMes.find((x) => x.id === ed.dataset.id); if (v) abrirEdicao(v); return; }
   const ap = e.target.closest(".apagar");
   if (ap) {
     const v = doMes.find((x) => x.id === ap.dataset.id);

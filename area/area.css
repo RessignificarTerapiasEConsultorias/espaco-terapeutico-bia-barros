@@ -208,7 +208,7 @@ details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:7
 @media (max-width:900px){.cob-grade{grid-template-columns:1fr}.resumo-caixas.quatro{grid-template-columns:1fr 1fr}}
 
 /* 👁 esconder valores (topo) */
-.olho{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--linha,#e6dfcc);background:#fff;color:var(--oliva);cursor:pointer;flex:none}
+.olho{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px 0 9px;border-radius:999px;font:inherit;font-size:.85rem;font-weight:700;white-space:nowrap;border:1px solid var(--linha,#e6dfcc);background:#fff;color:var(--oliva);cursor:pointer;flex:none}
 .olho:hover{background:var(--creme)}
 .olho.fechado{background:var(--oliva);color:#fff;border-color:var(--oliva)}
 /* com valores escondidos, campos de valor também ficam borrados até tocar neles */
@@ -228,3 +228,4 @@ details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:7
 .caixa-produto{background:#F6F1E4;border:1px solid var(--borda);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
 .caixa-produto[hidden]{display:none}
 .caixa-produto .rotulo{margin:0;font-weight:700;color:var(--oliva-esc);font-size:.92rem}
+@media (max-width:560px){.olho .olho-txt{display:none}.olho{width:34px;padding:0}}

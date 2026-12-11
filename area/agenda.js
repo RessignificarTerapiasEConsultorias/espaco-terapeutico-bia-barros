@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612112048";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612112048";
-import { desenharAniversarios } from "./aniversarios.js?v=202612112048";
+} from "./comum.js?v=202612112155";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612112155";
+import { desenharAniversarios } from "./aniversarios.js?v=202612112155";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -147,15 +147,35 @@ function desenhar() {
   $("lista").innerHTML = html;
 }
 
-function mensagemConfirmacao(i) {
+/* mensagem de confirmação personalizada (a mesma no botão "Confirmar" da lista e logo depois de agendar) */
+const ENDERECO_ESPACO = "Centro Comercial Salete, sobreloja · Centro, Campos dos Goytacazes";
+function telConfirmacao(i) { const c = clientes.find((x) => x.id === i.clienteId); return (c && c.whatsapp) || i.clienteWhatsapp || ""; }
+function textoConfirmacao(i) {
   const c = clientes.find((x) => x.id === i.clienteId);
-  const tel = (c && c.whatsapp) || i.clienteWhatsapp;
-  if (!tel) return "";
   const nome = primeiroNome((c && c.responsavel) || i.clienteNome);
-  const paraQuem = c && c.responsavel ? " do(a) " + primeiroNome(c.nome) : "";
+  const paraQuem = c && c.responsavel ? " de " + primeiroNome(c.nome) : "";
   const dd = dataBonita(i.data, false).slice(0, 5);
-  return linkWhats(tel, "Olá, " + nome + "! Tudo bem? Aqui é do Espaço Terapêutico Bia Barros. Passando para confirmar o atendimento" +
-    paraQuem + (i.servico ? " (" + i.servico + ")" : "") + " na " + diaSemana(i.data) + ", " + dd + ", às " + i.hora + ". Podemos confirmar? 💚");
+  const prof = i.profissional && !/equipe/i.test(i.profissional) ? " com " + i.profissional : "";
+  return "Olá, " + nome + "! Tudo bem? 😊\n\nAqui é do Espaço Terapêutico Bia Barros. Passando para confirmar o atendimento" + paraQuem + ":\n\n" +
+    "📅 " + diaSemana(i.data) + ", " + dd + ", às " + i.hora + "\n" +
+    (i.servico ? "🌿 " + i.servico + prof + (i.pacoteTexto ? " (" + i.pacoteTexto + ")" : "") + "\n" : "") +
+    "📍 " + ENDERECO_ESPACO + "\n\n" +
+    "Podemos confirmar? Se precisar remarcar, é só responder esta mensagem. 💚";
+}
+function mensagemConfirmacao(i) {
+  const tel = telConfirmacao(i);
+  return tel ? linkWhats(tel, textoConfirmacao(i)) : "";
+}
+/* logo depois de agendar (ou mudar dia/hora): já oferece a confirmação no WhatsApp, pronta para mandar */
+function oferecerConfirmacao(i) {
+  const tel = telConfirmacao(i);
+  if (!tel || i.tipo === "compromisso" || !["Agendado", "Remarcar"].includes(i.status)) return;
+  $("zapPara").textContent = "Para " + i.clienteNome + " · WhatsApp " + tel;
+  $("zapTexto").value = textoConfirmacao(i);
+  const atualizar = () => { $("zapAbrir").href = linkWhats(tel, $("zapTexto").value); };
+  $("zapTexto").oninput = atualizar; atualizar();
+  $("zapAbrir").onclick = () => setTimeout(() => $("dlgZap").close(), 300);
+  $("dlgZap").showModal();
 }
 
 /* ---------- navegação ---------- */
@@ -354,6 +374,7 @@ $("form").addEventListener("submit", async (e) => {
   if (choque && !confirm("Já tem " + choque.clienteNome + " às " + choque.hora + " com " + (choque.profissional || "o mesmo profissional") + ".\n\nAgendar mesmo assim?")) return;
 
   const b = $("salvar"); b.disabled = true;
+  let confirmar = null;
   try {
     // Therapy Sênior: nascimento obrigatório e sessão ligada ao produto vendido
     if (!compromisso) { const vinc = await vinculoProduto(c || (antigo && clientes.find((x) => x.id === antigo.clienteId)), msg, antigo); if (!vinc) return; Object.assign(dados, vinc); }
@@ -362,6 +383,7 @@ $("form").addEventListener("submit", async (e) => {
       await gravarValor(editando, dados.data);
       avisarGoogle(editando);
       aviso("Agendamento atualizado.");
+      if (antigo && (antigo.data !== dados.data || antigo.hora !== dados.hora)) confirmar = { ...antigo, ...dados };
     } else {
       const novoRef = await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
       await gravarValor(novoRef.id, dados.data);
@@ -371,8 +393,10 @@ $("form").addEventListener("submit", async (e) => {
         updateDoc(doc(db, "clientes", c.id), { status: "Agendado", atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }).catch(() => {});
       }
       aviso("Agendado: " + dados.clienteNome + ", " + dataBonita(dados.data, false) + " às " + dados.hora + ".");
+      confirmar = dados;
     }
     $("dlg").close();
+    if (confirmar) oferecerConfirmacao(confirmar);
     if (dados.data !== dia && visao === "dia") { dia = dados.data; carregar(); }
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }

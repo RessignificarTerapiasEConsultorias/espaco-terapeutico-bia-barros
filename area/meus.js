@@ -3,7 +3,7 @@
    uma anotação do que ela lançou escondido, só para poder desfazer. Depois de 24h a anotação some
    e só a Bia, a consultoria ou o Roberto apagam. */
 import { doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { db, esc, moeda, aviso, erroBanco } from "./comum.js?v=202612112048";
+import { db, esc, moeda, aviso, erroBanco } from "./comum.js?v=202612112155";
 
 const CHAVE = "lancadosEscondidos";
 export const JANELA_MS = 24 * 60 * 60 * 1000;

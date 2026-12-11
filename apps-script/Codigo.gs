@@ -122,7 +122,9 @@ function sincronizar_(opcoes) {
     }
 
     var r = { ok: true, criados: 0, atualizados: 0, removidos: 0, sem_mudanca: 0, emails: 0, erros: 0 };
+    var limite = false;
     itens.forEach(function (it) {
+      if (limite) return;                                               // o Google pediu um tempo: o resto fica para o próximo ciclo
       try {
         var chave = chave_(it);
         if (it.gSync !== chave || opcoes.ids || opcoes.tudo) {
@@ -132,7 +134,9 @@ function sincronizar_(opcoes) {
         if (avisarCliente_(it, !!opcoes.semEmail)) r.emails++;
       } catch (err) {
         r.erros++;
-        gravar_(it.id, { gErro: String(err && err.message || err).slice(0, 300) });
+        var m = String(err && err.message || err);
+        if (/muitos eventos|too many|rate limit|limite/i.test(m)) { limite = true; r.pausado = 'Google pediu um tempo; continua sozinho em 5 minutos'; }
+        else gravar_(it.id, { gErro: m.slice(0, 300) });
       }
     });
 
@@ -166,20 +170,24 @@ function aplicar_(agenda, it, chave) {
     '\nCriado pela área restrita do Espaço Terapêutico Bia Barros. Para mudar, altere no site (o que for mudado aqui pode ser sobrescrito).'
   ].filter(function (l) { return l; }).join('\n');
 
-  var criado = false;
+  // Só grava na Google Agenda o que mudou: o Google bloqueia por um tempo quem altera muitos eventos de uma vez
+  var criado = false, mudou = false;
   if (!ev) {
-    ev = agenda.createEvent(titulo, ini, fim); criado = true;
+    ev = agenda.createEvent(titulo, ini, fim, { description: descricao }); criado = true; mudou = true;
     try { ev.removeAllReminders(); CONFIG.LEMBRETES_AGENDA_MIN.forEach(function (m) { ev.addPopupReminder(m); }); } catch (e) {}
+  } else {
+    if (ev.getTitle() !== titulo) { ev.setTitle(titulo); mudou = true; }
+    if (ev.getStartTime().getTime() !== ini.getTime() || ev.getEndTime().getTime() !== fim.getTime()) { ev.setTime(ini, fim); mudou = true; }
+    if (ev.getDescription() !== descricao) { ev.setDescription(descricao); mudou = true; }
   }
-  else { ev.setTitle(titulo); ev.setTime(ini, fim); }
-  ev.setDescription(descricao);
-  ev.setTag('agendaId', it.id);
+  if (ev.getTag('agendaId') !== it.id) { ev.setTag('agendaId', it.id); mudou = true; }
   var cor = { 'Confirmado': CalendarApp.EventColor.GREEN, 'Realizado': CalendarApp.EventColor.GRAY,
-              'Faltou': CalendarApp.EventColor.RED, 'Remarcar': CalendarApp.EventColor.YELLOW }[it.status];
-  if (cor) ev.setColor(cor); else if (!criado) ev.setColor(CalendarApp.EventColor.PALE_BLUE);
+              'Faltou': CalendarApp.EventColor.RED, 'Remarcar': CalendarApp.EventColor.YELLOW }[it.status] || (criado ? '' : CalendarApp.EventColor.PALE_BLUE);
+  if (cor && String(ev.getColor()) !== String(cor)) { ev.setColor(cor); mudou = true; }
 
-  gravar_(it.id, { gEventId: ev.getId(), gSync: chave, gErro: '' });
-  return criado ? 'criados' : 'atualizados';
+  if (it.gEventId !== ev.getId() || it.gSync !== chave || it.gErro) gravar_(it.id, { gEventId: ev.getId(), gSync: chave, gErro: '' });
+  if (mudou) Utilities.sleep(250);                                   // respiro entre gravações
+  return criado ? 'criados' : mudou ? 'atualizados' : 'sem_mudanca';
 }
 
 /* Mesma "chave" que o site calcula (area/agenda.js): se mudar algo daqui, a chave muda e o item é sincronizado de novo. */

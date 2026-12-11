@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { verificarSessao, encerrar, vigiarSessao } from "./sessao.js?v=202612112048";
+import { verificarSessao, encerrar, vigiarSessao } from "./sessao.js?v=202612112155";
 
 export const app = initializeApp(window.FIREBASE_CONFIG);
 export const auth = getAuth(app);
@@ -45,7 +45,7 @@ function montarTopo(titulo, user, papel) {
   h.innerHTML =
     '<a href="./" class="marca"><img src="../img/logo-espaco.png" alt="" width="36" height="37"><span>' + esc(titulo) + "</span></a>" +
     '<nav class="atalhos" aria-label="Módulos">' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + "</a>").join("") + "</nav>" +
-    '<div class="quem"><button type="button" class="olho' + (OCULTO ? " fechado" : "") + '" id="olhoValores" aria-pressed="' + OCULTO + '" title="' + (OCULTO ? "Mostrar os valores" : "Esconder os valores") + '" aria-label="' + (OCULTO ? "Mostrar os valores" : "Esconder os valores") + '">' + (OCULTO ? OLHO_FECHADO : OLHO_ABERTO) + "</button>" +
+    '<div class="quem"><button type="button" class="olho' + (OCULTO ? " fechado" : "") + '" id="olhoValores" aria-pressed="' + OCULTO + '" title="' + (OCULTO ? "Mostrar os valores" : "Esconder os valores") + '" aria-label="' + (OCULTO ? "Mostrar os valores" : "Esconder os valores") + '">' + (OCULTO ? OLHO_FECHADO : OLHO_ABERTO) + '<span class="olho-txt">' + (OCULTO ? "Mostrar valores" : "Ocultar valores") + "</span></button>" +
     "<span>" + esc(user.email) + '</span><button class="link" type="button" id="sairTopo">Sair</button></div>';
   document.body.prepend(h);
   h.querySelectorAll(".atalhos a").forEach((a) => { if (location.pathname.endsWith(a.getAttribute("href"))) a.classList.add("ativo"); });
