@@ -54,7 +54,7 @@ export const CONTA_DO_SERVICO = {
 
 export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de débito", "Cartão de crédito", "A receber"];
 
-export const PROFISSIONAIS = ["Bia Barros"];
+export const PROFISSIONAIS = ["Bia Barros", "Roberto William", "Bia Barros e Roberto William", "Equipe do Espaço"];
 
 // Horário de atendimento da Bia no Espaço. Fora disso a Agenda avisa (às vezes ela encaixa às 8h).
 export const HORARIO_BIA = { inicio: "09:00", fim: "18:00" };

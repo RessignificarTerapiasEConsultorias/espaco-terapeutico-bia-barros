@@ -46,8 +46,18 @@
       <h2 id="dlgTitulo">Novo agendamento</h2>
       <button type="button" class="fechar" data-fechar aria-label="Fechar">×</button>
     </div>
+    <div class="alterna largo-total" role="group" aria-label="Tipo de agendamento" id="modos">
+      <button type="button" data-modo="atendimento" class="ativo">Atendimento</button>
+      <button type="button" data-modo="compromisso">Compromisso (reunião, saída)</button>
+    </div>
     <div class="grade-form">
-      <label class="largo">Cliente *
+      <label class="largo so-compromisso" hidden>O quê *
+        <input id="titulo" maxlength="100" placeholder="Ex.: Reunião administrativa, palestra na escola X, médico">
+      </label>
+      <label class="largo so-compromisso" hidden>Local
+        <input id="local" maxlength="140" placeholder="Ex.: no Espaço, online, Escola X (Rua...)">
+      </label>
+      <label class="largo so-atendimento">Cliente *
         <input id="cliente" list="listaClientes" autocomplete="off" placeholder="Digite o nome ou o número">
         <datalist id="listaClientes"></datalist>
         <small><a href="clientes.html?novo=1">Cliente novo? Cadastre primeiro aqui.</a></small>
@@ -60,12 +70,12 @@
           <option value="60">1 hora</option><option value="90">1h30</option><option value="120">2 horas</option><option value="240">4 horas</option>
         </select>
       </label>
-      <label>Serviço<select id="servico"></select></label>
-      <label>Profissional<input id="profissional" list="listaProf" maxlength="80"><datalist id="listaProf"></datalist></label>
+      <label class="so-atendimento">Serviço<select id="servico"></select></label>
+      <label><span id="rotProf">Profissional</span><input id="profissional" list="listaProf" maxlength="80"><datalist id="listaProf"></datalist></label>
       <label>Status<select id="status"></select></label>
-      <label class="so-valores">Valor (R$)<input id="valor" inputmode="decimal" placeholder="0,00" maxlength="12"></label>
-      <label>Pagamento<select id="forma"></select></label>
-      <label class="check"><input type="checkbox" id="pago"> Já foi pago</label>
+      <label class="so-valores so-atendimento">Valor (R$)<input id="valor" inputmode="decimal" placeholder="0,00" maxlength="12"></label>
+      <label class="so-atendimento">Pagamento<select id="forma"></select></label>
+      <label class="check so-atendimento"><input type="checkbox" id="pago"> Já foi pago</label>
       <label class="largo">Observações
         <textarea id="obs" rows="2" maxlength="500" placeholder="Ex.: vem com a avó, trazer relatório da escola"></textarea>
         <small class="alerta">Sem informações clínicas aqui.</small>

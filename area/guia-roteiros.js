@@ -115,6 +115,8 @@
     passos: function () {
       return [
         { id: 'novo', alvo: '#novo', fixo: true, feito: aberta, texto: 'Clique em <b>+ Novo agendamento</b>.' },
+        { id: 'modo', alvo: '#modos', quando: aberta, manual: true,
+          texto: '<b>Atendimento</b> é com cliente. Para reunião, palestra fora, médico ou qualquer lugar que a Bia ou o Roberto precisem ir, toque em <b>Compromisso</b>: não precisa de cadastro, é só escrever o que é e o local. Vai para a Google Agenda da Bia do mesmo jeito.' },
         { id: 'cliente', alvo: '#cliente', quando: aberta, feito: function () { return val('#cliente').length >= 3; },
           texto: 'Comece a digitar o <b>nome do cliente</b> e escolha da lista.',
           onde: 'A lista vem do módulo Clientes. Se o cliente tiver valor combinado, o valor já vem preenchido.' },

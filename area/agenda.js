@@ -131,7 +131,7 @@ function desenhar() {
     html +=
       '<div class="item agenda-item' + (i.status === "Cancelado" ? " apagado" : "") + '">' +
         '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
-        '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + esc(i.clienteNome || "—") + "</b>" +
+        '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + (i.tipo === "compromisso" ? "📌 " : "") + esc(i.clienteNome || "—") + "</b>" +
           "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.profissional].filter(Boolean).join(" · ")) +
           (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small></button>" +
         '<span class="item-acoes">' +
@@ -181,10 +181,25 @@ $("cliente").addEventListener("change", () => {
 });
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
+/* Atendimento (com cliente) ou Compromisso (reunião, palestra, médico...: sem cliente, sem valor) */
+let modo = "atendimento";
+function escolherModo(m) {
+  modo = m;
+  $("modos").querySelectorAll("[data-modo]").forEach((b) => b.classList.toggle("ativo", b.dataset.modo === m));
+  document.querySelectorAll("#form .so-compromisso").forEach((e) => { e.hidden = m !== "compromisso"; });
+  document.querySelectorAll("#form .so-atendimento").forEach((e) => { e.hidden = m === "compromisso"; });
+  $("rotProf").textContent = m === "compromisso" ? "Com quem (de quem é o compromisso)" : "Profissional";
+}
+$("modos").addEventListener("click", (e) => { const b = e.target.closest("[data-modo]"); if (b) { escolherModo(b.dataset.modo); (modo === "compromisso" ? $("titulo") : $("cliente")).focus(); } });
+
 function abrir(id, clientePre) {
   editando = id;
   const i = id ? itens.find((x) => x.id === id) : null;
   $("form").reset(); $("msgForm").textContent = "";
+  escolherModo(i && i.tipo === "compromisso" ? "compromisso" : "atendimento");
+  $("titulo").value = i && i.tipo === "compromisso" ? i.clienteNome || "" : "";
+  $("local").value = i ? i.local || "" : "";
+  $("modos").hidden = !!i;   // depois de criado, não troca de tipo
   const c = clientePre || (i && clientes.find((x) => x.id === i.clienteId));
   $("cliente").value = c ? rotulo(c) : (i ? i.clienteNome : "");
   $("data").value = i ? i.data : dia;
@@ -197,7 +212,7 @@ function abrir(id, clientePre) {
   $("forma").value = i ? i.forma || "" : "";
   $("pago").checked = !!(i && i.pago);
   $("obs").value = i ? i.obs || "" : "";
-  $("dlgTitulo").textContent = i ? "Agendamento" : "Novo agendamento";
+  $("dlgTitulo").textContent = i ? (modo === "compromisso" ? "Compromisso" : "Agendamento") : "Novo agendamento";
   const wa = i && mensagemConfirmacao(i);
   $("btnConfirmar").hidden = !wa; if (wa) $("btnConfirmar").href = wa;
   $("dlg").showModal();
@@ -214,22 +229,34 @@ const minutos = (h) => { const [a, b] = h.split(":").map(Number); return a * 60 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const msg = $("msgForm"); msg.textContent = "";
-  const c = acharCliente($("cliente").value);
+  const compromisso = modo === "compromisso";
+  const c = compromisso ? null : acharCliente($("cliente").value);
   const antigo = editando ? itens.find((x) => x.id === editando) : null;
-  if (!c && !(antigo && $("cliente").value.trim() === antigo.clienteNome)) { msg.textContent = "Escolha um cliente da lista. Se for novo, cadastre primeiro em Clientes."; $("cliente").focus(); return; }
+  if (compromisso && $("titulo").value.trim().length < 3) { msg.textContent = "Escreva o que é o compromisso (ex.: Reunião administrativa)."; $("titulo").focus(); return; }
+  if (!compromisso && !c && !(antigo && $("cliente").value.trim() === antigo.clienteNome)) { msg.textContent = "Escolha um cliente da lista. Se for novo, cadastre primeiro em Clientes."; $("cliente").focus(); return; }
   const dados = {
     data: $("data").value, hora: $("hora").value, duracao: Number($("duracao").value),
     servico: $("servico").value, profissional: $("profissional").value.trim(), status: $("status").value,
     forma: $("forma").value, pago: $("pago").checked, obs: $("obs").value.trim()
   };
   if (c) Object.assign(dados, { clienteId: c.id, clienteNome: c.nome, clienteNumero: c.numero, clienteWhatsapp: c.whatsapp || "" });
+  if (compromisso) {
+    // o título vai em clienteNome para aparecer na lista e na Google Agenda ("Reunião administrativa · Compromisso"); sem cliente, sem e-mail
+    const local = $("local").value.trim();
+    Object.assign(dados, { tipo: "compromisso", clienteNome: $("titulo").value.trim(), clienteId: "", clienteNumero: null, clienteWhatsapp: "",
+      servico: "Compromisso", local, forma: "", pago: false });
+    // o local também vai nas observações (aparece na descrição do evento da Google Agenda)
+    dados.obs = dados.obs.replace(/^Local: .*(\n|$)/, "");
+    if (local) dados.obs = "Local: " + local + (dados.obs ? "\n" + dados.obs : "");
+    if (!dados.profissional) dados.profissional = "Bia Barros";
+  }
   if (!dados.data) { msg.textContent = "Escolha a data."; return; }
   if (!dados.hora) { msg.textContent = "Escolha o horário."; $("hora").focus(); return; }
 
   // horário em conflito com o mesmo profissional (só avisa; às vezes é proposital)
   const ini = minutos(dados.hora), fim = ini + dados.duracao;
   // fora do horário de atendimento da Bia (9h às 18h)
-  if (/bia/i.test(dados.profissional) && (ini < minutos(HORARIO_BIA.inicio) || fim > minutos(HORARIO_BIA.fim))
+  if (!compromisso && /bia/i.test(dados.profissional) && (ini < minutos(HORARIO_BIA.inicio) || fim > minutos(HORARIO_BIA.fim))
     && !confirm("Fora do horário de atendimento da Bia (" + HORARIO_BIA.inicio.replace(":00", "h") + " às " + HORARIO_BIA.fim.replace(":00", "h") + ").\n\nAgendar mesmo assim?")) return;
   // compromisso que já estava na Google Agenda da Bia (vale para atendimentos com ela)
   const bloq = /bia/i.test(dados.profissional) && bloqueios.find((x) => x.data === dados.data &&
@@ -254,7 +281,7 @@ $("form").addEventListener("submit", async (e) => {
       if (c && ["Lead", "Novo contato", "Em conversa", "Não seguiu"].includes(c.status)) {
         updateDoc(doc(db, "clientes", c.id), { status: "Agendado", atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }).catch(() => {});
       }
-      aviso("Agendado: " + c.nome + ", " + dataBonita(dados.data, false) + " às " + dados.hora + ".");
+      aviso("Agendado: " + dados.clienteNome + ", " + dataBonita(dados.data, false) + " às " + dados.hora + ".");
     }
     $("dlg").close();
     if (dados.data !== dia && visao === "dia") { dia = dados.data; carregar(); }
