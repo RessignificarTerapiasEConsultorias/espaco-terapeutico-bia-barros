@@ -100,8 +100,37 @@ service cloud.firestore {
       allow create: if equipe() && request.resource.data.criadoPor == request.auth.uid && !('valor' in request.resource.data)
         && request.resource.data.data is string && request.resource.data.hora is string;
       allow update: if (equipe() && request.resource.data.criadoPor == resource.data.criadoPor && !('valor' in request.resource.data))
-        || (robo() && soMarcacoes());
+        || (robo() && soMarcacoes())
+        || respostaCliente();
       allow delete: if tem(['admin']);
+    }
+
+    // Confirmação pelo link (página pública c.html): o cliente responde "vou" ou "remarcar" sem login.
+    // Quem prova que pode é o código secreto do link (confToken, 20+ caracteres), que só vai na mensagem do WhatsApp.
+    // Só mexe no status (Confirmado/Remarcar) e nos campos da resposta; horário já realizado, faltou ou cancelado não muda.
+    function respostaCliente() {
+      let n = request.resource.data;
+      return resource.data.get('confToken', '') is string && resource.data.get('confToken', '').size() >= 20
+        && n.get('confProva', '') == resource.data.confToken
+        && n.diff(resource.data).affectedKeys().hasOnly(['status', 'confResposta', 'confEm', 'confRecado', 'confProva'])
+        && resource.data.status in ['Agendado', 'Confirmado', 'Remarcar']
+        && ((n.confResposta == 'ok' && n.status == 'Confirmado') || (n.confResposta == 'remarcar' && n.status == 'Remarcar'))
+        && n.confEm == request.time
+        && n.get('confRecado', '') is string && n.get('confRecado', '').size() <= 300;
+    }
+    // Resumo do horário para a página pública: o id é o próprio código secreto. Sem valores e só com o primeiro nome.
+    match /confirmacoes/{token} {
+      allow get: if token.size() >= 20;
+      allow list: if equipe();
+      allow create, update: if equipe() && token.size() >= 20
+        && request.resource.data.keys().hasOnly(['agendaId', 'data', 'hora', 'servico', 'profissional', 'nome', 'paraQuem', 'cancelado',
+             'resposta', 'respostaEm', 'recado', 'criadoEm', 'atualizadoEm']);
+      allow update: if token.size() >= 20 && resource.data.get('cancelado', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resposta', 'respostaEm', 'recado'])
+        && request.resource.data.resposta in ['ok', 'remarcar']
+        && request.resource.data.respostaEm == request.time
+        && request.resource.data.get('recado', '') is string && request.resource.data.get('recado', '').size() <= 300;
+      allow delete: if equipe();
     }
 
     // Valor de cada sessão da agenda (fora do horário, para a recepção não ver). O id é o mesmo do horário.

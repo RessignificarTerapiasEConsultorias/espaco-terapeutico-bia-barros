@@ -1,5 +1,5 @@
 /* Recibo: preenchimento, valor por extenso, dados do cadastro, PDF e impressão. Nada é salvo no banco. */
-import { db, $, esc, exigirAcesso, lerValor, mascaraTel, numeroCliente, aviso } from "./comum.js?v=202612112155";
+import { db, $, esc, exigirAcesso, lerValor, mascaraTel, numeroCliente, aviso } from "./comum.js?v=202612112217";
 import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const { papel } = await exigirAcesso(["admin", "consultor", "recepcao", "financeiro", "pendente"], "Recibo");

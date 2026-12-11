@@ -2,11 +2,11 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612112155";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612112155";
-import { desenharAniversarios } from "./aniversarios.js?v=202612112155";
+} from "./comum.js?v=202612112217";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612112217";
+import { desenharAniversarios } from "./aniversarios.js?v=202612112217";
 import {
-  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp
+  collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- Google Agenda da Bia (via Apps Script) ---------- */
@@ -84,6 +84,13 @@ function carregar() {
     ? query(collection(db, "agenda"), where("data", "==", ini))
     : query(collection(db, "agenda"), where("data", ">=", ini), where("data", "<=", fim));
   pararAgenda = onSnapshot(q, (snap) => {
+    // cliente respondeu pelo link enquanto a agenda estava aberta: avisa
+    snap.docChanges().forEach((ch) => {
+      if (ch.type !== "modified") return;
+      const x = ch.doc.data(), velho = itens.find((y) => y.id === ch.doc.id);
+      if (x.confResposta && velho && (velho.confResposta !== x.confResposta || velho.confRecado !== x.confRecado))
+        aviso((x.confResposta === "ok" ? "✅ " + x.clienteNome + " confirmou " : "🔄 " + x.clienteNome + " pediu para remarcar ") + dataBonita(x.data, false).slice(0, 5) + " às " + x.hora + ".");
+    });
     itens = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
     desenhar();
@@ -135,9 +142,9 @@ function desenhar() {
         '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
         '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + (i.tipo === "compromisso" ? "📌 " : "") + esc(i.clienteNome || "—") + "</b>" +
           "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.pacoteTexto, i.profissional].filter(Boolean).join(" · ")) +
-          (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small></button>" +
+          (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small>" + linhaResposta(i) + "</button>" +
         '<span class="item-acoes">' +
-          (wa && ["Agendado", "Remarcar"].includes(i.status) ? '<a class="btn peq zap" target="_blank" rel="noopener" href="' + esc(wa) + '">Confirmar</a>' : "") +
+          (wa && ["Agendado", "Remarcar"].includes(i.status) && i.tipo !== "compromisso" ? '<button type="button" class="btn peq zap" data-zap="' + esc(i.id) + '">Confirmar</button>' : "") +
           '<select class="status-rapido chip ' + (CORES[i.status] || "") + '" data-id="' + esc(i.id) + '" aria-label="Status">' +
             STATUS_AGENDA.map((s) => "<option" + (s === i.status ? " selected" : "") + ">" + esc(s) + "</option>").join("") +
           "</select>" +
@@ -145,6 +152,54 @@ function desenhar() {
       "</div>";
   });
   $("lista").innerHTML = html;
+}
+
+/* ---------- confirmação pelo link (página pública c.html) ----------
+   Cada horário ganha um código secreto (confToken). A mensagem leva dois links: "Vou comparecer" e "Preciso remarcar".
+   O cliente toca, a página grava a resposta e o status muda sozinho (Confirmado / Remarcar). */
+function novoToken() {
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", r = new Uint8Array(22);
+  crypto.getRandomValues(r);
+  return Array.from(r, (x) => abc[x % abc.length]).join("");
+}
+const linkResposta = (tk, r) => new URL("../c.html?k=" + tk + "&r=" + r, location.href).href;
+function resumoConfirmacao(i) {
+  const c = clientes.find((x) => x.id === i.clienteId);
+  return { agendaId: i.id, data: i.data, hora: i.hora, servico: i.servico || "", profissional: i.profissional && !/equipe/i.test(i.profissional) ? i.profissional : "",
+    nome: primeiroNome((c && c.responsavel) || i.clienteNome), paraQuem: c && c.responsavel ? primeiroNome(c.nome) : "", cancelado: i.status === "Cancelado" };
+}
+/* cria o código do horário (ou um novo, se mudou dia/hora: o link antigo deixa de valer) e o resumo público */
+async function garantirConfirmacao(i, novo) {
+  if (!i || !i.id || i.tipo === "compromisso") return "";
+  if (i.confToken && !novo) {
+    setDoc(doc(db, "confirmacoes", i.confToken), { ...resumoConfirmacao(i), atualizadoEm: serverTimestamp() }, { merge: true }).catch(() => {});
+    return i.confToken;
+  }
+  const tk = novoToken(), b = writeBatch(db);
+  b.set(doc(db, "confirmacoes", tk), { ...resumoConfirmacao(i), resposta: "", recado: "", criadoEm: serverTimestamp() });
+  b.update(doc(db, "agenda", i.id), { confToken: tk, confResposta: "", confRecado: "" });
+  if (i.confToken) b.set(doc(db, "confirmacoes", i.confToken), { cancelado: true, atualizadoEm: serverTimestamp() }, { merge: true });
+  await b.commit();
+  i.confToken = tk; i.confResposta = ""; i.confRecado = "";
+  return tk;
+}
+const marcarCancelado = (i) => { if (i && i.confToken) setDoc(doc(db, "confirmacoes", i.confToken), { cancelado: true, atualizadoEm: serverTimestamp() }, { merge: true }).catch(() => {}); };
+const horaDe = (ts) => { try { const d = ts.toDate(); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); } catch (e) { return ""; } };
+function linhaResposta(i) {
+  if (i.tipo === "compromisso") return "";
+  if (i.confResposta === "ok") return '<span class="conf-resp ok">✅ confirmou pelo link' + (i.confEm ? " · " + esc(horaDe(i.confEm)) : "") + "</span>";
+  if (i.confResposta === "remarcar") return '<span class="conf-resp re">🔄 pediu para remarcar' + (i.confEm ? " · " + esc(horaDe(i.confEm)) : "") +
+    (i.confRecado ? "<br>“" + esc(i.confRecado) + "”" : "") + "</span>";
+  if (i.confToken && ["Agendado", "Remarcar"].includes(i.status)) return '<span class="conf-resp pend">⏳ aguardando a resposta do link</span>';
+  return "";
+}
+/* abre o WhatsApp com a mensagem (cria o código antes, se ainda não tiver) */
+async function abrirZap(i) {
+  const tel = telConfirmacao(i); if (!tel) return;
+  const w = window.open("about:blank", "_blank");
+  try { await garantirConfirmacao(i); } catch (e) { /* sem rede: vai sem os links */ }
+  const url = linkWhats(tel, textoConfirmacao(i));
+  if (w) w.location.href = url; else location.href = url;
 }
 
 /* mensagem de confirmação personalizada (a mesma no botão "Confirmar" da lista e logo depois de agendar) */
@@ -160,7 +215,9 @@ function textoConfirmacao(i) {
     "📅 " + diaSemana(i.data) + ", " + dd + ", às " + i.hora + "\n" +
     (i.servico ? "🌿 " + i.servico + prof + (i.pacoteTexto ? " (" + i.pacoteTexto + ")" : "") + "\n" : "") +
     "📍 " + ENDERECO_ESPACO + "\n\n" +
-    "Podemos confirmar? Se precisar remarcar, é só responder esta mensagem. 💚";
+    (i.confToken
+      ? "✅ *Vou comparecer:*\n" + linkResposta(i.confToken, "ok") + "\n\n🔄 *Preciso remarcar:*\n" + linkResposta(i.confToken, "re") + "\n\nQualquer dúvida, é só responder aqui. 💚"
+      : "Podemos confirmar? Se precisar remarcar, é só responder esta mensagem. 💚");
 }
 function mensagemConfirmacao(i) {
   const tel = telConfirmacao(i);
@@ -186,10 +243,16 @@ $("dia").addEventListener("change", () => { if ($("dia").value) { dia = $("dia")
 $("vDia").addEventListener("click", () => { visao = "dia"; $("vDia").classList.add("ativo"); $("vSemana").classList.remove("ativo"); carregar(); });
 $("vSemana").addEventListener("click", () => { visao = "semana"; $("vSemana").classList.add("ativo"); $("vDia").classList.remove("ativo"); carregar(); });
 
-$("lista").addEventListener("click", (e) => { const b = e.target.closest(".abre"); if (b) abrir(b.dataset.id); });
+$("lista").addEventListener("click", (e) => {
+  const z = e.target.closest("[data-zap]"); if (z) { const i = itens.find((x) => x.id === z.dataset.zap); if (i) abrirZap(i); return; }
+  const b = e.target.closest(".abre"); if (b) abrir(b.dataset.id);
+});
 $("lista").addEventListener("change", async (e) => {
   const s = e.target.closest(".status-rapido"); if (!s) return;
-  try { await updateDoc(doc(db, "agenda", s.dataset.id), { status: s.value, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Status: " + s.value); avisarGoogle(s.dataset.id); }
+  try {
+    await updateDoc(doc(db, "agenda", s.dataset.id), { status: s.value, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Status: " + s.value); avisarGoogle(s.dataset.id);
+    if (s.value === "Cancelado") marcarCancelado(itens.find((x) => x.id === s.dataset.id));
+  }
   catch (err) { aviso(erroBanco(err), true); desenhar(); }
 });
 
@@ -320,8 +383,9 @@ function abrir(id, clientePre) {
   pacoteAtual = i ? i.pacoteId || "" : "";
   atualizarProduto();
   $("dlgTitulo").textContent = i ? (modo === "compromisso" ? "Compromisso" : "Agendamento") : "Novo agendamento";
-  const wa = i && mensagemConfirmacao(i);
-  $("btnConfirmar").hidden = !wa; if (wa) $("btnConfirmar").href = wa;
+  const wa = i && i.tipo !== "compromisso" && mensagemConfirmacao(i);
+  $("btnConfirmar").hidden = !wa;
+  $("btnConfirmar").onclick = (ev) => { ev.preventDefault(); abrirZap(i); };
   $("dlg").showModal();
   (c ? $("hora") : $("cliente")).focus();
 }
@@ -383,7 +447,14 @@ $("form").addEventListener("submit", async (e) => {
       await gravarValor(editando, dados.data);
       avisarGoogle(editando);
       aviso("Agendamento atualizado.");
-      if (antigo && (antigo.data !== dados.data || antigo.hora !== dados.hora)) confirmar = { ...antigo, ...dados };
+      const mudouHora = antigo && (antigo.data !== dados.data || antigo.hora !== dados.hora);
+      const atual = { ...antigo, ...dados, id: editando };
+      if (dados.status === "Cancelado") marcarCancelado(antigo);
+      else if (antigo && antigo.confToken && !compromisso) {
+        // mudou dia/hora: link novo (o antigo deixa de valer); senão, só atualiza o resumo público
+        await garantirConfirmacao(atual, mudouHora).catch(() => {});
+      }
+      if (mudouHora) confirmar = atual;
     } else {
       const novoRef = await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
       await gravarValor(novoRef.id, dados.data);
@@ -393,10 +464,13 @@ $("form").addEventListener("submit", async (e) => {
         updateDoc(doc(db, "clientes", c.id), { status: "Agendado", atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }).catch(() => {});
       }
       aviso("Agendado: " + dados.clienteNome + ", " + dataBonita(dados.data, false) + " às " + dados.hora + ".");
-      confirmar = dados;
+      confirmar = { ...dados, id: novoRef.id };
     }
     $("dlg").close();
-    if (confirmar) oferecerConfirmacao(confirmar);
+    if (confirmar && confirmar.tipo !== "compromisso" && telConfirmacao(confirmar)) {
+      try { await garantirConfirmacao(confirmar); } catch (e) { /* sem rede: a mensagem vai sem os links */ }
+      oferecerConfirmacao(confirmar);
+    }
     if (dados.data !== dia && visao === "dia") { dia = dados.data; carregar(); }
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }

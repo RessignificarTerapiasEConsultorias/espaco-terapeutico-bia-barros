@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirme seu atendimento · Espaço Terapêutico Bia Barros</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Confirme seu atendimento">
+<meta property="og:description" content="Espaço Terapêutico Bia Barros">
+<meta property="og:image" content="https://ressignificarterapiaseconsultorias.github.io/espaco-terapeutico-bia-barros/img/logo-espaco.png">
+<link rel="icon" href="img/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--creme:#FBF7EF;--papel:#FFFDF8;--oliva:#55652F;--oliva-esc:#3D4922;--ouro:#B8964E;--ouro-esc:#9A7A36;--texto:#2B3024;--suave:#5E6354;--borda:#E6DCC8}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 90% 0,#C9D8D5 0,transparent 45%),var(--creme);color:var(--texto);font:400 16px/1.55 "Nunito Sans",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px}
+.logo{width:96px;height:auto}
+.marca{font:700 1.3rem "Cormorant Garamond",Georgia,serif;color:var(--ouro-esc);margin:4px 0 20px;text-align:center}
+.cartao{width:100%;max-width:420px;background:#fff;border:1px solid var(--borda);border-radius:22px;padding:26px 22px;box-shadow:0 14px 34px rgba(61,73,34,.10);text-align:center}
+.icone{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 12px;background:#eef0e6}
+.ok .icone{background:#e7efd9}.re .icone{background:#f6edd9}
+h1{font:700 1.9rem/1.1 "Cormorant Garamond",Georgia,serif;color:var(--oliva-esc);margin:0 0 10px}
+p{margin:0 0 14px;color:var(--suave)}
+.quando{background:var(--creme);border-radius:14px;padding:12px 14px;text-align:left;line-height:1.7;margin-bottom:14px}
+.quando b{color:var(--oliva-esc)}
+.btn{display:block;width:100%;font:800 1rem "Nunito Sans",sans-serif;padding:.85em;border-radius:999px;border:0;text-decoration:none;margin-top:10px;cursor:pointer;text-align:center}
+.btn.cheio{background:var(--oliva);color:#fff}
+.btn.zap{background:#25D366;color:#fff}
+.btn.ct{background:#fff;color:var(--oliva);border:1.5px solid var(--oliva)}
+.btn:disabled{opacity:.6;cursor:default}
+label{display:block;text-align:left;font-weight:700;color:var(--oliva-esc);font-size:.92rem;margin:4px 0 6px}
+textarea{width:100%;font:inherit;padding:.7em .8em;border:1.5px solid var(--borda);border-radius:12px;background:var(--papel);resize:vertical;min-height:70px}
+textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.msg{min-height:1.2em;font-weight:700;color:#a33;margin:8px 0 0}
+.msg.ok{color:var(--oliva)}
+.rod{font-size:.8rem;color:var(--suave);margin-top:16px;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<img class="logo" src="img/logo-espaco.png" alt="" width="96" height="100">
+<p class="marca">Espaço Terapêutico Bia Barros</p>
+
+<main class="cartao" id="tela" aria-live="polite">
+  <div class="icone">⏳</div>
+  <h1>Um instante…</h1>
+  <p>Carregando o seu horário.</p>
+</main>
+<p class="rod">Este link vale só para este horário.</p>
+
+<script src="firebase-config.js?v=202612112217"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const WHATS = "5522996134616";
+const MAPA = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Centro Comercial Salete, Campos dos Goytacazes - RJ");
+const ENDERECO = "Centro Comercial Salete, sobreloja · Centro";
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = (id) => document.getElementById(id);
+const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+const db = getFirestore(initializeApp(window.FIREBASE_CONFIG));
+const ps = new URLSearchParams(location.search);
+const k = (ps.get("k") || "").replace(/[^A-Za-z0-9]/g, "");
+const pedido = ps.get("r") === "re" ? "remarcar" : ps.get("r") === "ok" ? "ok" : "";
+let c = null;   // resumo do horário
+
+function quando() {
+  const [a, m, d] = c.data.split("-").map(Number);
+  const dia = DIAS[new Date(a, m - 1, d).getDay()];
+  return dia + ", " + String(d).padStart(2, "0") + "/" + String(m).padStart(2, "0") + ", às " + c.hora;
+}
+const caixaQuando = () => '<div class="quando">📅 <b>' + esc(quando()) + "</b><br>" +
+  (c.servico ? "🌿 " + esc(c.servico) + (c.profissional ? " com " + esc(c.profissional) : "") + "<br>" : "") + "📍 " + esc(ENDERECO) + "</div>";
+const zap = (txt) => "https://wa.me/" + WHATS + "?text=" + encodeURIComponent(txt);
+
+function tela(cls, icone, titulo, corpo) {
+  $("tela").className = "cartao " + cls;
+  $("tela").innerHTML = '<div class="icone">' + icone + "</div><h1>" + titulo + "</h1>" + corpo;
+}
+function erro(titulo, texto) {
+  tela("", "💬", titulo, "<p>" + texto + '</p><a class="btn zap" href="' + zap("Olá! Tentei responder a confirmação do meu atendimento pelo link e não consegui.") + '" target="_blank" rel="noopener">Falar no WhatsApp</a>');
+}
+
+/* grava a resposta no resumo público e no horário da agenda (as duas juntas) */
+async function responder(resposta, recado) {
+  const b = writeBatch(db);
+  const r = { resposta, respostaEm: serverTimestamp() }; if (recado !== undefined) r.recado = recado;
+  const a = { status: resposta === "ok" ? "Confirmado" : "Remarcar", confResposta: resposta, confEm: serverTimestamp(), confProva: k };
+  if (recado !== undefined) a.confRecado = recado;
+  b.update(doc(db, "confirmacoes", k), r);
+  b.update(doc(db, "agenda", c.agendaId), a);
+  await b.commit();
+  c.resposta = resposta; if (recado !== undefined) c.recado = recado;
+}
+
+function mostrarOk() {
+  tela("ok", "✅", "Presença confirmada!", "<p>Obrigado por avisar" + (c.nome ? ", " + esc(c.nome) : "") + ". Estamos te esperando com carinho.</p>" + caixaQuando() +
+    '<a class="btn ct" href="' + MAPA + '" target="_blank" rel="noopener">📍 Como chegar</a>' +
+    '<button type="button" class="btn ct" id="irRe">Mudei de ideia: preciso remarcar</button><p class="msg" id="msg"></p>');
+  $("irRe").onclick = () => enviar("remarcar");
+}
+function mostrarRe() {
+  tela("re", "🔄", "Vamos remarcar", "<p>Recebemos o seu aviso sobre o horário de <b>" + esc(quando()) + "</b>" + (c.paraQuem ? " (" + esc(c.paraQuem) + ")" : "") +
+    ". A equipe vai te chamar para combinar um novo horário.</p>" +
+    '<label for="recado">Se quiser, diga o melhor dia ou horário</label><textarea id="recado" maxlength="300" placeholder="Ex.: quinta à tarde, depois das 15h">' + esc(c.recado || "") + "</textarea>" +
+    '<button type="button" class="btn cheio" id="mandar">Enviar</button>' +
+    '<a class="btn zap" href="' + zap("Olá! Preciso remarcar o atendimento de " + quando() + ".") + '" target="_blank" rel="noopener">Falar agora no WhatsApp</a>' +
+    '<button type="button" class="btn ct" id="irOk">Consigo ir, sim</button><p class="msg" id="msg"></p>');
+  $("mandar").onclick = async () => {
+    const b = $("mandar"); b.disabled = true; $("msg").className = "msg"; $("msg").textContent = "";
+    try { await responder("remarcar", $("recado").value.trim().slice(0, 300)); $("msg").className = "msg ok"; $("msg").textContent = "Recebido! Obrigado."; }
+    catch (e) { $("msg").textContent = "Não deu para enviar agora. Tente de novo ou fale no WhatsApp."; }
+    finally { b.disabled = false; }
+  };
+  $("irOk").onclick = () => enviar("ok");
+}
+async function enviar(resposta) {
+  try { if (c.resposta !== resposta) await responder(resposta); (resposta === "ok" ? mostrarOk : mostrarRe)(); }
+  catch (e) { erro("Não foi possível registrar", "Este horário pode ter sido alterado pela equipe. Fale com a gente pelo WhatsApp, por favor."); }
+}
+
+(async () => {
+  if (k.length < 20) { erro("Link incompleto", "Confira se o link foi copiado inteiro, ou fale com a gente pelo WhatsApp."); return; }
+  try {
+    const s = await getDoc(doc(db, "confirmacoes", k));
+    if (!s.exists()) { erro("Link não encontrado", "Este horário pode ter mudado. Fale com a gente pelo WhatsApp que a gente confere."); return; }
+    c = s.data();
+  } catch (e) { erro("Sem conexão", "Não conseguimos abrir agora. Tente de novo em instantes ou fale com a gente pelo WhatsApp."); return; }
+  if (c.cancelado) { erro("Horário cancelado ou alterado", "Este link não vale mais. Se tiver dúvida, fale com a gente pelo WhatsApp."); return; }
+  if (c.data < hojeISO()) { erro("Este horário já passou", "Para marcar um novo atendimento, fale com a gente pelo WhatsApp."); return; }
+  if (!pedido) { // sem escolha no link: mostra os dois botões
+    tela("", "📅", "Confirme seu atendimento", caixaQuando() + '<button type="button" class="btn cheio" id="bOk">✅ Vou comparecer</button><button type="button" class="btn ct" id="bRe">🔄 Preciso remarcar</button>');
+    $("bOk").onclick = () => enviar("ok"); $("bRe").onclick = () => enviar("remarcar");
+    return;
+  }
+  await enviar(pedido);
+})();
+</script>
+</body>
+</html>

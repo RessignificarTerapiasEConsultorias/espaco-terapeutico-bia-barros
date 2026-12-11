@@ -229,3 +229,6 @@ details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:7
 .caixa-produto[hidden]{display:none}
 .caixa-produto .rotulo{margin:0;font-weight:700;color:var(--oliva-esc);font-size:.92rem}
 @media (max-width:560px){.olho .olho-txt{display:none}.olho{width:34px;padding:0}}
+/* resposta do cliente pelo link de confirmação */
+.conf-resp{display:block;margin-top:3px;font-size:.8rem;font-weight:700}
+.conf-resp.ok{color:#3d5a1d}.conf-resp.re{color:#8a6414}.conf-resp.pend{color:#7a7d72;font-weight:600}
