@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css">
+<link rel="stylesheet" href="area.css?v=202612112022">
 </head>
 <body>
 <main class="tela">
@@ -44,14 +44,14 @@
   </div>
 </main>
 
-<script src="../firebase-config.js"></script>
+<script src="../firebase-config.js?v=202612112022"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, isSignInWithEmailLink, signInWithEmailLink, signInWithEmailAndPassword, updatePassword, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js";
-import { marcarSenhaNova } from "./sessao.js";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612112022";
+import { marcarSenhaNova } from "./sessao.js?v=202612112022";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);

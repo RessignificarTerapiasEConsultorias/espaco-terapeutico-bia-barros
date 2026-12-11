@@ -2,7 +2,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { verificarSessao, encerrar, vigiarSessao } from "./sessao.js";
+import { verificarSessao, encerrar, vigiarSessao } from "./sessao.js?v=202612112022";
 
 export const app = initializeApp(window.FIREBASE_CONFIG);
 export const auth = getAuth(app);

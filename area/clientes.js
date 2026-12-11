@@ -1,6 +1,6 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612112022";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612112022";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";

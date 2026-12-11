@@ -1,9 +1,9 @@
 /* Contratos: gerar o contrato do cliente a partir do modelo, mandar o link de assinatura pelo WhatsApp,
    a Bia assina pelo Espaço, acompanhar quem já assinou, cancelar. */
-import { db, $, esc, exigirAcesso, hojeISO, dataBonita, moeda, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco } from "./comum.js";
+import { db, $, esc, exigirAcesso, hojeISO, dataBonita, moeda, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco } from "./comum.js?v=202612112022";
 import { collection, doc, onSnapshot, query, where, addDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { MODELOS, montarTexto, impressao, aparelho, campoAssinatura } from "./contratos-modelos.js";
-import { textoFrequencia } from "./entradas.js";
+import { MODELOS, montarTexto, impressao, aparelho, campoAssinatura } from "./contratos-modelos.js?v=202612112022";
+import { textoFrequencia } from "./entradas.js?v=202612112022";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor"], "Contratos");
 const ehBia = papel === "admin";

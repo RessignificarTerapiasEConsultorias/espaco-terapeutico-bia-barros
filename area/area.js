@@ -7,8 +7,8 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612112022";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612112022";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
