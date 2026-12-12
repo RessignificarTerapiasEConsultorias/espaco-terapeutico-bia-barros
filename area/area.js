@@ -7,9 +7,9 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { desenharAniversarios } from "./aniversarios.js?v=202612112217";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612112217";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612112217";
+import { desenharAniversarios } from "./aniversarios.js?v=202612122254";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612122254";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612122254";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -23,7 +23,6 @@ let modoSenha = "criar";    // "criar" (primeiro acesso) ou "trocar"
 const NOMES = {
   "contatobiabarros.biabarros@gmail.com": "Bia",
   "robertowa2010@gmail.com": "Roberto",
-  "lucaspessanha310825@gmail.com": "Lucas",
   "mauriciopinho@live.com": "Maurício",
   "atendimentobiabarros@gmail.com": "Michelle"
 };

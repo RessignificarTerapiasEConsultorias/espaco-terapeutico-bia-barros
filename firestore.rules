@@ -9,7 +9,8 @@ rules_version = '2';
 //                  planos, contratos, valor combinado, valor das sessões, salários, encargos, repasses, consultoria,
 //                  pró-labore, palestras/NR-1 e o que a Bia marcar como "esconder da recepção".
 //   financeiro  -> Roberto William: só o financeiro (DRE)
-//   pendente    -> conta criada, sem acesso a nada ainda (Lucas)
+//   pendente    -> conta criada, sem acesso a nada ainda
+//   desligado   -> ex-colaborador (conta bloqueada; este papel não abre nada)
 //
 // Ninguém acessa dado nenhum com a senha provisória: só depois de criar a própria senha no primeiro acesso
 // (documento usuarios/{uid} com senhaDefinida == true), com login de até 12 horas
@@ -288,7 +289,7 @@ service cloud.firestore {
     }
 
     // ===== Finanças da casa (pessoal) =====
-    // Bia, Roberto e consultoria. Michelle e Lucas não veem nada.
+    // Bia, Roberto e consultoria. Michelle não vê nada.
     function casa() { return tem(['admin', 'consultor', 'financeiro']); }
     match /pessoalContas/{id} {
       allow read, create, update: if casa();
