@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612122254">
-<link rel="stylesheet" href="guia.css?v=202612122254">
+<link rel="stylesheet" href="area.css?v=202612141846">
+<link rel="stylesheet" href="guia.css?v=202612141846">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -101,6 +101,31 @@
   </form>
 </dialog>
 
+<dialog id="dlgRemarcar" class="janela" aria-labelledby="remTitulo">
+  <form id="formRemarcar" novalidate>
+    <div class="janela-topo">
+      <h2 id="remTitulo">Remarcar sessão</h2>
+      <button type="button" class="fechar" data-fechar-rem aria-label="Fechar">×</button>
+    </div>
+    <p class="ajuda" id="remAtual"></p>
+    <p class="aviso-pedido" id="remPedido" hidden></p>
+    <div class="dois">
+      <label>Nova data<input id="remData" type="date" required></label>
+      <label>Novo horário<input id="remHora" type="time" step="300" required></label>
+    </div>
+    <p class="rotulo" id="remLivresTit">Horários livres neste dia</p>
+    <div class="botoes" id="remLivres"></div>
+    <label>Quem pediu a remarcação<select id="remQuem"><option value="cliente">O cliente</option><option value="espaco">O Espaço (Bia / equipe)</option></select></label>
+    <label class="largo">Motivo (opcional, fica nas observações)<input id="remMotivo" maxlength="120" placeholder="Ex.: Bia em congresso"></label>
+    <p class="msg" id="msgRem" role="alert"></p>
+    <div class="janela-acoes">
+      <span class="espaco"></span>
+      <button type="button" class="btn contorno" data-fechar-rem>Cancelar</button>
+      <button type="submit" class="btn" id="remSalvar">Remarcar e avisar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgZap" class="janela" aria-labelledby="zapTitulo">
   <form method="dialog" id="formZap">
     <div class="janela-topo">
@@ -117,9 +142,9 @@
   </form>
 </dialog>
 
-<script src="../firebase-config.js?v=202612122254"></script>
-<script type="module" src="agenda.js?v=202612122254"></script>
-<script src="guia-roteiros.js?v=202612122254"></script>
-<script src="guia.js?v=202612122254"></script>
+<script src="../firebase-config.js?v=202612141846"></script>
+<script type="module" src="agenda.js?v=202612141846"></script>
+<script src="guia-roteiros.js?v=202612141846"></script>
+<script src="guia.js?v=202612141846"></script>
 </body>
 </html>

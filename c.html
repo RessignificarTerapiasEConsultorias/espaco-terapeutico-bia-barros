@@ -34,6 +34,12 @@ textarea{width:100%;font:inherit;padding:.7em .8em;border:1.5px solid var(--bord
 textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
 .msg{min-height:1.2em;font-weight:700;color:#a33;margin:8px 0 0}
 .msg.ok{color:var(--oliva)}
+.sub{font-weight:800;color:var(--oliva-esc);margin:6px 0 8px;text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;justify-content:flex-start}
+.chip{font:700 .85rem "Nunito Sans",sans-serif;border:1.5px solid var(--borda);background:var(--papel);color:var(--texto);border-radius:999px;padding:.45em .8em;cursor:pointer}
+.chip.ativo{background:var(--oliva);border-color:var(--oliva);color:#fff}
+.dica{font-size:.82rem;color:var(--suave);margin:6px 0 10px;text-align:left}
+.pedido-ok{background:#f6edd9;color:#6b4e0e;border-radius:12px;padding:10px 12px;text-align:left}
 .rod{font-size:.8rem;color:var(--suave);margin-top:16px;text-align:center}
 [hidden]{display:none!important}
 </style>
@@ -49,7 +55,7 @@ textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--ouro);outline-
 </main>
 <p class="rod">Este link vale só para este horário.</p>
 
-<script src="firebase-config.js?v=202612122254"></script>
+<script src="firebase-config.js?v=202612141846"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -86,15 +92,19 @@ function erro(titulo, texto) {
 }
 
 /* grava a resposta no resumo público e no horário da agenda (as duas juntas) */
-async function responder(resposta, recado) {
+async function responder(resposta, recado, pedido) {
   const b = writeBatch(db);
   const r = { resposta, respostaEm: serverTimestamp() }; if (recado !== undefined) r.recado = recado;
   const a = { status: resposta === "ok" ? "Confirmado" : "Remarcar", confResposta: resposta, confEm: serverTimestamp(), confProva: k };
   if (recado !== undefined) a.confRecado = recado;
+  // "vou comparecer" apaga um pedido de novo horário feito antes; "remarcar" com horário escolhido grava o pedido
+  const pd = resposta === "ok" ? { data: "", hora: "" } : pedido;
+  if (pd) { r.pedidoData = pd.data; r.pedidoHora = pd.hora; a.confPedidoData = pd.data; a.confPedidoHora = pd.hora; }
   b.update(doc(db, "confirmacoes", k), r);
   b.update(doc(db, "agenda", c.agendaId), a);
   await b.commit();
   c.resposta = resposta; if (recado !== undefined) c.recado = recado;
+  if (pd) { c.pedidoData = pd.data; c.pedidoHora = pd.hora; }
 }
 
 function mostrarOk() {
@@ -103,20 +113,58 @@ function mostrarOk() {
     '<button type="button" class="btn ct" id="irRe">Mudei de ideia: preciso remarcar</button><p class="msg" id="msg"></p>');
   $("irRe").onclick = () => enviar("remarcar");
 }
-function mostrarRe() {
-  tela("re", "🔄", "Vamos remarcar", "<p>Recebemos o seu aviso sobre o horário de <b>" + esc(quando()) + "</b>" + (c.paraQuem ? " (" + esc(c.paraQuem) + ")" : "") +
-    ". A equipe vai te chamar para combinar um novo horário.</p>" +
-    '<label for="recado">Se quiser, diga o melhor dia ou horário</label><textarea id="recado" maxlength="300" placeholder="Ex.: quinta à tarde, depois das 15h">' + esc(c.recado || "") + "</textarea>" +
-    '<button type="button" class="btn cheio" id="mandar">Enviar</button>' +
+const bonita = (d, h) => { const [a, m, dd] = d.split("-").map(Number); return DIAS[new Date(a, m - 1, dd).getDay()] + ", " + String(dd).padStart(2, "0") + "/" + String(m).padStart(2, "0") + (h ? " às " + h : ""); };
+let livres = null, escolha = { data: "", hora: "" };
+async function carregarLivres() {
+  if (c.prof !== "bia") return null;
+  try {
+    const s = await getDoc(doc(db, "disponibilidade", "bia"));
+    if (!s.exists()) return null;
+    const amanha = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+    const sl = s.data().slots || {}, out = {};
+    Object.keys(sl).sort().forEach((d) => { if (d >= amanha) { const l = sl[d].filter((h) => !(d === c.data && h === c.hora)); if (l.length) out[d] = l; } });
+    return Object.keys(out).length ? out : null;
+  } catch (e) { return null; }
+}
+function desenharEscolha() {
+  const dias = Object.keys(livres);
+  if (!escolha.data || !livres[escolha.data]) escolha.data = c.pedidoData && livres[c.pedidoData] ? c.pedidoData : "";
+  $("dias").innerHTML = dias.slice(0, 15).map((d) => '<button type="button" class="chip' + (d === escolha.data ? " ativo" : "") + '" data-d="' + d + '">' + esc(bonita(d)) + "</button>").join("");
+  $("horas").innerHTML = escolha.data ? livres[escolha.data].map((h) => '<button type="button" class="chip' + (h === escolha.hora ? " ativo" : "") + '" data-h="' + h + '">' + h + "</button>").join("") : '<span class="dica">Toque em um dia para ver os horários.</span>';
+  $("pedir").disabled = !(escolha.data && escolha.hora);
+}
+async function mostrarRe() {
+  tela("re", "🔄", "Vamos remarcar", "<p>Recebemos o seu aviso sobre o horário de <b>" + esc(quando()) + "</b>" + (c.paraQuem ? " (" + esc(c.paraQuem) + ")" : "") + ".</p>" +
+    (c.pedidoData ? '<p class="pedido-ok" id="pedidoAtual">📌 Você pediu: <b>' + esc(bonita(c.pedidoData, c.pedidoHora)) + "</b>. A equipe confirma pelo WhatsApp.</p>" : '<p class="pedido-ok" id="pedidoAtual" hidden></p>') +
+    '<div id="caixaEscolha" hidden><p class="sub">Escolha um novo horário</p><div class="chips" id="dias"></div><div class="chips" id="horas"></div>' +
+    '<button type="button" class="btn cheio" id="pedir" disabled>Pedir este horário</button><p class="dica">A equipe confirma o novo horário pelo WhatsApp.</p></div>' +
+    '<label for="recado" id="rotRecado">Se preferir, diga o melhor dia ou horário</label><textarea id="recado" maxlength="300" placeholder="Ex.: quinta à tarde, depois das 15h">' + esc(c.recado || "") + "</textarea>" +
+    '<button type="button" class="btn ct" id="mandar">Enviar recado</button>' +
     '<a class="btn zap" href="' + zap("Olá! Preciso remarcar o atendimento de " + quando() + ".") + '" target="_blank" rel="noopener">Falar agora no WhatsApp</a>' +
     '<button type="button" class="btn ct" id="irOk">Consigo ir, sim</button><p class="msg" id="msg"></p>');
+  const msg = (t, ok) => { $("msg").className = "msg" + (ok ? " ok" : ""); $("msg").textContent = t; };
   $("mandar").onclick = async () => {
-    const b = $("mandar"); b.disabled = true; $("msg").className = "msg"; $("msg").textContent = "";
-    try { await responder("remarcar", $("recado").value.trim().slice(0, 300)); $("msg").className = "msg ok"; $("msg").textContent = "Recebido! Obrigado."; }
-    catch (e) { $("msg").textContent = "Não deu para enviar agora. Tente de novo ou fale no WhatsApp."; }
+    const b = $("mandar"); b.disabled = true; msg("");
+    try { await responder("remarcar", $("recado").value.trim().slice(0, 300)); msg("Recado recebido! Obrigado.", true); }
+    catch (e) { msg("Não deu para enviar agora. Tente de novo ou fale no WhatsApp."); }
     finally { b.disabled = false; }
   };
   $("irOk").onclick = () => enviar("ok");
+  livres = await carregarLivres();
+  if (!livres) return;
+  $("caixaEscolha").hidden = false; $("rotRecado").textContent = "Nenhum desses serve? Escreva aqui o melhor dia ou horário";
+  escolha = { data: "", hora: "" };
+  desenharEscolha();
+  $("dias").onclick = (e) => { const b = e.target.closest("[data-d]"); if (!b) return; escolha = { data: b.dataset.d, hora: "" }; desenharEscolha(); };
+  $("horas").onclick = (e) => { const b = e.target.closest("[data-h]"); if (!b) return; escolha.hora = b.dataset.h; desenharEscolha(); };
+  $("pedir").onclick = async () => {
+    const b = $("pedir"); b.disabled = true; msg("");
+    try {
+      await responder("remarcar", $("recado").value.trim().slice(0, 300), { ...escolha });
+      $("pedidoAtual").hidden = false; $("pedidoAtual").innerHTML = "📌 Você pediu: <b>" + esc(bonita(escolha.data, escolha.hora)) + "</b>. A equipe confirma pelo WhatsApp.";
+      msg("Pedido enviado! Obrigado.", true);
+    } catch (e) { msg("Não deu para enviar agora. Tente de novo ou fale no WhatsApp."); b.disabled = false; }
+  };
 }
 async function enviar(resposta) {
   try { if (c.resposta !== resposta) await responder(resposta); (resposta === "ok" ? mostrarOk : mostrarRe)(); }

@@ -113,25 +113,39 @@ service cloud.firestore {
       let n = request.resource.data;
       return resource.data.get('confToken', '') is string && resource.data.get('confToken', '').size() >= 20
         && n.get('confProva', '') == resource.data.confToken
-        && n.diff(resource.data).affectedKeys().hasOnly(['status', 'confResposta', 'confEm', 'confRecado', 'confProva'])
+        && n.diff(resource.data).affectedKeys().hasOnly(['status', 'confResposta', 'confEm', 'confRecado', 'confProva', 'confPedidoData', 'confPedidoHora'])
         && resource.data.status in ['Agendado', 'Confirmado', 'Remarcar']
         && ((n.confResposta == 'ok' && n.status == 'Confirmado') || (n.confResposta == 'remarcar' && n.status == 'Remarcar'))
         && n.confEm == request.time
-        && n.get('confRecado', '') is string && n.get('confRecado', '').size() <= 300;
+        && n.get('confRecado', '') is string && n.get('confRecado', '').size() <= 300
+        && pedidoOk(n.get('confPedidoData', ''), n.get('confPedidoHora', ''), n.confResposta);
+    }
+    // novo horário que o cliente pediu pelo link: vazio, ou data AAAA-MM-DD + hora HH:MM (só quando pede para remarcar)
+    function pedidoOk(d, h, resp) {
+      return d is string && h is string
+        && ((d == '' && h == '') || (resp == 'remarcar' && d.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') && h.matches('^[0-2][0-9]:[0-5][0-9]$')));
     }
     // Resumo do horário para a página pública: o id é o próprio código secreto. Sem valores e só com o primeiro nome.
     match /confirmacoes/{token} {
       allow get: if token.size() >= 20;
       allow list: if equipe();
       allow create, update: if equipe() && token.size() >= 20
-        && request.resource.data.keys().hasOnly(['agendaId', 'data', 'hora', 'servico', 'profissional', 'nome', 'paraQuem', 'cancelado',
-             'resposta', 'respostaEm', 'recado', 'criadoEm', 'atualizadoEm']);
+        && request.resource.data.keys().hasOnly(['agendaId', 'data', 'hora', 'servico', 'profissional', 'nome', 'paraQuem', 'cancelado', 'prof',
+             'resposta', 'respostaEm', 'recado', 'pedidoData', 'pedidoHora', 'criadoEm', 'atualizadoEm']);
       allow update: if token.size() >= 20 && resource.data.get('cancelado', false) == false
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resposta', 'respostaEm', 'recado'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resposta', 'respostaEm', 'recado', 'pedidoData', 'pedidoHora'])
         && request.resource.data.resposta in ['ok', 'remarcar']
         && request.resource.data.respostaEm == request.time
-        && request.resource.data.get('recado', '') is string && request.resource.data.get('recado', '').size() <= 300;
+        && request.resource.data.get('recado', '') is string && request.resource.data.get('recado', '').size() <= 300
+        && pedidoOk(request.resource.data.get('pedidoData', ''), request.resource.data.get('pedidoHora', ''), request.resource.data.resposta);
       allow delete: if equipe();
+    }
+    // Horários livres da Bia para o cliente escolher ao remarcar pelo link: só dia e hora, sem nome de ninguém.
+    // A Agenda do site (equipe) recalcula e grava.
+    match /disponibilidade/{prof} {
+      allow get: if prof == 'bia';
+      allow write: if equipe() && prof == 'bia' && request.resource.data.keys().hasOnly(['slots', 'ate', 'atualizadoEm'])
+        && request.resource.data.slots is map;
     }
 
     // Valor de cada sessão da agenda (fora do horário, para a recepção não ver). O id é o mesmo do horário.

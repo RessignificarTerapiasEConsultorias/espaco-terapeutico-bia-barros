@@ -232,3 +232,8 @@ details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:7
 /* resposta do cliente pelo link de confirmação */
 .conf-resp{display:block;margin-top:3px;font-size:.8rem;font-weight:700}
 .conf-resp.ok{color:#3d5a1d}.conf-resp.re{color:#8a6414}.conf-resp.pend{color:#7a7d72;font-weight:600}
+/* remarcar */
+.aviso-pedido{background:#f8ecc9;color:#6b4e0e;border-radius:12px;padding:8px 12px;font-weight:700;font-size:.9rem;margin:0 0 10px}
+#remLivres .pilula.ativo{background:var(--oliva);color:#fff;border-color:var(--oliva)}
+#remLivres:empty::after{content:"Nenhum horário livre da Bia neste dia (9h às 18h).";color:var(--suave);font-size:.85rem}
+#formRemarcar{display:grid;gap:10px}
