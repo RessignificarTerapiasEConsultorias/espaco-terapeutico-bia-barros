@@ -40,6 +40,9 @@ textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--ouro);outline-
 .chip.ativo{background:var(--oliva);border-color:var(--oliva);color:#fff}
 .dica{font-size:.82rem;color:var(--suave);margin:6px 0 10px;text-align:left}
 .pedido-ok{background:#f6edd9;color:#6b4e0e;border-radius:12px;padding:10px 12px;text-align:left}
+.regras{margin-top:16px;text-align:left;font-size:.84rem;color:var(--suave);border-top:1px dashed var(--borda);padding-top:12px}
+.regras b{color:var(--oliva-esc)}.regras ul{margin:6px 0 0;padding-left:18px}
+.aviso48{background:#fbe3e0;color:#8a2b22;border-radius:12px;padding:10px 12px;text-align:left;font-weight:700}
 .rod{font-size:.8rem;color:var(--suave);margin-top:16px;text-align:center}
 [hidden]{display:none!important}
 </style>
@@ -55,7 +58,7 @@ textarea:focus-visible,.btn:focus-visible{outline:3px solid var(--ouro);outline-
 </main>
 <p class="rod">Este link vale só para este horário.</p>
 
-<script src="firebase-config.js?v=202612141846"></script>
+<script src="firebase-config.js?v=202612180345"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -71,7 +74,7 @@ const hojeISO = () => { const d = new Date(); return d.getFullYear() + "-" + Str
 const db = getFirestore(initializeApp(window.FIREBASE_CONFIG));
 const ps = new URLSearchParams(location.search);
 const k = (ps.get("k") || "").replace(/[^A-Za-z0-9]/g, "");
-const pedido = ps.get("r") === "re" ? "remarcar" : ps.get("r") === "ok" ? "ok" : "";
+const pedido = ({ re: "remarcar", ok: "ok", nao: "nao" })[ps.get("r")] || "";
 let c = null;   // resumo do horário
 
 function quando() {
@@ -80,7 +83,13 @@ function quando() {
   return dia + ", " + String(d).padStart(2, "0") + "/" + String(m).padStart(2, "0") + ", às " + c.hora;
 }
 const caixaQuando = () => '<div class="quando">📅 <b>' + esc(quando()) + "</b><br>" +
-  (c.servico ? "🌿 " + esc(c.servico) + (c.profissional ? " com " + esc(c.profissional) : "") + "<br>" : "") + "📍 " + esc(ENDERECO) + "</div>";
+  (c.servico ? "🌿 " + esc(c.servico) + (c.profissional ? " com " + esc(c.profissional) : "") + "<br>" : "") +
+  ((c.escolha || c.modalidade) === "Online" ? "💻 Online (o link da sessão vai pelo WhatsApp)" : "📍 " + esc(ENDERECO)) + "</div>";
+/* regras do cartão de agendamento */
+const REGRAS = '<div class="regras"><b>Combinados do Espaço</b><ul><li>Chegue 15 minutos antes, para um melhor atendimento.</li>' +
+  "<li>Remarcação: avise com até 48 horas de antecedência. Depois desse prazo, pode haver multa.</li>" +
+  "<li>Falta sem aviso prévio: a sessão é considerada realizada, sem reposição.</li></ul></div>";
+const horasAte = () => { const [a, m, d] = c.data.split("-").map(Number), [h, mi] = c.hora.split(":").map(Number); return (new Date(a, m - 1, d, h, mi) - new Date()) / 36e5; };
 const zap = (txt) => "https://wa.me/" + WHATS + "?text=" + encodeURIComponent(txt);
 
 function tela(cls, icone, titulo, corpo) {
@@ -92,26 +101,50 @@ function erro(titulo, texto) {
 }
 
 /* grava a resposta no resumo público e no horário da agenda (as duas juntas) */
-async function responder(resposta, recado, pedido) {
+async function responder(resposta, recado, pedido, opcoes) {
   const b = writeBatch(db);
   const r = { resposta, respostaEm: serverTimestamp() }; if (recado !== undefined) r.recado = recado;
-  const a = { status: resposta === "ok" ? "Confirmado" : "Remarcar", confResposta: resposta, confEm: serverTimestamp(), confProva: k };
+  const a = { status: ({ ok: "Confirmado", remarcar: "Remarcar", nao: "Faltou" })[resposta], confResposta: resposta, confEm: serverTimestamp(), confProva: k };
   if (recado !== undefined) a.confRecado = recado;
   // "vou comparecer" apaga um pedido de novo horário feito antes; "remarcar" com horário escolhido grava o pedido
-  const pd = resposta === "ok" ? { data: "", hora: "" } : pedido;
+  const pd = resposta !== "remarcar" ? { data: "", hora: "" } : pedido;
+  if (opcoes && opcoes.escolha !== undefined) { r.escolha = opcoes.escolha; a.confModalidade = opcoes.escolha; }
   if (pd) { r.pedidoData = pd.data; r.pedidoHora = pd.hora; a.confPedidoData = pd.data; a.confPedidoHora = pd.hora; }
   b.update(doc(db, "confirmacoes", k), r);
   b.update(doc(db, "agenda", c.agendaId), a);
   await b.commit();
   c.resposta = resposta; if (recado !== undefined) c.recado = recado;
   if (pd) { c.pedidoData = pd.data; c.pedidoHora = pd.hora; }
+  if (opcoes && opcoes.escolha !== undefined) c.escolha = opcoes.escolha;
 }
 
 function mostrarOk() {
+  const modo = c.escolha || c.modalidade || "Presencial";
   tela("ok", "✅", "Presença confirmada!", "<p>Obrigado por avisar" + (c.nome ? ", " + esc(c.nome) : "") + ". Estamos te esperando com carinho.</p>" + caixaQuando() +
-    '<a class="btn ct" href="' + MAPA + '" target="_blank" rel="noopener">📍 Como chegar</a>' +
-    '<button type="button" class="btn ct" id="irRe">Mudei de ideia: preciso remarcar</button><p class="msg" id="msg"></p>');
+    '<p class="sub">Como você vai participar?</p><div class="chips" id="modos">' +
+    ["Presencial", "Online"].map((m) => '<button type="button" class="chip' + (m === modo ? " ativo" : "") + '" data-m="' + m + '">' + (m === "Online" ? "💻 Online" : "🏠 Presencial") + "</button>").join("") + "</div>" +
+    (modo === "Online" ? "" : '<a class="btn ct" href="' + MAPA + '" target="_blank" rel="noopener">📍 Como chegar</a>') +
+    '<button type="button" class="btn ct" id="irRe">Mudei de ideia: preciso remarcar</button><p class="msg" id="msg"></p>' + REGRAS);
   $("irRe").onclick = () => enviar("remarcar");
+  $("modos").onclick = async (e) => {
+    const b = e.target.closest("[data-m]"); if (!b || b.dataset.m === (c.escolha || c.modalidade)) return;
+    try { await responder("ok", undefined, undefined, { escolha: b.dataset.m }); mostrarOk(); $("msg").className = "msg ok"; $("msg").textContent = "Anotado: " + (b.dataset.m === "Online" ? "online" : "presencial") + "."; }
+    catch (err) { $("msg").textContent = "Não deu para anotar agora. Avise pelo WhatsApp, por favor."; }
+  };
+}
+function mostrarNao() {
+  tela("re", "💬", "Obrigado por avisar", "<p>Registramos que você não vai poder vir no horário de <b>" + esc(quando()) + "</b>" + (c.paraQuem ? " (" + esc(c.paraQuem) + ")" : "") + ".</p>" +
+    '<p class="pedido-ok">Conforme o nosso cartão de agendamento, esta sessão <b>não tem reposição</b> e fica registrada como realizada. Sentiremos a sua falta! 💚</p>' +
+    '<label for="recado">Quer deixar um recado para a equipe? (opcional)</label><textarea id="recado" maxlength="300">' + esc(c.recado || "") + "</textarea>" +
+    '<button type="button" class="btn cheio" id="mandar">Enviar recado</button>' +
+    '<button type="button" class="btn ct" id="irOk">Consigo ir, sim</button><p class="msg" id="msg"></p>' + REGRAS);
+  $("mandar").onclick = async () => {
+    const b = $("mandar"); b.disabled = true;
+    try { await responder("nao", $("recado").value.trim().slice(0, 300)); $("msg").className = "msg ok"; $("msg").textContent = "Recado recebido! Obrigado."; }
+    catch (e) { $("msg").className = "msg"; $("msg").textContent = "Não deu para enviar agora. Tente de novo ou fale no WhatsApp."; }
+    finally { b.disabled = false; }
+  };
+  $("irOk").onclick = () => enviar("ok");
 }
 const bonita = (d, h) => { const [a, m, dd] = d.split("-").map(Number); return DIAS[new Date(a, m - 1, dd).getDay()] + ", " + String(dd).padStart(2, "0") + "/" + String(m).padStart(2, "0") + (h ? " às " + h : ""); };
 let livres = null, escolha = { data: "", hora: "" };
@@ -135,6 +168,7 @@ function desenharEscolha() {
 }
 async function mostrarRe() {
   tela("re", "🔄", "Vamos remarcar", "<p>Recebemos o seu aviso sobre o horário de <b>" + esc(quando()) + "</b>" + (c.paraQuem ? " (" + esc(c.paraQuem) + ")" : "") + ".</p>" +
+    (horasAte() < 48 ? '<p class="aviso48">⚠️ Faltam menos de 48 horas para o atendimento. Pelo cartão de agendamento, a remarcação fora do prazo pode ter multa.</p>' : "") +
     (c.pedidoData ? '<p class="pedido-ok" id="pedidoAtual">📌 Você pediu: <b>' + esc(bonita(c.pedidoData, c.pedidoHora)) + "</b>. A equipe confirma pelo WhatsApp.</p>" : '<p class="pedido-ok" id="pedidoAtual" hidden></p>') +
     '<div id="caixaEscolha" hidden><p class="sub">Escolha um novo horário</p><div class="chips" id="dias"></div><div class="chips" id="horas"></div>' +
     '<button type="button" class="btn cheio" id="pedir" disabled>Pedir este horário</button><p class="dica">A equipe confirma o novo horário pelo WhatsApp.</p></div>' +
@@ -167,7 +201,7 @@ async function mostrarRe() {
   };
 }
 async function enviar(resposta) {
-  try { if (c.resposta !== resposta) await responder(resposta); (resposta === "ok" ? mostrarOk : mostrarRe)(); }
+  try { if (c.resposta !== resposta) await responder(resposta); ({ ok: mostrarOk, remarcar: mostrarRe, nao: mostrarNao })[resposta](); }
   catch (e) { erro("Não foi possível registrar", "Este horário pode ter sido alterado pela equipe. Fale com a gente pelo WhatsApp, por favor."); }
 }
 
@@ -181,8 +215,9 @@ async function enviar(resposta) {
   if (c.cancelado) { erro("Horário cancelado ou alterado", "Este link não vale mais. Se tiver dúvida, fale com a gente pelo WhatsApp."); return; }
   if (c.data < hojeISO()) { erro("Este horário já passou", "Para marcar um novo atendimento, fale com a gente pelo WhatsApp."); return; }
   if (!pedido) { // sem escolha no link: mostra os dois botões
-    tela("", "📅", "Confirme seu atendimento", caixaQuando() + '<button type="button" class="btn cheio" id="bOk">✅ Vou comparecer</button><button type="button" class="btn ct" id="bRe">🔄 Preciso remarcar</button>');
-    $("bOk").onclick = () => enviar("ok"); $("bRe").onclick = () => enviar("remarcar");
+    tela("", "📅", "Confirme seu atendimento", caixaQuando() + '<button type="button" class="btn cheio" id="bOk">✅ Vou comparecer</button><button type="button" class="btn ct" id="bRe">🔄 Preciso remarcar</button>' +
+      '<button type="button" class="btn ct" id="bNao">❌ Não vou poder ir</button>' + REGRAS);
+    $("bOk").onclick = () => enviar("ok"); $("bRe").onclick = () => enviar("remarcar"); $("bNao").onclick = () => enviar("nao");
     return;
   }
   await enviar(pedido);

@@ -7,9 +7,10 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { desenharAniversarios } from "./aniversarios.js?v=202612141846";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612141846";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612141846";
+import { desenharAniversarios } from "./aniversarios.js?v=202612180345";
+import { desenharHoje } from "./painel-hoje.js?v=202612180345";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612180345";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612180345";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -84,6 +85,7 @@ async function abrirPainel(user) {
     ? '<a class="modulo" href="' + esc(m.link) + '"><h2>' + esc(m.titulo) + "</h2><p>" + esc(m.desc) + '</p><span class="selo ok">Abrir →</span></a>'
     : '<article class="modulo"><h2>' + esc(m.titulo) + "</h2><p>" + esc(m.desc) + '</p><span class="selo">Em construção</span></article>').join("");
   mostrar("telaPainel");
+  desenharHoje($("hoje"), db, papel).catch(() => {});
   // aviso de aniversários (equipe que atende os clientes)
   if (["admin", "consultor", "recepcao"].includes(papel)) {
     getDocs(collection(db, "clientes")).then((snap) => {

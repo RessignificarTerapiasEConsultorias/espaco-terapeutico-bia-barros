@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612141846";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612141846";
-import { desenharAniversarios } from "./aniversarios.js?v=202612141846";
+} from "./comum.js?v=202612180345";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612180345";
+import { desenharAniversarios } from "./aniversarios.js?v=202612180345";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -57,7 +57,7 @@ const CORES = { Agendado: "azul", Confirmado: "verde", Realizado: "cinza", Falto
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   desenharAniversarios($("aniversarios"), clientes, 7);
-  $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '">').join("");
+  $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '"' + (rotuloLongo(c) ? ' label="' + esc(rotulo(c) + " — " + rotuloLongo(c)) + '"' : "") + ">").join("");
   const pre = new URLSearchParams(location.search).get("cliente");
   if (pre && clientes.length) {
     history.replaceState(null, "", location.pathname);
@@ -66,6 +66,9 @@ onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) 
   }
 }, () => {});
 const rotulo = (c) => numeroCliente(c.numero) + " · " + c.nome;
+// na lista de escolha, mostra também o responsável e o apelido (ex.: "mãe do Miguel"), para achar por qualquer um deles
+const rotuloLongo = (c) => [c.responsavel ? "resp.: " + c.responsavel : "", c.apelido || ""].filter(Boolean).join(" · ");
+const quemE = (i) => { const c = clientes.find((x) => x.id === i.clienteId); return c ? [c.apelido ? "“" + c.apelido + "”" : "", c.responsavel ? "resp.: " + c.responsavel : ""].filter(Boolean).join(" · ") : ""; };
 const acharCliente = (txt) => clientes.find((c) => rotulo(c) === txt.trim());
 
 /* ---------- período e leitura ---------- */
@@ -125,7 +128,9 @@ function desenhar() {
   const conf = ativos.filter((i) => i.status === "Confirmado").length;
   const falta = ativos.filter((i) => i.status === "Agendado").length;
   $("resumo").textContent = ativos.length
-    ? ativos.length + (ativos.length === 1 ? " atendimento" : " atendimentos") + " · " + conf + " confirmado(s)" + (falta ? " · " + falta + " a confirmar" : "")
+    ? ativos.length + (ativos.length === 1 ? " atendimento" : " atendimentos") + " · " + conf + " confirmado(s)" + (falta ? " · " + falta + " a confirmar" : "") +
+      (ativos.filter((i) => i.confResposta === "nao").length ? " · " + ativos.filter((i) => i.confResposta === "nao").length + " avisou(aram) que não vem" : "") +
+      (ativos.filter((i) => i.confResposta === "remarcar").length ? " · " + ativos.filter((i) => i.confResposta === "remarcar").length + " quer(em) remarcar" : "")
     : "Nenhum atendimento " + (visao === "dia" ? "neste dia." : "nesta semana.");
   if (!itens.length && !bloqueios.length) { $("lista").innerHTML = '<p class="vazio">Agenda livre. Toque em “+ Novo agendamento”.</p>'; return; }
 
@@ -141,10 +146,10 @@ function desenhar() {
       '<div class="item agenda-item' + (i.status === "Cancelado" ? " apagado" : "") + '">' +
         '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
         '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + (i.tipo === "compromisso" ? "📌 " : "") + esc(i.clienteNome || "—") + "</b>" +
-          "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", i.servico, i.pacoteTexto, i.profissional].filter(Boolean).join(" · ")) +
+          "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", quemE(i), i.modalidade === "Online" ? "💻 online" : "", i.servico, i.pacoteTexto, i.profissional].filter(Boolean).join(" · ")) +
           (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small>" + linhaResposta(i) + "</button>" +
         '<span class="item-acoes">' +
-          (wa && ["Agendado", "Remarcar"].includes(i.status) && i.tipo !== "compromisso" ? '<button type="button" class="btn peq zap" data-zap="' + esc(i.id) + '">Confirmar</button>' : "") +
+          (wa && ["Agendado", "Remarcar"].includes(i.status) && i.tipo !== "compromisso" ? '<button type="button" class="btn peq zap" data-zap="' + esc(i.id) + '">' + rotuloZap(i) + "</button>" : "") +
           (podeRemarcar(i) ? '<button type="button" class="btn peq ' + (i.confPedidoData ? "" : "contorno") + '" data-rem="' + esc(i.id) + '">' + (i.confPedidoData ? "Aceitar novo horário" : "Remarcar") + "</button>" : "") +
           '<select class="status-rapido chip ' + (CORES[i.status] || "") + '" data-id="' + esc(i.id) + '" aria-label="Status">' +
             STATUS_AGENDA.map((s) => "<option" + (s === i.status ? " selected" : "") + ">" + esc(s) + "</option>").join("") +
@@ -168,7 +173,7 @@ function resumoConfirmacao(i) {
   const c = clientes.find((x) => x.id === i.clienteId);
   return { agendaId: i.id, data: i.data, hora: i.hora, servico: i.servico || "", profissional: i.profissional && !/equipe/i.test(i.profissional) ? i.profissional : "",
     nome: primeiroNome((c && c.responsavel) || i.clienteNome), paraQuem: c && c.responsavel ? primeiroNome(c.nome) : "", cancelado: i.status === "Cancelado",
-    prof: /bia/i.test(i.profissional || "") ? "bia" : "" };
+    prof: /bia/i.test(i.profissional || "") ? "bia" : "", modalidade: i.modalidade === "Online" ? "Online" : "Presencial" };
 }
 /* cria o código do horário (ou um novo, se mudou dia/hora: o link antigo deixa de valer) e o resumo público */
 async function garantirConfirmacao(i, novo) {
@@ -179,7 +184,7 @@ async function garantirConfirmacao(i, novo) {
   }
   const tk = novoToken(), b = writeBatch(db);
   b.set(doc(db, "confirmacoes", tk), { ...resumoConfirmacao(i), resposta: "", recado: "", criadoEm: serverTimestamp() });
-  b.update(doc(db, "agenda", i.id), { confToken: tk, confResposta: "", confRecado: "", confPedidoData: "", confPedidoHora: "" });
+  b.update(doc(db, "agenda", i.id), { confToken: tk, confResposta: "", confRecado: "", confPedidoData: "", confPedidoHora: "", confModalidade: "", avisos: {} });
   if (i.confToken) b.set(doc(db, "confirmacoes", i.confToken), { cancelado: true, atualizadoEm: serverTimestamp() }, { merge: true });
   await b.commit();
   i.confToken = tk; i.confResposta = ""; i.confRecado = "";
@@ -187,15 +192,26 @@ async function garantirConfirmacao(i, novo) {
 }
 const marcarCancelado = (i) => { if (i && i.confToken) setDoc(doc(db, "confirmacoes", i.confToken), { cancelado: true, atualizadoEm: serverTimestamp() }, { merge: true }).catch(() => {}); };
 const horaDe = (ts) => { try { const d = ts.toDate(); return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); } catch (e) { return ""; } };
+const ETAPAS = { vespera: "véspera", manha: "manhã", hora: "1h antes" };
+const avisosTxt = (i) => { const a = i.avisos || {}; const f = Object.keys(ETAPAS).filter((k) => a[k]); return f.length ? " · avisos: " + f.map((k) => ETAPAS[k] + " ✓").join(", ") : ""; };
+/* qual lembrete cabe agora: véspera (dia anterior ou antes), manhã (no dia) ou 1h antes (faltando 1h30 ou menos) */
+function etapaAviso(i) {
+  const hoje = hojeISO();
+  if (i.data > hoje) return "vespera";
+  if (i.data < hoje) return "";
+  const agora = new Date(), falta = minutos(i.hora) - (agora.getHours() * 60 + agora.getMinutes());
+  return falta <= 90 ? "hora" : "manha";
+}
 const remarcadoTxt = (i) => i.remarcadoDe ? '<span class="conf-resp pend">↪ remarcado de ' + esc(i.remarcadoDe) + (i.remarcadoPor ? " (pedido " + (i.remarcadoPor === "cliente" ? "do cliente" : "do Espaço") + ")" : "") + "</span>" : "";
 function linhaResposta(i) {
   if (i.tipo === "compromisso") return "";
-  if (i.confResposta === "ok") return '<span class="conf-resp ok">✅ confirmou pelo link' + (i.confEm ? " · " + esc(horaDe(i.confEm)) : "") + "</span>";
+  if (i.confResposta === "ok") return '<span class="conf-resp ok">✅ confirmou pelo link' + (i.confModalidade ? " · vem " + esc(i.confModalidade.toLowerCase()) : "") + (i.confEm ? " · " + esc(horaDe(i.confEm)) : "") + "</span>";
+  if (i.confResposta === "nao") return '<span class="conf-resp nao">❌ avisou que não vem' + (i.confEm ? " · " + esc(horaDe(i.confEm)) : "") + " · sem reposição (regra do cartão)" + (i.confRecado ? "<br>“" + esc(i.confRecado) + "”" : "") + "</span>";
   if (i.confResposta === "remarcar") return '<span class="conf-resp re">🔄 pediu para remarcar' +
     (i.confPedidoData ? " para <u>" + esc(diaSemana(i.confPedidoData) + ", " + dataBonita(i.confPedidoData, false).slice(0, 5) + " às " + i.confPedidoHora) + "</u>" : "") +
     (i.confEm ? " · " + esc(horaDe(i.confEm)) : "") +
     (i.confRecado ? "<br>“" + esc(i.confRecado) + "”" : "") + "</span>";
-  if (i.confToken && ["Agendado", "Remarcar"].includes(i.status)) return '<span class="conf-resp pend">⏳ aguardando a resposta do link</span>' + remarcadoTxt(i);
+  if (i.confToken && ["Agendado", "Remarcar"].includes(i.status)) return '<span class="conf-resp pend">⏳ aguardando a resposta do link' + avisosTxt(i) + "</span>" + remarcadoTxt(i);
   return remarcadoTxt(i);
 }
 /* abre o WhatsApp com a mensagem (cria o código antes, se ainda não tiver) */
@@ -203,28 +219,45 @@ async function abrirZap(i) {
   const tel = telConfirmacao(i); if (!tel) return;
   const w = window.open("about:blank", "_blank");
   try { await garantirConfirmacao(i); } catch (e) { /* sem rede: vai sem os links */ }
-  const url = linkWhats(tel, textoConfirmacao(i));
+  const etapa = i.confResposta ? "" : etapaAviso(i);
+  const url = linkWhats(tel, textoConfirmacao(i, etapa));
   if (w) w.location.href = url; else location.href = url;
+  if (etapa) updateDoc(doc(db, "agenda", i.id), { ["avisos." + etapa]: serverTimestamp() }).catch(() => {});
+}
+function rotuloZap(i) {
+  if (i.confResposta) return "WhatsApp";
+  const e = etapaAviso(i), a = i.avisos || {};
+  if (!e || !Object.keys(a).length) return "Confirmar";
+  return a[e] ? "Reenviar (" + ETAPAS[e] + ")" : "Lembrar (" + ETAPAS[e] + ")";
 }
 
 /* mensagem de confirmação personalizada (a mesma no botão "Confirmar" da lista e logo depois de agendar) */
 const ENDERECO_ESPACO = "Centro Comercial Salete, sobreloja · Centro, Campos dos Goytacazes";
 function telConfirmacao(i) { const c = clientes.find((x) => x.id === i.clienteId); return (c && c.whatsapp) || i.clienteWhatsapp || ""; }
-function textoConfirmacao(i) {
+const REGRAS = "⚠️ Chegue 15 min antes. Remarcação só até 48h antes (depois pode haver multa). Falta sem aviso: a sessão conta como realizada.";
+function textoConfirmacao(i, etapa) {
   const c = clientes.find((x) => x.id === i.clienteId);
   const nome = primeiroNome((c && c.responsavel) || i.clienteNome);
   const paraQuem = c && c.responsavel ? " de " + primeiroNome(c.nome) : "";
   const dd = dataBonita(i.data, false).slice(0, 5);
   const prof = i.profissional && !/equipe/i.test(i.profissional) ? " com " + i.profissional : "";
+  const links = i.confToken ? "✅ *Vou comparecer:*\n" + linkResposta(i.confToken, "ok") + "\n\n🔄 *Preciso remarcar:*\n" + linkResposta(i.confToken, "re") +
+    "\n\n❌ *Não vou poder ir:*\n" + linkResposta(i.confToken, "nao") : "";
+  const onde = i.modalidade === "Online" ? "💻 Online (o link da sessão vai por aqui)" : "📍 " + ENDERECO_ESPACO;
+  if (etapa === "manha" || etapa === "hora") {
+    return (etapa === "manha" ? "Bom dia, " + nome + "! ☀️\n\nLembrando do atendimento" + paraQuem + " *hoje às " + i.hora + "*"
+      : "Oi, " + nome + "! Daqui a pouco, *às " + i.hora + "*, é o atendimento" + paraQuem) +
+      (i.servico ? " (" + i.servico + prof + ")" : "") + ".\n" + onde + "\n\n" +
+      (links ? "Ainda não recebemos a sua confirmação. É só tocar em uma opção:\n\n" + links + "\n\n" : "Pode confirmar, por favor? ") + "💚";
+  }
   return "Olá, " + nome + "! Tudo bem? 😊\n\nAqui é do Espaço Terapêutico Bia Barros. " +
     (i.remarcadoDe && i.remarcadoAgora ? "O atendimento" + paraQuem + " foi *remarcado*" + (i.remarcadoPor === "cliente" ? ", como você pediu" : "") + ". O novo horário é:\n\n"
       : "Passando para confirmar o atendimento" + paraQuem + ":\n\n") +
     "📅 " + diaSemana(i.data) + ", " + dd + ", às " + i.hora + "\n" +
     (i.servico ? "🌿 " + i.servico + prof + (i.pacoteTexto ? " (" + i.pacoteTexto + ")" : "") + "\n" : "") +
-    "📍 " + ENDERECO_ESPACO + "\n\n" +
-    (i.confToken
-      ? "✅ *Vou comparecer:*\n" + linkResposta(i.confToken, "ok") + "\n\n🔄 *Preciso remarcar:*\n" + linkResposta(i.confToken, "re") + "\n\nQualquer dúvida, é só responder aqui. 💚"
-      : "Podemos confirmar? Se precisar remarcar, é só responder esta mensagem. 💚");
+    onde + "\n\n" +
+    (links ? links + "\n\n" + REGRAS + "\n\nQualquer dúvida, é só responder aqui. 💚"
+      : "Podemos confirmar? Se precisar remarcar, é só responder esta mensagem.\n\n" + REGRAS + " 💚");
 }
 function mensagemConfirmacao(i) {
   const tel = telConfirmacao(i);
@@ -385,6 +418,7 @@ function abrir(id, clientePre) {
   $("servico").value = i ? i.servico || "" : (c && c.interesse) || "";
   $("profissional").value = i ? i.profissional || "" : "Bia Barros";
   $("status").value = i ? i.status : "Agendado";
+  $("modalidade").value = i && i.modalidade === "Online" ? "Online" : "Presencial";
   if (veValores) $("valor").value = i && valorDe(i) ? String(valorDe(i)).replace(".", ",") : (combinado(c) ? String(combinado(c).toFixed(2)).replace(".", ",") : "");
   $("forma").value = i ? i.forma || "" : "";
   $("pago").checked = !!(i && i.pago);
@@ -416,7 +450,7 @@ $("form").addEventListener("submit", async (e) => {
   if (!compromisso && !c && !(antigo && $("cliente").value.trim() === antigo.clienteNome)) { msg.textContent = "Escolha um cliente da lista. Se for novo, cadastre primeiro em Clientes."; $("cliente").focus(); return; }
   const dados = {
     data: $("data").value, hora: $("hora").value, duracao: Number($("duracao").value),
-    servico: $("servico").value, profissional: $("profissional").value.trim(), status: $("status").value,
+    servico: $("servico").value, profissional: $("profissional").value.trim(), status: $("status").value, modalidade: $("modalidade").value,
     forma: $("forma").value, pago: $("pago").checked, obs: $("obs").value.trim()
   };
   if (c) Object.assign(dados, { clienteId: c.id, clienteNome: c.nome, clienteNumero: c.numero, clienteWhatsapp: c.whatsapp || "" });

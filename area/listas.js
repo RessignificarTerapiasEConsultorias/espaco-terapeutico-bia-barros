@@ -76,7 +76,8 @@ export const PRECOS_GRAFICA = [
     ["Cópia P&B (acima de 50)", 0.35],
     ["Cópia colorida", 3.0],
     ["Digitalizar documento", 2.0],
-    ["Guia Detran / boleto (página)", 1.5]
+    ["Guia Detran / boleto (página)", 1.5],
+    ["Pesquisa em site (Detran, banco…)", 0]
   ]},
   { grupo: "Plastificação", itens: [
     ["Plastificação documento", 3.0],

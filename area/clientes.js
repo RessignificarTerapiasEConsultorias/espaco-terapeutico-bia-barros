@@ -1,7 +1,7 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612141846";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612141846";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612141846";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612180345";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612180345";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612180345";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -54,6 +54,7 @@ function filtrados() {
     if (!b) return true;
     return semAcento(c.nome).includes(b)
       || semAcento(c.responsavel).includes(b)
+      || semAcento(c.apelido).includes(b)
       || semAcento(c.bairro).includes(b)
       || (bd && (soDigitos(c.whatsapp).includes(bd) || String(c.numero) === String(Number(bd))));
   }).sort(ORDENS[$("ordem").value] || comparaNome);
@@ -77,7 +78,7 @@ function desenhar() {
     '<button type="button" class="item" data-id="' + esc(c.id) + '">' +
       '<span class="num">' + numeroCliente(c.numero) + "</span>" +
       '<span class="item-corpo"><b>' + esc(c.nome) + "</b>" + seloAniv(c) + (c.dadosPendentes ? '<span class="selo-pendente">completar cadastro</span>' : "") +
-        '<small>' + esc([c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse, (valores[c.id] || {}).valorCombinado ? moeda(valores[c.id].valorCombinado) + (valores[c.id].cobranca ? " " + valores[c.id].cobranca.toLowerCase() : "") : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+        '<small>' + esc([c.apelido ? "“" + c.apelido + "”" : "", c.whatsapp, c.responsavel ? "resp.: " + c.responsavel : "", c.bairro, c.interesse, (valores[c.id] || {}).valorCombinado ? moeda(valores[c.id].valorCombinado) + (valores[c.id].cobranca ? " " + valores[c.id].cobranca.toLowerCase() : "") : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="chip ' + (CORES[c.status] || "cinza") + '">' + esc(c.status || "—") + "</span>" +
     "</button>").join("");
 }
@@ -87,7 +88,7 @@ $("lista").addEventListener("click", (e) => { const b = e.target.closest(".item"
 $("novo").addEventListener("click", () => abrir(null));
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
-const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "cep", "endereco", "numeroEnd", "complemento", "bairro", "cidade",
+const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "apelido", "cep", "endereco", "numeroEnd", "complemento", "bairro", "cidade",
   "origem", "origemDetalhe", "interesse", "status", "observacao"];
 const CAMPOS_VALOR = ["valorCombinado", "cobranca", "motivoDesconto"];
 

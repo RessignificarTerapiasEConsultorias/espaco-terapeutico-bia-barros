@@ -237,3 +237,25 @@ details.pagas{margin-top:12px}details.pagas summary{cursor:pointer;font-weight:7
 #remLivres .pilula.ativo{background:var(--oliva);color:#fff;border-color:var(--oliva)}
 #remLivres:empty::after{content:"Nenhum horário livre da Bia neste dia (9h às 18h).";color:var(--suave);font-size:.85rem}
 #formRemarcar{display:grid;gap:10px}
+.conf-resp.nao{color:#9b2c2c}
+/* Painel "Hoje" */
+.hj{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0 6px}
+.hj[hidden]{display:none}
+.hj-caixa{background:#fff;border:1px solid var(--borda);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.hj-caixa h2{font-size:1.35rem;margin:0}
+.hj-agenda{grid-column:1/-1}
+.hj-num{font:800 1.6rem "Nunito Sans",sans-serif;color:var(--oliva-esc);margin:0}
+.hj-sub{margin:0;color:var(--suave);font-size:.9rem}
+.hj-link{margin-top:auto;font-weight:700;color:var(--oliva);font-size:.9rem;text-decoration:none}
+.hj-lista{list-style:none;margin:4px 0;padding:0;display:grid;gap:4px}
+.hj-sessao{display:grid;grid-template-columns:34px 52px minmax(0,1fr) 26px;align-items:center;gap:8px;background:var(--creme);border-radius:12px;padding:8px 10px}
+.hj-sessao.feito{opacity:.55}
+.hj-n{font-weight:800;color:var(--ouro-esc);text-align:center}
+.hj-h{font-weight:800;color:var(--oliva-esc)}
+.hj-q b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-q small{color:var(--suave)}
+.hj-int{font-size:.82rem;color:var(--suave);padding:0 10px 0 52px}
+.hj-contas{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.88rem}
+.hj-contas li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.hj-contas li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.hj-contas li.atrasada{color:#9b2c2c}

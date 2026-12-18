@@ -113,9 +113,11 @@ service cloud.firestore {
       let n = request.resource.data;
       return resource.data.get('confToken', '') is string && resource.data.get('confToken', '').size() >= 20
         && n.get('confProva', '') == resource.data.confToken
-        && n.diff(resource.data).affectedKeys().hasOnly(['status', 'confResposta', 'confEm', 'confRecado', 'confProva', 'confPedidoData', 'confPedidoHora'])
+        && n.diff(resource.data).affectedKeys().hasOnly(['status', 'confResposta', 'confEm', 'confRecado', 'confProva', 'confPedidoData', 'confPedidoHora', 'confModalidade'])
         && resource.data.status in ['Agendado', 'Confirmado', 'Remarcar']
-        && ((n.confResposta == 'ok' && n.status == 'Confirmado') || (n.confResposta == 'remarcar' && n.status == 'Remarcar'))
+        && ((n.confResposta == 'ok' && n.status == 'Confirmado') || (n.confResposta == 'remarcar' && n.status == 'Remarcar')
+            || (n.confResposta == 'nao' && n.status == 'Faltou'))
+        && n.get('confModalidade', '') in ['', 'Presencial', 'Online']
         && n.confEm == request.time
         && n.get('confRecado', '') is string && n.get('confRecado', '').size() <= 300
         && pedidoOk(n.get('confPedidoData', ''), n.get('confPedidoHora', ''), n.confResposta);
@@ -130,11 +132,12 @@ service cloud.firestore {
       allow get: if token.size() >= 20;
       allow list: if equipe();
       allow create, update: if equipe() && token.size() >= 20
-        && request.resource.data.keys().hasOnly(['agendaId', 'data', 'hora', 'servico', 'profissional', 'nome', 'paraQuem', 'cancelado', 'prof',
+        && request.resource.data.keys().hasOnly(['agendaId', 'data', 'hora', 'servico', 'profissional', 'nome', 'paraQuem', 'cancelado', 'prof', 'modalidade', 'escolha',
              'resposta', 'respostaEm', 'recado', 'pedidoData', 'pedidoHora', 'criadoEm', 'atualizadoEm']);
       allow update: if token.size() >= 20 && resource.data.get('cancelado', false) == false
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resposta', 'respostaEm', 'recado', 'pedidoData', 'pedidoHora'])
-        && request.resource.data.resposta in ['ok', 'remarcar']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resposta', 'respostaEm', 'recado', 'pedidoData', 'pedidoHora', 'escolha'])
+        && request.resource.data.resposta in ['ok', 'remarcar', 'nao']
+        && request.resource.data.get('escolha', '') in ['', 'Presencial', 'Online']
         && request.resource.data.respostaEm == request.time
         && request.resource.data.get('recado', '') is string && request.resource.data.get('recado', '').size() <= 300
         && pedidoOk(request.resource.data.get('pedidoData', ''), request.resource.data.get('pedidoHora', ''), request.resource.data.resposta);
