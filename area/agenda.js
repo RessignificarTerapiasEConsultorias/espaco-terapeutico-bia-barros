@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612180345";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612180345";
-import { desenharAniversarios } from "./aniversarios.js?v=202612180345";
+} from "./comum.js?v=202612180354";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612180354";
+import { desenharAniversarios } from "./aniversarios.js?v=202612180354";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -241,8 +241,8 @@ function textoConfirmacao(i, etapa) {
   const paraQuem = c && c.responsavel ? " de " + primeiroNome(c.nome) : "";
   const dd = dataBonita(i.data, false).slice(0, 5);
   const prof = i.profissional && !/equipe/i.test(i.profissional) ? " com " + i.profissional : "";
-  const links = i.confToken ? "✅ *Vou comparecer:*\n" + linkResposta(i.confToken, "ok") + "\n\n🔄 *Preciso remarcar:*\n" + linkResposta(i.confToken, "re") +
-    "\n\n❌ *Não vou poder ir:*\n" + linkResposta(i.confToken, "nao") : "";
+  // sem opção de remarcar pelo link (decisão da equipe: a Bia não tem horários livres); a Michelle remarca pela Agenda quando der
+  const links = i.confToken ? "✅ *Vou comparecer:*\n" + linkResposta(i.confToken, "ok") + "\n\n❌ *Não vou poder ir:*\n" + linkResposta(i.confToken, "nao") : "";
   const onde = i.modalidade === "Online" ? "💻 Online (o link da sessão vai por aqui)" : "📍 " + ENDERECO_ESPACO;
   if (etapa === "manha" || etapa === "hora") {
     return (etapa === "manha" ? "Bom dia, " + nome + "! ☀️\n\nLembrando do atendimento" + paraQuem + " *hoje às " + i.hora + "*"
@@ -614,7 +614,8 @@ $("formRemarcar").addEventListener("submit", async (e) => {
    Segunda a sexta, a partir de amanhã, nas próximas 3 semanas. */
 const DIAS_LIVRES = 21, DIAS_SEMANA_ATENDE = [1, 2, 3, 4, 5];
 let ultimoLivres = "", timerLivres = null;
-function publicarLivres() { clearTimeout(timerLivres); timerLivres = setTimeout(() => calcularLivres().catch(() => {}), 2500); }
+const LIVRES_LIGADO = false;   // horários livres para o cliente escolher: desligado enquanto não houver remarcação pelo link
+function publicarLivres() { if (!LIVRES_LIGADO) return; clearTimeout(timerLivres); timerLivres = setTimeout(() => calcularLivres().catch(() => {}), 2500); }
 async function calcularLivres() {
   const de = somaDias(hojeISO(), 1), ate = somaDias(hojeISO(), DIAS_LIVRES);
   const faixa = (col) => getDocs(query(collection(db, col), where("data", ">=", de), where("data", "<=", ate)));
