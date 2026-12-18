@@ -50,3 +50,11 @@
 @keyframes guia-pulso{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){#guia-seta svg,#guia-foco::after{animation:none}}
 @media print{#guia-abrir,#guia-raiz,#guia-menu-raiz{display:none!important}}
+.guia-barra{height:5px;border-radius:9px;background:#F1ECDF;margin:2px 0 10px;overflow:hidden}
+.guia-barra i{display:block;height:100%;background:#B8964E;transition:width .3s}
+.guia-ok{display:inline-block;margin-left:6px;font-size:12px;color:#3d5a1d;background:#E7EFD9;border-radius:999px;padding:1px 8px}
+.guia-op.feito{border-color:#C9D9AE}
+a.guia-op{text-decoration:none}
+.guia-todos{background:#FBF7EF}
+a.guia-btn{display:inline-block;text-decoration:none}
+.guia-passo{text-transform:none!important;letter-spacing:0!important;font-size:13px!important}

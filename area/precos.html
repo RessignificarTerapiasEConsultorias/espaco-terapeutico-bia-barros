@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Preços da gráfica · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css?v=202612180422">
+<link rel="stylesheet" href="guia.css?v=202612180422">
+</head>
+<body class="modulo-pg">
+<main class="conteudo">
+  <div class="cabeca">
+    <div>
+      <h1>Preços da gráfica</h1>
+      <p class="ajuda">O cardápio que aparece em Vendas. Mude o valor, o nome ou acrescente um item e toque em <b>Salvar preços</b>: o cardápio da recepção muda na hora.</p>
+    </div>
+    <div class="cabeca-acoes">
+      <button class="btn contorno" type="button" id="restaurar">Voltar aos preços de fábrica</button>
+      <button class="btn" type="button" id="salvar">Salvar preços</button>
+    </div>
+  </div>
+  <p class="msg" id="msg" role="alert"></p>
+  <div id="grupos" class="precos-grupos"></div>
+</main>
+<script src="../firebase-config.js?v=202612180422"></script>
+<script type="module" src="precos.js?v=202612180422"></script>
+<script src="guia-roteiros.js?v=202612180422"></script>
+<script src="guia.js?v=202612180422"></script>
+</body>
+</html>

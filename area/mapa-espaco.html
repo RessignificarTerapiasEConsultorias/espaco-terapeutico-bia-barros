@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mapa do sistema · Espaço Bia Barros</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Maquete para aprovação (Fase A · organização + Fase B · cores da Bia). Dados de mentira. Não muda nada no sistema. */
+:root{--creme:#FBF7EF;--oliva:#55652F;--oliva-esc:#3D4922;--ouro:#B8964E;--ouro-esc:#9A7A36;--texto:#2B3024;--suave:#5E6354;--borda:#E6DCC8;--salvia:#C9D8D5}
+*{box-sizing:border-box}
+body{margin:0;background:#EEE8DB;color:var(--texto);font:400 15px/1.5 "Nunito Sans",system-ui,sans-serif}
+.pg{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;color:var(--oliva-esc);margin:0 0 .3em;line-height:1.1}
+h1{font-size:2.4rem}h2{font-size:1.8rem;margin-top:34px}
+.ajuda{color:var(--suave);margin:0 0 12px}
+.rot{font-weight:800;color:var(--ouro-esc);margin:22px 0 8px;font-size:.95rem}
+.fase{display:inline-block;background:var(--oliva);color:#fff;border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:800;margin-right:6px}
+.fase.b{background:var(--ouro)}
+.indice{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.indice a{background:#fff;border:1px solid var(--borda);border-radius:999px;padding:4px 12px;color:var(--oliva);font-weight:700;text-decoration:none;font-size:.85rem}
+
+/* ====== tela de computador (maquete) ====== */
+.pc{border-radius:16px;overflow:hidden;box-shadow:0 18px 40px rgba(40,46,30,.18);display:grid;grid-template-columns:230px 1fr;min-height:560px;border:1px solid var(--borda)}
+.t-dia{--bg:#FBF7EF;--bg2:#fff;--menu:#FFFDF8;--card:#fff;--linha:#E6DCC8;--tx:#2B3024;--tx2:#5E6354;--ac:#55652F;--ac2:#3D4922;--ouro:#B8964E;--chip:#F3EEE2;--hl:#E7EFD9}
+.t-noite{--bg:#141910;--bg2:#1B2216;--menu:#182014;--card:#202A1A;--linha:#33402A;--tx:#EFE9DA;--tx2:#AFAC9A;--ac:#A3B86B;--ac2:#C7D69B;--ouro:#D2B26A;--chip:#283322;--hl:#2C3A22}
+.pc,.cel{background:var(--bg);color:var(--tx)}
+.mn{background:var(--menu);border-right:1px solid var(--linha);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.mn-marca{display:flex;align-items:center;gap:8px;padding:4px 6px 12px;border-bottom:1px solid var(--linha);margin-bottom:8px}
+.mn-marca img{width:34px;height:34px;border-radius:50%;background:#fff}
+.mn-marca b{font:700 1.05rem "Cormorant Garamond",serif;color:var(--ouro);line-height:1.1}
+.mn-g{font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin:10px 8px 3px}
+.mn a{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;color:var(--tx);text-decoration:none;font-size:.88rem}
+.mn a .ic{width:18px;text-align:center}
+.mn a.at{background:var(--hl);color:var(--ac2);font-weight:800}
+.mn a .ct{margin-left:auto;background:var(--ouro);color:#1b1b12;border-radius:999px;font-size:.68rem;font-weight:800;padding:0 7px}
+.mn a.so{opacity:.55}
+.mn-pe{margin-top:auto;border-top:1px solid var(--linha);padding-top:8px;font-size:.78rem;color:var(--tx2);display:flex;justify-content:space-between;align-items:center}
+.tema{border:1px solid var(--linha);border-radius:999px;padding:2px 9px;background:var(--card);color:var(--tx);font-size:.75rem}
+.ar{padding:18px 22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cab h3{color:var(--tx);font-size:1.7rem;margin:0}
+.cab small{color:var(--tx2)}
+.cab .esp{flex:1}
+.bt{border:0;border-radius:999px;padding:8px 16px;font:800 .85rem "Nunito Sans";background:var(--ac);color:var(--bg)}
+.t-dia .bt{color:#fff}
+.bt.ct{background:transparent;border:1.5px solid var(--ac);color:var(--ac)}
+.olho{border:1px solid var(--linha);border-radius:999px;padding:6px 10px;font-size:.78rem;color:var(--tx2);background:var(--card)}
+.gd{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.cd{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cd h4{margin:0;font:700 1.15rem "Cormorant Garamond",serif;color:var(--tx)}
+.cd .sb{font-size:.8rem;color:var(--tx2)}
+.num{font:800 1.5rem "Nunito Sans";color:var(--ac2)}
+.ls{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ss{display:grid;grid-template-columns:26px 44px 1fr 22px;gap:6px;align-items:center;background:var(--chip);border-radius:10px;padding:6px 8px;font-size:.84rem}
+.ss b{display:block;font-weight:700}.ss small{color:var(--tx2)}
+.ss .n{color:var(--ouro);font-weight:800;text-align:center}.ss .h{font-weight:800;color:var(--ac2)}
+.int{font-size:.74rem;color:var(--tx2);padding-left:76px}
+.at3{display:grid;gap:5px;font-size:.84rem}
+.at3 div{display:flex;gap:8px;align-items:flex-start;background:var(--chip);border-radius:10px;padding:6px 9px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mini .num{font-size:1.15rem;white-space:nowrap}.mini .cd{padding:10px}
+
+/* ====== celular ====== */
+.cels{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+.fone{width:300px;height:610px;border-radius:36px;background:#111;padding:9px;box-shadow:0 16px 36px rgba(0,0,0,.25)}
+.cel{width:100%;height:100%;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.cel-top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--linha);background:var(--menu)}
+.cel-top img{width:28px;height:28px;border-radius:50%;background:#fff}
+.cel-top b{font:700 1rem "Cormorant Garamond",serif;color:var(--ouro);flex:1}
+.cel-c{flex:1;overflow:hidden;padding:12px;display:flex;flex-direction:column;gap:10px}
+.cel-c h3{color:var(--tx);font-size:1.4rem;margin:0}
+.barra{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:var(--menu);border-top:1px solid var(--linha);padding:6px 4px 10px;font-size:.66rem;color:var(--tx2);text-align:center}
+.barra span{display:flex;flex-direction:column;align-items:center;gap:1px}
+.barra .ic{font-size:1.15rem}
+.barra .at{color:var(--ac2);font-weight:800}
+.barra .mais{width:50px;height:50px;border-radius:50%;background:var(--ac);color:var(--bg);font-size:1.7rem;display:flex;align-items:center;justify-content:center;margin:-22px auto 0;box-shadow:0 6px 14px rgba(0,0,0,.25);font-weight:800}
+.t-dia .barra .mais{color:#fff}
+.folha{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:20px 20px 0 0;border-top:1px solid var(--linha);padding:14px;display:grid;gap:8px;box-shadow:0 -10px 30px rgba(0,0,0,.25)}
+.folha p{margin:0 0 4px;font-weight:800;color:var(--tx)}
+.folha div{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:12px;padding:10px;font-weight:700;font-size:.9rem}
+.sombra{position:absolute;inset:0;background:rgba(0,0,0,.35)}
+
+/* ====== tabelas ====== */
+.cartao{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:16px 18px;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--borda);vertical-align:top}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--suave)}
+td.g{font:700 1.05rem "Cormorant Garamond",serif;color:var(--oliva-esc);background:#F6F1E4}
+.q{display:inline-block;width:20px;height:20px;border-radius:50%;font-size:.68rem;font-weight:800;text-align:center;line-height:20px;margin-right:2px;color:#fff}
+.q.B{background:#55652F}.q.M{background:#B8964E}.q.R{background:#6F8C8A}.q.C{background:#3D4922}
+.novo{background:#E7EFD9;color:#3d5a1d;border-radius:999px;padding:1px 8px;font-size:.72rem;font-weight:800;margin-left:4px}
+.decs{display:grid;gap:10px}
+.dec{background:#fff;border:1px solid var(--borda);border-left:4px solid var(--ouro);border-radius:12px;padding:12px 14px}
+.dec b{color:var(--oliva-esc)}.dec .s{margin-top:6px;color:var(--oliva);font-weight:700}
+.pal{display:flex;gap:10px;flex-wrap:wrap}
+.pal div{border-radius:12px;width:130px;padding:44px 10px 8px;font-size:.78rem;font-weight:700;border:1px solid rgba(0,0,0,.08)}
+
+/* ====== orientação guiada ====== */
+.pc{position:relative}
+.bus{position:absolute;right:18px;bottom:18px;width:46px;height:46px;border-radius:50%;background:var(--ouro);color:#1b1b12;display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 6px 16px rgba(0,0,0,.25);z-index:3}
+.bus.cel-b{right:12px;bottom:88px;width:42px;height:42px}
+.bus small{position:absolute;right:54px;white-space:nowrap;background:var(--card);color:var(--tx);border:1px solid var(--linha);border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:700}
+.vel{position:absolute;inset:0;background:rgba(10,12,8,.55);z-index:4}
+.luz{position:absolute;z-index:5;border-radius:999px;box-shadow:0 0 0 4px var(--ouro),0 0 0 9px rgba(210,178,106,.35)}
+.bal{position:absolute;z-index:6;width:340px;background:var(--card);color:var(--tx);border:1px solid var(--linha);border-radius:16px;padding:14px 16px;box-shadow:0 18px 40px rgba(0,0,0,.35);font-size:.88rem}
+.bal .pr{display:flex;justify-content:space-between;font-size:.72rem;color:var(--tx2);font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.bal .br{height:5px;border-radius:9px;background:var(--chip);margin:6px 0 10px;overflow:hidden}.bal .br i{display:block;height:100%;background:var(--ouro)}
+.bal h5{margin:0 0 6px;font:700 1.15rem "Cormorant Garamond",serif;color:var(--tx)}
+.bal .pq{background:var(--chip);border-radius:10px;padding:7px 9px;margin:8px 0;font-size:.8rem;color:var(--tx2)}
+.bal .bts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bal .bts span{border:1px solid var(--linha);border-radius:999px;padding:4px 10px;font-weight:700;font-size:.78rem}
+.bal .bts .pri{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.t-dia .bal .bts .pri{color:#fff}
+.bal.cima:after{top:auto;bottom:-8px;transform:rotate(225deg)}
+.bal:after{content:"";position:absolute;width:14px;height:14px;background:var(--card);border-left:1px solid var(--linha);border-top:1px solid var(--linha);transform:rotate(45deg);top:-8px;right:60px}
+.guia-tela{display:grid;gap:10px}
+.trl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.trl .cd b{font:700 1.15rem "Cormorant Garamond",serif;color:var(--tx)}
+.prog{height:6px;border-radius:9px;background:var(--chip);overflow:hidden}.prog i{display:block;height:100%;background:var(--ac)}
+.rlist{font-size:.82rem;display:grid;gap:3px}.rlist span{display:flex;gap:6px}
+.princ{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.princ div{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:10px 12px;font-size:.88rem}
+.princ b{display:block;color:var(--oliva-esc);margin-bottom:2px}
+.tr-bloco{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:14px 18px;margin-top:14px}
+.tr-bloco>h3{font-size:1.5rem}
+.rot-c{border-top:1px dashed var(--borda);padding-top:10px;margin-top:10px}
+.rot-c h4{margin:0 0 4px;font-size:1rem;color:var(--oliva-esc)}
+.rot-c ol{margin:4px 0 0;padding-left:22px;display:grid;gap:3px;font-size:.9rem}
+.rot-c ol li::marker{color:var(--ouro-esc);font-weight:800}
+@media (max-width:860px){.pc{grid-template-columns:1fr}.mn{display:none}.gd,.mini{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="pg">
+  <h1>Mapa do sistema do Espaço</h1>
+  <p class="ajuda">Prévia para aprovar, no mesmo caminho do CRM, da DRE e da Clínica: <span class="fase">Fase A</span> a organização (menu por grupos, tela de entrada “O meu dia”, botão principal sempre à mão, barra do celular) e <span class="fase b">Fase B</span> o visual com as cores da Bia, com tema Dia e Noite. Dados de mentira. Nada aqui muda o sistema: só depois do seu ok.</p>
+  <nav class="indice"><a href="#pc">Computador</a><a href="#cel">Celular</a><a href="#cores">Cores</a><a href="#menu">Menu e telas</a><a href="#guia">Orientação guiada</a><a href="#decisoes">Decisões</a></nav>
+
+  <h2 id="pc">1 · No computador</h2>
+  <p class="rot">Fase A + B · tema Dia (cores da Bia: oliva, dourado e creme)</p>
+  <div class="pc t-dia" id="pcDia"></div>
+  <p class="rot">Fase B · tema Noite (o botão ☾ Noite / ☀ Dia fica no pé do menu, cada aparelho lembra)</p>
+  <div class="pc t-noite" id="pcNoite"></div>
+
+  <h2 id="cel">2 · No celular (a Michelle no balcão)</h2>
+  <p class="ajuda">Barra embaixo com o que mais se usa e o <b>+</b> no meio: agendar, vender, lançar ou cadastrar sem procurar.</p>
+  <div class="cels">
+    <div class="fone"><div class="cel t-dia" id="celDia"></div></div>
+    <div class="fone"><div class="cel t-noite" id="celMais"></div></div>
+  </div>
+
+  <h2 id="cores">3 · As cores (Fase B)</h2>
+  <p class="ajuda">Tiradas do logo e do cartão do Espaço. O tema Dia é o padrão no balcão; o Noite descansa a vista à noite e no celular.</p>
+  <div class="pal">
+    <div style="background:#55652F;color:#fff">Oliva · botões<br>#55652F</div>
+    <div style="background:#3D4922;color:#fff">Oliva escuro · títulos<br>#3D4922</div>
+    <div style="background:#B8964E;color:#fff">Dourado · destaques<br>#B8964E</div>
+    <div style="background:#FBF7EF">Creme · fundo Dia<br>#FBF7EF</div>
+    <div style="background:#C9D8D5">Sálvia · detalhes<br>#C9D8D5</div>
+    <div style="background:#141910;color:#EFE9DA">Noite · fundo<br>#141910</div>
+  </div>
+
+  <h2 id="menu">4 · Menu por grupos e para onde vai cada tela de hoje</h2>
+  <p class="ajuda">Quem vê: <span class="q B">B</span>Bia <span class="q M">M</span>Michelle <span class="q R">R</span>Roberto <span class="q C">C</span>consultoria. As regras de quem vê o quê continuam as mesmas de hoje.</p>
+  <div class="cartao"><table id="tab"></table></div>
+
+
+  <h2 id="guia">5 · Orientação guiada (o botão da bússola 🧭)</h2>
+  <p class="ajuda">Em todas as telas, a bússola fica no canto de baixo. Ela conduz a pessoa tocando junto, passo a passo, como se alguém estivesse ao lado. Tudo escrito para quem nunca usou: o que tocar, o que escrever e o que acontece depois.</p>
+  <div class="princ">
+    <div><b>Primeiro acesso</b>Na primeira vez de cada pessoa, a trilha “Primeiros passos” abre sozinha.</div>
+    <div><b>A bússola sabe onde você está</b>Na Agenda, ela mostra primeiro os roteiros da Agenda. Em “Ver todos”, aparecem as outras telas.</div>
+    <div><b>Só o que precisa olhar</b>A tela escurece e só o botão da vez fica aceso, com um contorno dourado. O balão aponta para ele.</div>
+    <div><b>Anda quando a pessoa faz</b>Quando o passo pede um toque, o guia espera o toque de verdade e segue sozinho. Nos passos de explicação, tem o botão Próximo.</div>
+    <div><b>Por que isso importa</b>Cada passo tem uma frase curta do que acontece depois (ex.: “vai para a Google Agenda da Bia”).</div>
+    <div><b>Pode voltar e parar</b>Voltar, Próximo, Pular e Sair em todo passo. Ao abrir de novo: “Continuar de onde parei”.</div>
+    <div><b>Se fizer diferente</b>Tocou em outro lugar? O balão avisa com calma: “Opa, o botão é este aqui” e volta a apontar.</div>
+    <div><b>Ver o que já aprendeu</b>No Guia do sistema, cada roteiro feito ganha ✓ e cada trilha mostra a barrinha de progresso.</div>
+    <div><b>Cada pessoa vê o seu</b>A Michelle não vê roteiros do financeiro restrito; o Roberto não vê os da Agenda. Igual às permissões de hoje.</div>
+    <div><b>Ouvir o passo 🔊</b>Botão de áudio em cada balão, lendo o texto em voz alta (o que combinamos para janeiro/fevereiro).</div>
+  </div>
+
+  <p class="rot">O guia em ação no computador: passo 9 de 9 de “Marcar um atendimento”</p>
+  <div class="pc t-dia" id="pcGuia"></div>
+  <p class="rot">No celular, com a bússola acima da barra · e o “Guia do sistema” no computador</p>
+  <div class="cels"><div class="fone"><div class="cel t-dia" id="celGuia"></div></div></div>
+  <div class="pc t-dia" id="pcGuiaTela" style="margin-top:18px"></div>
+
+  <h2>6 · Todos os roteiros, passo a passo</h2>
+  <p class="ajuda">O texto abaixo é exatamente o que aparece no balão de cada passo. <span id="contagem"></span></p>
+  <div id="trilhas"></div>
+
+  <h2 id="decisoes">7 · Decisões para você</h2>
+  <div class="decs" id="decs"></div>
+</div>
+
+<script>
+const LOGO = "../img/logo-espaco.png";
+const MENU = [
+  ["Início", [["🏠", "O meu dia", "", "at"]]],
+  ["Atendimento", [["📅", "Agenda", "2"], ["👥", "Clientes"], ["📝", "Contratos"], ["💳", "Cobranças", "1"]]],
+  ["Gráfica e vendas", [["🖨️", "Vendas"], ["🧾", "Recibo"]]],
+  ["Financeiro", [["➕", "Lançamentos"], ["📌", "A pagar e receber", "3"], ["📊", "DRE do ano"], ["📈", "Painel e leituras"], ["🏡", "Finanças da casa"]]],
+  ["Equipe", [["✅", "Checklist da recepção"], ["🧭", "Guia do sistema"]]],
+  ["Só a Bia", [["🔒", "Fichas e anamnese", "", "so"], ["🔒", "Resultados dos testes", "", "so"]]],
+  ["Ajustes", [["⚙️", "Plano de contas"], ["🏷️", "Preços da gráfica"], ["🔑", "Pessoas e acessos"]]]
+];
+const menu = (tema) => '<aside class="mn"><div class="mn-marca"><img src="' + LOGO + '" alt=""><b>Espaço Terapêutico<br>Bia Barros</b></div>' +
+  MENU.map(([g, it]) => '<div class="mn-g">' + g + "</div>" + it.map(([ic, n, c, cl]) => '<a class="' + (cl || "") + '"><span class="ic">' + ic + "</span>" + n + (c ? '<span class="ct">' + c + "</span>" : "") + "</a>").join("")).join("") +
+  '<div class="mn-pe"><span>Bia · admin</span><span class="tema">' + (tema === "noite" ? "☀ Dia" : "☾ Noite") + "</span></div></aside>";
+const AG = [["1º", "08:00", "Ana L.", "Terapia · presencial", "✅"], ["2º", "09:00", "Pedro M.", "Therapy Sênior · sessão 3 de 8", "✅"], ["int", "☕ intervalo de 1h"],
+  ["3º", "11:00", "Júlia R.", "Avaliação · semana 2 de 5", "⏳"], ["4º", "14:00", "Carlos S.", "Terapia · online", "✅"], ["5º", "15:00", "Marina T.", "Terapia · presencial", "❌"], ["6º", "16:00", "Lucas F.", "Orientação para pais", "⏳"]];
+const agenda = (max) => '<ul class="ls">' + AG.slice(0, max || 99).map((x) => x[0] === "int" ? '<li class="int">' + x[1] + "</li>"
+  : '<li class="ss"><span class="n">' + x[0] + '</span><span class="h">' + x[1] + "</span><span><b>" + x[2] + "</b><small>" + x[3] + "</small></span><span>" + x[4] + "</span></li>").join("") + "</ul>";
+const meuDia = (tema) => '<main class="ar"><div class="cab"><div><h3>Bom dia, Bia</h3><small>sexta, 18 de dezembro</small></div><span class="esp"></span><span class="olho">👁 Ocultar valores</span><button class="bt ct">+ Venda</button><button class="bt">+ Agendar</button></div>' +
+  '<div class="gd"><section class="cd"><h4>📅 Agenda de hoje</h4><span class="sb">6 atendimentos · 3 confirmados · <b>2 sem confirmar</b> · 1 avisou que não vem</span>' + agenda() + "</section>" +
+  '<section class="cd"><h4>⚠️ Pede a sua atenção</h4><div class="at3"><div>⏳ 2 de amanhã ainda não confirmaram<br>— o botão “Lembrar (véspera)” já está pronto</div><div>📌 Aluguel da sala vence amanhã · R$ 900,00</div><div>💳 1 cobrança atrasada · Família S.</div><div>🎂 Aniversário hoje: Helena (7 anos) · Parabéns no WhatsApp</div></div>' +
+  '<div class="mini" style="margin-top:6px"><div class="cd"><span class="sb">Gráfica hoje</span><span class="num">R$ 48,50</span></div><div class="cd"><span class="sb">Entradas da semana</span><span class="num">R$ 2.340</span></div><div class="cd"><span class="sb">A pagar (7 dias)</span><span class="num">R$ 1.180</span></div></div></section></div></main>';
+document.getElementById("pcDia").innerHTML = menu("dia") + meuDia("dia") + '<span class="bus">🧭<small>Me guia</small></span>';
+document.getElementById("pcNoite").innerHTML = menu("noite") + meuDia("noite") + '<span class="bus">🧭</span>';
+const barra = (at) => '<nav class="barra"><span class="' + (at === "hoje" ? "at" : "") + '"><i class="ic">🏠</i>Hoje</span><span><i class="ic">📅</i>Agenda</span><span><b class="mais">+</b></span><span><i class="ic">🖨️</i>Vendas</span><span><i class="ic">☰</i>Menu</span></nav>';
+const topo = '<div class="cel-top"><img src="' + LOGO + '" alt=""><b>Espaço Bia Barros</b><span class="olho">👁</span></div>';
+document.getElementById("celDia").innerHTML = topo + '<div class="cel-c"><h3>Bom dia, Michelle</h3><section class="cd"><h4>📅 Hoje</h4><span class="sb">6 atendimentos · <b>2 sem confirmar</b></span>' + agenda(5) + '</section><section class="cd"><span class="sb">Gráfica hoje</span><span class="num">R$ 48,50</span></section></div>' + barra("hoje") + '<span class="bus cel-b">🧭</span>';
+document.getElementById("celMais").innerHTML = topo + '<div class="cel-c"><h3>Bom dia, Michelle</h3><section class="cd"><h4>📅 Hoje</h4>' + agenda(4) + '</section></div>' + barra("hoje") +
+  '<div class="sombra"></div><div class="folha"><p>O que você quer fazer?</p><div>📅 Agendar atendimento</div><div>🖨️ Nova venda da gráfica</div><div>➕ Lançar despesa</div><div>👤 Cadastrar cliente</div></div>';
+
+const TELAS = [
+  ["Início", [["O meu dia", "Abrir o dia sabendo tudo: agenda em ordem com os intervalos, quem confirmou, o que pede atenção, gráfica hoje, entradas da semana e contas dos 7 dias.", "+ Agendar · + Venda", "BMRC", "Painel “Hoje” (index)", "Michelle vê agenda e gráfica; Roberto vê o financeiro"]]],
+  ["Atendimento", [["Agenda", "Dia e semana, confirmação e lembretes, remarcar, presencial/online.", "+ Agendar", "BMC", "agenda.html"], ["Clientes", "Cadastro com paciente, responsável e apelido.", "+ Cliente", "BMC", "clientes.html"], ["Contratos", "Contrato pelo modelo e assinatura no celular.", "+ Contrato", "BC", "contratos.html"], ["Cobranças", "Planos de cobrança e atrasados com WhatsApp.", "+ Plano", "BRC", "cobrancas.html"]]],
+  ["Gráfica e vendas", [["Vendas", "Cardápio da gráfica, serviços, total do dia e do mês, editar e apagar.", "+ Venda", "BMC", "vendas.html"], ["Recibo", "Recibo em PDF.", "Gerar recibo", "BMRC", "recibo.html"]]],
+  ["Financeiro", [["Lançamentos", "Entradas e despesas do mês, com busca.", "+ Lançar", "BMRC", "dre.html › Lançar"], ["A pagar e receber", "Contas futuras, baixa, atrasadas.", "+ Conta", "BMRC", "dre.html › A pagar e receber"], ["DRE do ano", "Linha a linha, mês a mês.", "Imprimir", "BRC", "dre.html › DRE do ano"], ["Painel e leituras", "Gráficos e leituras em texto simples.", "—", "BRC", "dre.html › Painel e leituras"], ["Finanças da casa", "Renda e gastos pessoais, separados do Espaço.", "+ Lançar", "BRC", "dre.html?livro=casa"]]],
+  ["Equipe", [["Checklist da recepção", "As tarefas do dia da Michelle, marcando o que fez (depois do POP validado).", "Marcar feito", "BMC", "— (novo)", "novo"], ["Guia do sistema", "A orientação guiada passo a passo (hoje é o botão da bússola).", "—", "BMRC", "botão da bússola"]]],
+  ["Só a Bia", [["Fichas e anamnese", "Informações clínicas. Só a Bia.", "—", "B", "em construção"], ["Resultados dos testes", "Só a Bia.", "—", "B", "em construção"]]],
+  ["Ajustes", [["Plano de contas", "Contas de entrada e saída.", "+ Conta", "BC", "dre.html › Plano de contas"], ["Preços da gráfica", "Mudar preço sem precisar de mim (só Bia e consultoria).", "Editar preço", "BC", "— (novo; hoje fica no código)", "novo"], ["Pessoas e acessos", "Quem entra e o que vê. Desligar quem sai (como o Lucas).", "+ Pessoa", "BC", "— (novo; hoje é feito por mim)", "novo"]]]
+];
+document.getElementById("tab").innerHTML = "<tr><th>Tela</th><th>Para que serve</th><th>Botão principal</th><th>Quem vê</th><th>Onde está hoje</th></tr>" +
+  TELAS.map(([g, ts]) => '<tr><td class="g" colspan="5">' + g + "</td></tr>" + ts.map(([n, p, b, q, h, nv]) =>
+    "<tr><td><b>" + n + "</b>" + (nv === "novo" ? '<span class="novo">novo</span>' : "") + "</td><td>" + p + "</td><td>" + b + "</td><td>" + q.split("").map((x) => '<span class="q ' + x + '">' + x + "</span>").join("") + "</td><td>" + h + "</td></tr>").join("")).join("");
+
+/* ===== Orientação guiada: todas as trilhas e roteiros, passo a passo, para quem nunca usou ===== */
+const TRILHAS = [
+ { t: "Primeiros passos", i: "🌱", s: "Abre sozinha no primeiro acesso de cada pessoa. Ninguém fica perdido no primeiro dia.", r: [
+  { n: "Entrar no sistema pela primeira vez", q: "BMRC", p: [
+   "Abra o link que chegou no seu e-mail ou WhatsApp. Ele leva para a tela de entrada do Espaço.",
+   "Toque na caixa <b>E-mail</b> e escreva o seu e-mail, do jeitinho que a Bia cadastrou.",
+   "Toque na caixa <b>Senha</b> e escreva a senha provisória que você recebeu. O <b>olhinho</b> do lado mostra o que você digitou, para conferir.",
+   "Toque em <b>Entrar</b>.",
+   "Agora crie a <b>sua senha</b>: pelo menos 8 letras e números. Ela não pode ser igual à provisória nem a uma senha antiga.",
+   "Escreva a mesma senha de novo em <b>Repita a senha</b> e toque em <b>Salvar e entrar</b>. Pronto: daqui para a frente, só você sabe a sua senha."]},
+  { n: "Esqueci a senha", q: "BMRC", p: [
+   "Na tela de entrada, toque em <b>Esqueci a senha</b>.",
+   "Escreva o seu e-mail e toque em <b>Enviar</b>.",
+   "Abra o seu e-mail. Chega uma mensagem do Espaço com um botão. Se não achar, olhe também em <b>Spam</b> ou <b>Promoções</b>.",
+   "Toque no botão do e-mail, crie a senha nova e entre."]},
+  { n: "Conhecer a tela “O meu dia”", q: "BMRC", p: [
+   "Esta é a primeira tela que abre todo dia. Ela mostra tudo o que importa hoje, sem precisar procurar.",
+   "<b>Agenda de hoje</b>: os atendimentos em ordem, numerados (1º, 2º…). O ☕ mostra os intervalos entre um e outro.",
+   "Do lado de cada pessoa tem um sinal: ✅ confirmou, ⏳ ainda não respondeu, ❌ avisou que não vem.",
+   "<b>Pede a sua atenção</b>: o que precisa de você hoje: quem não confirmou, conta vencendo, cobrança atrasada e aniversário.",
+   "Embaixo, os números do dia: quanto a gráfica vendeu, as entradas da semana e as contas dos próximos 7 dias. (A Michelle vê a agenda e a gráfica; os valores do financeiro só a Bia, o Roberto e a consultoria.)",
+   "Toque em qualquer quadro para abrir a tela dele."]},
+  { n: "Andar pelo sistema: menu, barra e o botão +", q: "BMRC", p: [
+   "No computador, o <b>menu</b> fica à esquerda, separado por grupos: Atendimento, Gráfica e vendas, Financeiro…",
+   "Toque no nome de uma tela para abrir. A tela aberta fica pintada de verde.",
+   "O numerozinho dourado ao lado (por exemplo, <b>Agenda 2</b>) avisa quantas coisas estão esperando você.",
+   "No celular, o menu vira uma <b>barra embaixo</b>: Hoje, Agenda, <b>+</b>, Vendas e Menu.",
+   "O <b>+</b> do meio é o atalho para as tarefas do dia: agendar, vender, lançar uma despesa ou cadastrar um cliente. Toque nele e escolha.",
+   "Para ver as outras telas no celular, toque em <b>Menu</b>."]},
+  { n: "Esconder os valores e trocar o tema", q: "BMRC", p: [
+   "Tem gente olhando a tela? Toque em <b>👁 Ocultar valores</b>, no alto. Todos os valores viram •••••.",
+   "Para voltar a ver, toque de novo em <b>Mostrar valores</b>. O sistema lembra a sua escolha naquele aparelho.",
+   "No pé do menu fica o botão <b>☾ Noite</b> / <b>☀ Dia</b>: escolha o fundo claro ou escuro. Cada aparelho lembra o seu."]},
+  { n: "Pedir ajuda", q: "BMRC", p: [
+   "Em qualquer tela, toque na <b>bússola 🧭</b> no canto de baixo. Ela mostra primeiro os roteiros daquela tela.",
+   "No menu, <b>Guia do sistema</b> tem todos os roteiros, com ✓ nos que você já fez.",
+   "Ficou com dúvida que o guia não resolve? Toque em <b>Falar com a consultoria</b> no fim do guia: abre o WhatsApp do Maurício já com o nome da tela."]},
+  { n: "Sair com segurança", q: "BMRC", p: [
+   "No computador do balcão, sempre toque em <b>Sair</b> no fim do expediente.",
+   "Usou o sistema num aparelho que não é seu, ou perdeu o celular? Toque em <b>Sair de todos os aparelhos</b>: todos precisam entrar de novo com a senha."]} ]},
+ { t: "Clientes", i: "👥", s: "Cadastrar, achar e cuidar do cadastro.", r: [
+  { n: "Cadastrar um cliente novo", q: "BMC", p: [
+   "No menu, toque em <b>Clientes</b> (ou no <b>+</b> do celular › Cadastrar cliente).",
+   "Toque em <b>+ Novo cliente</b>. Abre uma janela. O número do cliente (nº 001, 002…) é dado sozinho.",
+   "<b>Nome de quem é atendido</b>: o nome completo do paciente. Se for criança, o nome da criança.",
+   "<b>WhatsApp</b>: o número com DDD. É para ele que vão a confirmação e os lembretes.",
+   "<b>Responsável financeiro</b>: só se for criança ou se outra pessoa paga. É quem assina o contrato. Se o próprio paciente paga, deixe em branco.",
+   "<b>Apelido / como chamamos</b> (opcional): por exemplo, “mãe do Miguel” ou “Cláudia do Salete”. Ajuda a achar e aparece na Agenda.",
+   "<b>Data de nascimento</b>: para o aviso de aniversário (e obrigatória no Therapy Sênior).",
+   "<b>CEP</b>: escreva só os números. Rua, bairro e cidade aparecem sozinhos; complete o número da casa.",
+   "<b>Como conheceu</b> e <b>Interesse</b>: escolha na lista. Isso mostra para a Bia de onde vêm os clientes.",
+   "<b>Status</b>: Lead (ainda conversando), Agendado, Em atendimento… Quando você marcar o primeiro atendimento, ele vira “Agendado” sozinho.",
+   "Toque em <b>Salvar</b>. O cliente aparece na lista com o número dele."]},
+  { n: "Achar um cliente", q: "BMC", p: [
+   "Na tela Clientes, toque na caixa <b>Buscar</b>.",
+   "Pode escrever qualquer pedaço: nome, responsável, apelido, bairro, telefone ou o número do cliente.",
+   "Use os filtros de <b>Status</b> e <b>Origem</b> para ver só um grupo. A ordem pode ser por nome, número ou mais recentes.",
+   "Toque no cliente para abrir o cadastro completo."]},
+  { n: "Corrigir um cadastro", q: "BMC", p: [
+   "Ache o cliente e toque no nome dele.",
+   "Mude o que precisar (telefone, endereço, apelido…).",
+   "Toque em <b>Salvar</b>. A mudança vale na hora, inclusive na Agenda."]},
+  { n: "Aniversários", q: "BMC", p: [
+   "Quem faz aniversário nos próximos 7 dias aparece com 🎂 na lista e no “O meu dia”.",
+   "No dia, toque em <b>Parabéns no WhatsApp</b>: a mensagem já vai pronta, com o nome certo (se for criança, para o responsável).",
+   "Os aniversários também entram sozinhos na Google Agenda da Bia, com aviso na véspera."]} ]},
+ { t: "Agenda", i: "📅", s: "Marcar, confirmar, lembrar e acompanhar o dia.", r: [
+  { n: "Marcar um atendimento", q: "BMC", p: [
+   "No menu, toque em <b>Agenda</b> e depois em <b>+ Agendar</b> (ou no <b>+</b> do celular).",
+   "Deixe marcado <b>Atendimento</b> (para cliente).",
+   "Em <b>Cliente</b>, comece a escrever o nome. Aparece a lista; toque no cliente certo. Pode procurar pelo nome do responsável ou pelo apelido.",
+   "Escolha a <b>data</b>, a <b>hora</b> e a <b>duração</b> (normalmente 50 minutos).",
+   "Escolha o <b>serviço</b> e a <b>profissional</b>.",
+   "<b>Como vai ser</b>: Presencial ou Online.",
+   "Se o horário bater com outro atendimento, com um compromisso da Bia na Google Agenda ou ficar fora do horário dela (9h às 18h), o sistema avisa antes. Você decide se marca mesmo assim.",
+   "Toque em <b>Salvar</b>. O horário aparece na lista e, em segundos, na Google Agenda da Bia (selo ✓ Google).",
+   "Logo depois abre a <b>mensagem de confirmação</b> pronta. Confira e toque em <b>Abrir no WhatsApp</b> para enviar. Se preferir mandar depois, toque em <b>Agora não</b>."]},
+  { n: "Marcar um compromisso (reunião, médico, evento)", q: "BMC", p: [
+   "Em + Agendar, toque em <b>Compromisso</b>.",
+   "Escreva o que é (ex.: “Reunião administrativa”) e o local.",
+   "Escolha data, hora e de quem é o compromisso (Bia, Roberto ou os dois).",
+   "Toque em <b>Salvar</b>. Aparece com 📌 na Agenda e vai para a Google Agenda da Bia. Não precisa de cadastro nem de valor."]},
+  { n: "Sessão de Therapy Sênior (produto vendido)", q: "BMC", p: [
+   "Ao escolher o serviço <b>Therapy Sênior</b>, aparece um quadro a mais.",
+   "Se faltar a data de nascimento do cliente, ela é pedida ali mesmo.",
+   "Em <b>Produto vendido</b>, escolha a venda a que a sessão pertence. A lista mostra quantas sessões já foram usadas (ex.: sessão 3 de 8).",
+   "Ainda não tem venda? Escolha <b>+ Registrar como foi vendido</b> e diga se foi pacote (quantas sessões), avulsa, mensalidade ou instituição.",
+   "Se o pacote acabou, o sistema avisa “completo” para você combinar a renovação."]},
+  { n: "Confirmar pelo WhatsApp (e ler as respostas)", q: "BMC", p: [
+   "Na lista do dia, toque no botão verde <b>Confirmar</b> do atendimento.",
+   "Abre o WhatsApp com a mensagem pronta: dia, hora, serviço, endereço (ou “online”), as regras do cartão e dois links: <b>✅ Vou comparecer</b> e <b>❌ Não vou poder ir</b>.",
+   "Toque em enviar no WhatsApp e volte para o sistema.",
+   "Quando o cliente tocar num link, a Agenda muda sozinha: ✅ <b>Confirmado</b> (e se vem presencial ou online) ou ❌ <b>avisou que não vem</b> (sessão sem reposição, pela regra do cartão).",
+   "Se você estiver com a Agenda aberta, aparece um aviso na hora. Enquanto ninguém responde, fica ⏳ aguardando."]},
+  { n: "Os 3 lembretes (véspera, manhã e 1 hora antes)", q: "BMC", p: [
+   "Só para quem ainda <b>não confirmou</b>. Quem confirmou não recebe lembrete.",
+   "Na véspera, o botão mostra <b>Lembrar (véspera)</b>. Toque e envie.",
+   "No dia, de manhã, o mesmo botão vira <b>Lembrar (manhã)</b>, com uma mensagem curta de bom dia.",
+   "Faltando 1 hora e meia, vira <b>Lembrar (1h antes)</b>.",
+   "Embaixo do nome aparece o que já foi enviado: “avisos: véspera ✓, manhã ✓”. Assim ninguém manda duas vezes."]},
+  { n: "Mudar o status e remarcar", q: "BMC", p: [
+   "Cada atendimento tem uma caixinha de status: Agendado, Confirmado, Realizado, Faltou, Remarcar, Cancelado. Toque e escolha. Muda na hora, também na Google Agenda (pela cor).",
+   "<b>Cancelado</b> sai da Google Agenda da Bia e o link de confirmação para de valer.",
+   "Para mudar dia ou hora, toque em <b>Remarcar</b>. Aparecem os horários livres da Bia naquele dia.",
+   "Escolha o novo horário, diga quem pediu (o cliente ou o Espaço) e, se quiser, o motivo.",
+   "Toque em <b>Remarcar e avisar</b>: a sessão muda, fica com “↪ remarcado de…” e a mensagem nova para o cliente já abre pronta."]},
+  { n: "Ver o dia e a semana", q: "BMC", p: [
+   "No alto da Agenda: <b>Dia</b> ou <b>Semana</b>.",
+   "As setas ‹ › andam um dia (ou uma semana). <b>Hoje</b> volta para hoje.",
+   "As faixas cinzas “Ocupado” são compromissos que a Bia já tinha na Google Agenda: não marque por cima.",
+   "O resumo no alto mostra quantos atendimentos, confirmados e quantos faltam confirmar."]} ]},
+ { t: "Gráfica e vendas", i: "🖨️", s: "Vender no balcão, corrigir e fazer recibo.", r: [
+  { n: "Registrar uma venda da gráfica", q: "BMC", p: [
+   "No menu, toque em <b>Vendas</b> (ou no <b>+</b> › Nova venda).",
+   "Deixe marcado <b>Gráfica</b>.",
+   "Toque nos itens do cardápio (ex.: Impressão P&B). Cada toque soma 1. Para mudar a quantidade, digite no campo de quantidade.",
+   "Serviço que não está na lista? Toque em <b>+ Item avulso</b> e escreva o nome e o valor.",
+   "<b>Pesquisa em site (Detran, banco…)</b>: toque e digite o valor combinado.",
+   "Confira o <b>Total</b>.",
+   "Escolha a forma de pagamento: Pix, Dinheiro, Cartão… ou <b>A receber</b> (aí escolha o cliente e a data prevista).",
+   "Se quiser, marque <b>Como conheceu</b>. Toque em <b>Registrar venda</b>. Ela aparece na lista do dia e entra sozinha no financeiro."]},
+  { n: "Errei a venda: corrigir ou apagar", q: "BMC", p: [
+   "Na lista do dia, toque em <b>Editar</b> na venda. Ela volta para o formulário com tudo preenchido.",
+   "Corrija itens, valores, forma de pagamento ou cliente e toque em <b>Salvar correção</b>.",
+   "Lançou por engano? Até 24 horas depois aparece <b>Apagar</b> nas vendas que você mesma lançou.",
+   "Depois disso, use <b>Cancelar</b>: a venda fica riscada e sai dos totais."]},
+  { n: "Fazer um recibo", q: "BMRC", p: [
+   "No menu, toque em <b>Recibo</b>.",
+   "Preencha quem pagou, o valor (escreve por extenso sozinho), o serviço e a data.",
+   "Toque em <b>Baixar PDF</b> para mandar pelo WhatsApp, ou em <b>Imprimir</b>."]} ]},
+ { t: "Financeiro", i: "💰", s: "Lançar, pagar, receber e entender o resultado.", r: [
+  { n: "Como o dinheiro anda no sistema", q: "BMRC", p: [
+   "Toda venda vira entrada sozinha. Toda despesa você lança em <b>Lançamentos</b>.",
+   "Conta que ainda vai vencer fica em <b>A pagar e receber</b>; quando paga, você dá baixa e ela vira lançamento.",
+   "Tudo isso forma o <b>DRE</b>: quanto entrou, quanto saiu e quanto sobrou no mês.",
+   "O dinheiro da casa da Bia fica separado, em <b>Finanças da casa</b>."]},
+  { n: "Lançar uma despesa ou entrada", q: "BMRC", p: [
+   "No menu, toque em <b>Lançamentos</b> (ou no <b>+</b> › Lançar despesa).",
+   "Escolha <b>Entrada</b> ou <b>Saída</b>.",
+   "Escreva a data e o valor.",
+   "Em <b>Conta</b>, escolha onde o valor entra (ex.: Internet e telefone, Material de escritório).",
+   "Escreva uma descrição curta (ex.: “Papel A4, 2 resmas”) e toque em <b>Lançar</b>.",
+   "Errou? Toque em <b>Editar</b> no lançamento. Até 24 horas depois aparece também <b>Apagar</b>."]},
+  { n: "Contas a pagar e a receber", q: "BMRC", p: [
+   "No menu, toque em <b>A pagar e receber</b> e depois em <b>+ Conta</b>.",
+   "Escolha <b>A pagar</b> ou <b>A receber</b>, a descrição, o valor, o vencimento e a conta.",
+   "Conta de todo mês (aluguel, internet)? Marque <b>Repetir</b> e quantas vezes.",
+   "Quando pagar, toque em <b>Dar baixa</b>: ela sai da lista e entra no financeiro na data do pagamento.",
+   "As atrasadas aparecem em vermelho e no “O meu dia”."]},
+  { n: "Ler o DRE e o painel", q: "BRC", p: [
+   "No menu, toque em <b>DRE do ano</b>: cada linha é um tipo de entrada ou saída, mês a mês.",
+   "A última linha é o <b>resultado</b>: o que sobrou. Verde é bom; vermelho quer dizer que saiu mais do que entrou.",
+   "Em <b>Painel e leituras</b>, os gráficos e um texto simples explicando o mês."]},
+  { n: "Plano de contas", q: "BC", p: [
+   "No menu, toque em <b>Plano de contas</b>.",
+   "Veja as contas de entrada e de saída, por grupo.",
+   "Toque em <b>+ Conta</b> para criar uma nova, e escolha se a recepção pode ver."]},
+  { n: "Pró-labore e Finanças da casa", q: "BRC", p: [
+   "O pró-labore é o “salário” da Bia: sai do Espaço e entra na casa de uma vez.",
+   "Em <b>Finanças da casa</b>, lance a renda e os gastos pessoais, separados do Espaço.",
+   "A Michelle não vê esta parte."]} ]},
+ { t: "Cobranças e contratos", i: "📝", s: "Planos de pagamento e contrato assinado no celular.", r: [
+  { n: "Criar o plano de cobrança de um cliente", q: "BRC", p: [
+   "No menu, toque em <b>Cobranças</b> e depois em <b>+ Plano</b>.",
+   "Escolha o cliente, o serviço, o valor e como paga: mensal, duas vezes no mês ou parcelado.",
+   "Escolha o dia do vencimento e toque em <b>Criar</b>. As cobranças dos próximos meses aparecem sozinhas."]},
+  { n: "Receber e cobrar atrasados", q: "BRC", p: [
+   "Quando o cliente pagar, toque em <b>Dar entrada</b>: vira venda e entra no financeiro.",
+   "Nos atrasados, toque em <b>Cobrar no WhatsApp</b>: a mensagem educada já vai pronta."]},
+  { n: "Fazer e enviar um contrato", q: "BC", p: [
+   "No menu, toque em <b>Contratos</b> e em <b>+ Contrato</b>.",
+   "Escolha o cliente e o modelo. Os dados do cadastro entram sozinhos.",
+   "Toque em <b>Enviar link</b>: abre o WhatsApp com o link de assinatura.",
+   "O cliente assina no celular. Depois a Bia assina pelo Espaço e o PDF fica guardado."]} ]},
+ { t: "Equipe e ajustes", i: "⚙️", s: "Rotina da recepção e as configurações.", r: [
+  { n: "Checklist da recepção", q: "BMC", p: [
+   "Entra depois que o POP da Michelle for validado.",
+   "Toda manhã aparecem as tarefas do dia. Ao fazer, toque em ✓. No fim do dia, a consultoria recebe o resumo."]},
+  { n: "Mudar o preço de um item da gráfica", q: "BC", p: [
+   "No menu, toque em <b>Preços da gráfica</b>.",
+   "Toque no valor do item, escreva o novo e toque em <b>Salvar</b>. O cardápio da Michelle muda na hora."]},
+  { n: "Incluir ou desligar uma pessoa", q: "BC", p: [
+   "No menu, toque em <b>Pessoas e acessos</b>.",
+   "<b>+ Pessoa</b>: e-mail e o que ela pode ver (recepção, financeiro…). Ela recebe o convite para criar a senha.",
+   "Alguém saiu da equipe? Toque em <b>Desligar</b>: a conta é bloqueada e ela sai de todos os aparelhos na hora."]} ]}
+];
+
+const Q = (q) => q.split("").map((x) => '<span class="q ' + x + '">' + x + "</span>").join("");
+let totR = 0, totP = 0;
+document.getElementById("trilhas").innerHTML = TRILHAS.map((tr) => '<div class="tr-bloco"><h3>' + tr.i + " " + tr.t + '</h3><p class="ajuda">' + tr.s + "</p>" +
+  tr.r.map((r) => { totR++; totP += r.p.length; return '<div class="rot-c"><h4>' + r.n + " " + Q(r.q) + ' <small class="ajuda">· ' + r.p.length + " passos</small></h4><ol>" + r.p.map((x) => "<li>" + x + "</li>").join("") + "</ol></div>"; }).join("") + "</div>").join("");
+document.getElementById("contagem").textContent = TRILHAS.length + " trilhas, " + totR + " roteiros e " + totP + " passos.";
+
+/* tela da Agenda com o guia aceso no botão Salvar */
+const agTela = '<main class="ar"><div class="cab"><div><h3>Agenda</h3><small>sexta, 18 de dezembro</small></div><span class="esp"></span><button class="bt">+ Agendar</button></div>' +
+  '<div class="cd" style="max-width:560px"><h4>Novo agendamento</h4><div class="at3"><div>Cliente: <b>nº 014 · Ana L.</b></div><div>18/12 · 10:00 · 50 min</div><div>Terapia · Bia Barros · Presencial</div></div>' +
+  '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="bt ct">Cancelar</button><button class="bt" id="alvoSalvar">Salvar</button></div></div></main>';
+document.getElementById("pcGuia").innerHTML = menu("dia") + agTela + '<div class="vel"></div>' +
+  '<div class="luz" style="left:719px;top:251px;width:92px;height:38px"></div>' +
+  '<div class="bal" style="left:430px;top:305px"><div class="pr"><span>📅 Marcar um atendimento</span><span>passo 9 de 9</span></div><div class="br"><i style="width:100%"></i></div>' +
+  '<h5>Toque em Salvar</h5>O horário entra na lista e, em segundos, na Google Agenda da Bia (selo ✓ Google).' +
+  '<div class="pq">💡 Logo depois abre a mensagem de confirmação pronta para o WhatsApp.</div>' +
+  '<div class="bts"><span>◀ Voltar</span><span>🔊 Ouvir</span><span>Pular</span><span>Sair</span></div></div>' + '<span class="bus">🧭</span>';
+document.getElementById("celGuia").innerHTML = topo + '<div class="cel-c"><h3>Bom dia, Michelle</h3><section class="cd"><h4>📅 Hoje</h4>' + agenda(3) + "</section></div>" + barra("hoje") +
+  '<div class="vel"></div><div class="luz" style="left:118px;top:512px;width:50px;height:50px"></div>' +
+  '<div class="bal" style="width:250px;left:16px;top:232px"><div class="pr"><span>🌱 Andar pelo sistema</span><span>5 de 6</span></div><div class="br"><i style="width:83%"></i></div>' +
+  '<h5>O botão + do meio</h5>É o atalho do dia: agendar, vender, lançar ou cadastrar. Toque nele para ver.<div class="bts"><span>◀</span><span>🔊</span><span>Sair</span></div></div>';
+const FEITOS_T = [6, 2, 3, 1, 0, 0, 0], FEITOS = TRILHAS.reduce((n, t, k) => n + Math.min(FEITOS_T[k] || 0, t.r.length), 0);
+const guiaTela = '<main class="ar"><div class="cab"><div><h3>🧭 Guia do sistema</h3><small>Bia · ' + FEITOS + ' de ' + TRILHAS.reduce((n, t) => n + t.r.length, 0) + ' roteiros feitos</small></div><span class="esp"></span><button class="bt">▶ Continuar de onde parei</button></div>' +
+  '<div class="trl">' + TRILHAS.filter((t) => t.t !== "Financeiro" || true).map((tr, k) => { const feitos = FEITOS_T[k] || 0, n = tr.r.length;
+    return '<div class="cd"><b>' + tr.i + " " + tr.t + '</b><span class="sb">' + Math.min(feitos, n) + " de " + n + ' feitos</span><div class="prog"><i style="width:' + Math.round(Math.min(feitos, n) / n * 100) + '%"></i></div><div class="rlist">' +
+      tr.r.slice(0, 4).map((r, j) => "<span>" + (j < feitos ? "✅" : "○") + " " + r.n + "</span>").join("") + (n > 4 ? '<span class="sb">+ ' + (n - 4) + " roteiros</span>" : "") + "</div></div>"; }).join("") +
+  '</div><div class="cd"><span class="sb">Não achou? <b>Falar com a consultoria</b> abre o WhatsApp já com o nome desta tela.</span></div></main>';
+document.getElementById("pcGuiaTela").innerHTML = menu("dia").replace('<a class="at">', "<a>").replace("🧭</span>Guia do sistema", "🧭</span><b>Guia do sistema</b>") + guiaTela;
+
+/* acende o alvo de verdade: mede o botão e posiciona o contorno e o balão */
+function acender(caixaId, alvoSel, balSel, abaixo) {
+  const cx = document.getElementById(caixaId), al = cx.querySelector(alvoSel), luz = cx.querySelector(".luz"), bal = cx.querySelector(".bal");
+  if (!cx || !al) return;
+  const c = cx.getBoundingClientRect(), r = al.getBoundingClientRect();
+  Object.assign(luz.style, { left: (r.left - c.left - 4) + "px", top: (r.top - c.top - 4) + "px", width: (r.width + 8) + "px", height: (r.height + 8) + "px" });
+  const bw = bal.offsetWidth, bh = bal.offsetHeight;
+  let left = Math.max(10, Math.min(c.width - bw - 10, r.left - c.left + r.width / 2 - bw + 70));
+  bal.style.left = left + "px";
+  bal.style.top = (abaixo ? r.bottom - c.top + 16 : r.top - c.top - bh - 18) + "px";
+  if (!abaixo) bal.classList.add("cima");
+}
+window.addEventListener("load", () => { acender("pcGuia", "#alvoSalvar", ".bal", true); acender("celGuia", ".mais", ".bal", false); });
+
+const DECS = [
+  ["1 · Tema que abre por padrão", "No CRM e na Clínica o padrão é o Noite. No balcão do Espaço, com luz do dia, o Dia lê melhor.", "Sugiro: Dia como padrão, com o botão ☾ Noite lembrado em cada aparelho."],
+  ["2 · Botão principal do “O meu dia”", "Cada pessoa usa mais uma coisa.", "Sugiro: Bia e Michelle com “+ Agendar” e “+ Venda”; Roberto com “+ Lançar”."],
+  ["3 · Preços da gráfica e Pessoas e acessos (telas novas)", "Hoje a Michelle não consegue mudar preço e, para tirar alguém, precisa de mim.", "Sugiro criar as duas telas, só para a Bia e a consultoria."],
+  ["4 · Checklist da recepção", "Fica no menu da Equipe, mas só entra depois que você validar o POP da Michelle.", "Sugiro deixar o lugar pronto e esconder até o POP chegar."],
+  ["5 · Orientação guiada", "São 7 trilhas e todos os roteiros acima, escritos para quem nunca usou. O áudio (🔊) é o combinado para janeiro/fevereiro.", "Sugiro fazer os roteiros junto com cada tela nova: a tela só vai para o ar com o roteiro dela pronto e testado por mim do começo ao fim."],
+  ["6 · Ordem de troca", "Mesmo caminho do CRM: este mapa (Fase A) → a base (menu, barra e “O meu dia”) → Fase B com as cores → troca das telas.", "Sugiro trocar uma tela por vez, começando por “O meu dia” e Agenda, que é o que a Michelle mais usa."]
+];
+document.getElementById("decs").innerHTML = DECS.map(([t, p, s]) => '<div class="dec"><b>' + t + "</b><div>" + p + '</div><div class="s">' + s + "</div></div>").join("");
+</script>
+</body>
+</html>

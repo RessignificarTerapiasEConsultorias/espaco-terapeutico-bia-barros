@@ -38,7 +38,8 @@
   /* =============================== PAINEL =============================== */
   R.push({
     id: 'painel', i: '🏠', t: 'Conhecer a área restrita', s: 'O que cada módulo faz e quem vê o quê',
-    papeis: TODOS, so: function () { return pagina('painel') && noPainel(); },
+    // substituído pela trilha "Primeiros passos" (pp-*) na casca nova: só aparece se a casca não estiver carregada
+    papeis: TODOS, so: function () { return pagina('painel') && noPainel() && !q('#casca-menu'); },
     passos: function () {
       return [
         { id: 'ola', centro: true, manual: true, manualT: 'Vamos lá',
@@ -51,9 +52,9 @@
           onde: 'Tudo o que você grava num módulo fica salvo no banco do Espaço e aparece na hora para quem tem acesso, em qualquer aparelho.' },
         { id: 'guia', centro: true, manual: true,
           texto: 'Dentro de cada módulo tem o botão <b>🧭 Orientação guiada</b> no canto de baixo, com os passos daquela tela.' },
-        { id: 'senha', alvo: '#trocarSenha', manual: true,
+        { id: 'senha', alvo: '#cascaSenha || #trocarSenha', manual: true,
           texto: '<b>Trocar senha</b>: a nova senha nunca pode ser igual à atual. Ao trocar, todos os outros aparelhos saem da conta na hora.' },
-        { id: 'todos', alvo: '#sairTodos', manual: true,
+        { id: 'todos', alvo: '#cascaSairTodos || #sairTodos', manual: true,
           texto: '<b>Sair de todos os aparelhos</b>: use se esqueceu a conta aberta em algum computador ou celular. Todos saem, inclusive este.' }
       ];
     },
@@ -398,6 +399,201 @@
       ];
     },
     fim: 'Pronto! Na lista, toque em <b>Enviar no WhatsApp</b>: o cliente recebe o link, lê e assina com o dedo. Depois a Bia toca em <b>Assinar pelo Espaço</b>. Em <b>Ver / PDF</b> fica a cópia com as assinaturas e o comprovante.'
+  });
+
+
+  /* =============================== PRIMEIROS PASSOS (todas as telas) =============================== */
+  var celular = function () { return window.matchMedia && window.matchMedia('(max-width: 900px)').matches; };
+  var comCasca = function () { return !!q('#casca-menu'); };
+  R.push({
+    id: 'pp-entrar', i: '🔐', t: 'Entrar no sistema pela primeira vez', s: 'E-mail, senha provisória e a sua senha nova',
+    papeis: TODOS, so: function () { return pagina('painel') || pagina('guia'); },
+    passos: function () {
+      return [
+        { id: 'a', centro: true, manual: true, texto: 'Abra o link que chegou no seu e-mail ou WhatsApp. Ele leva para a tela de entrada do Espaço.' },
+        { id: 'b', centro: true, manual: true, texto: 'Toque na caixa <b>E-mail</b> e escreva o seu e-mail, do jeitinho que a Bia cadastrou.' },
+        { id: 'c', centro: true, manual: true, texto: 'Toque na caixa <b>Senha</b> e escreva a senha provisória. O <b>olhinho</b> do lado mostra o que você digitou, para conferir.' },
+        { id: 'd', centro: true, manual: true, texto: 'Toque em <b>Entrar</b>. Agora crie a <b>sua senha</b>: pelo menos 8 letras e números. Ela não pode ser igual à provisória nem a uma senha antiga.' },
+        { id: 'e', centro: true, manual: true, texto: 'Escreva a mesma senha de novo em <b>Repita a senha</b> e toque em <b>Salvar e entrar</b>. Pronto: daqui para a frente, só você sabe a sua senha.' }
+      ];
+    },
+    fim: 'É assim que se entra. Se um dia esquecer a senha, veja o roteiro “Esqueci a senha”.'
+  });
+  R.push({
+    id: 'pp-senha', i: '🔑', t: 'Esqueci a senha', s: 'Receber o link no e-mail e criar outra',
+    papeis: TODOS, so: function () { return pagina('painel') || pagina('guia'); },
+    passos: function () {
+      return [
+        { id: 'a', centro: true, manual: true, texto: 'Na tela de entrada, toque em <b>Esqueci a senha</b>.' },
+        { id: 'b', centro: true, manual: true, texto: 'Escreva o seu e-mail e toque em <b>Enviar</b>.' },
+        { id: 'c', centro: true, manual: true, texto: 'Abra o seu e-mail. Chega uma mensagem do Espaço com um botão. Se não achar, olhe também em <b>Spam</b> ou <b>Promoções</b>.' },
+        { id: 'd', centro: true, manual: true, texto: 'Toque no botão do e-mail, crie a senha nova e entre. A senha nova não pode ser igual à antiga.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'pp-meudia', i: '🌱', t: 'Conhecer a tela “O meu dia”', s: 'A primeira tela de todo dia: agenda, o que pede atenção e os números',
+    papeis: TODOS, so: function () { return pagina('painel') && noPainel(); },
+    passos: function () {
+      return [
+        { id: 'oi', centro: true, manual: true, manualT: 'Vamos lá ▶',
+          texto: 'Bem-vinda ao sistema do Espaço! 💚 Vou te mostrar tudo, um passo de cada vez. Você pode tocar em <b>🔊 Ouvir</b> para eu ler em voz alta, e em <b>◀ Voltar</b> se quiser rever.' },
+        { id: 'cab', alvo: '#ola', manual: true, texto: 'Esta é a tela <b>O meu dia</b>. Ela abre sempre que você entra e mostra tudo o que importa hoje, sem precisar procurar.' },
+        { id: 'ag', alvo: '#hjAgenda', manual: true, so: function () { return !!q('#hjAgenda'); },
+          texto: '<b>Agenda de hoje</b>: os atendimentos em ordem, numerados (1º, 2º…). O ☕ mostra os intervalos. Do lado de cada pessoa: ✅ confirmou, ⏳ ainda não respondeu, ❌ avisou que não vem.' },
+        { id: 'at', alvo: '#hjAtencao .hj-at || #hjAtencao', manual: true, so: function () { return !!q('#hjAtencao'); },
+          texto: '<b>Pede a sua atenção</b>: o que precisa de você hoje: quem não confirmou para amanhã, conta vencendo, cobrança atrasada e aniversário.' },
+        { id: 'num', alvo: '#hjNumeros', manual: true, so: function () { return !!q('#hjNumeros'); },
+          texto: 'Os números do dia: quanto a gráfica vendeu, as entradas da semana e as contas dos próximos 7 dias. Toque em qualquer um para abrir a tela dele.' },
+        { id: 'bts', alvo: '#mdAcoes', manual: true, so: function () { return !!q('#mdAcoes a'); },
+          texto: 'Os botões principais ficam sempre aqui em cima: <b>+ Agendar</b> e <b>+ Venda</b> (ou <b>+ Lançar</b>, no financeiro).' },
+        { id: 'aniv', alvo: '#aniversarios', manual: true, so: function () { var a = q('#aniversarios'); return !!a && !a.hidden; },
+          texto: '🎂 Os aniversários dos próximos 7 dias. No dia, aparece o botão <b>Parabéns no WhatsApp</b> com a mensagem pronta.' }
+      ];
+    },
+    fim: 'Pronto! Próximo passo: o roteiro <b>Andar pelo sistema</b>, que mostra o menu e o botão +. É só tocar na 🧭 de novo.'
+  });
+  R.push({
+    id: 'pp-andar', i: '🧭', t: 'Andar pelo sistema: menu, barra e o botão +', s: 'Onde fica cada tela, no computador e no celular',
+    papeis: TODOS, so: comCasca,
+    passos: function () {
+      return [
+        { id: 'menu', alvo: function () { return celular() ? '#casca-barra' : '#casca-menu .cm-nav'; }, manual: true,
+          texto: function () { return celular() ? 'No celular, as telas mais usadas ficam nesta <b>barra embaixo</b>: Hoje, Agenda, <b>+</b>, Vendas e Menu.'
+            : 'No computador, o <b>menu</b> fica à esquerda, separado por grupos: Atendimento, Gráfica e vendas, Financeiro… Toque no nome de uma tela para abrir.'; } },
+        { id: 'at', alvo: '#casca-menu .cm-i.at || #casca-barra .cb-i.at', manual: true, texto: 'A tela aberta agora fica <b>pintada de verde</b>. Assim você sempre sabe onde está.' },
+        { id: 'mais', alvo: '#cascaMais', manual: true, so: celular,
+          texto: 'O <b>+</b> do meio é o atalho para as tarefas do dia: agendar, vender, lançar uma despesa ou cadastrar um cliente. Toque nele e escolha.' },
+        { id: 'tudo', alvo: '#cascaMenu', manual: true, so: celular, texto: 'Para ver todas as outras telas, toque em <b>Menu</b>. Toque fora dele para fechar.' },
+        { id: 'grupos', alvo: '#casca-menu .cm-nav', manual: true, so: function () { return !celular(); },
+          texto: 'Os grupos: <b>Atendimento</b> (Agenda, Clientes…), <b>Gráfica e vendas</b>, <b>Financeiro</b>, <b>Equipe</b> (Guia do sistema) e <b>Ajustes</b>. Você só vê o que o seu acesso permite.' }
+      ];
+    },
+    fim: 'Pronto! Em qualquer tela, a 🧭 no canto mostra os roteiros daquela tela.'
+  });
+  R.push({
+    id: 'pp-olho', i: '👁', t: 'Esconder os valores e trocar o tema', s: 'Para usar o computador com gente por perto',
+    papeis: TODOS, so: comCasca,
+    passos: function () {
+      return [
+        { id: 'olho', alvo: '#cascaOlho2 || #cascaOlho', manual: true,
+          texto: 'Tem gente olhando a tela? Toque no <b>👁 olho</b> (Ocultar valores): todos os valores viram •••••. Toque de novo para voltar a ver. O sistema lembra a sua escolha neste aparelho.' },
+        { id: 'tema', alvo: function () { return celular() ? null : '#cascaTema'; }, manual: true,
+          texto: function () { return celular() ? 'No <b>Menu</b>, lá embaixo, fica o botão <b>☾ Noite</b> / <b>☀ Dia</b>: fundo claro ou escuro, como preferir.'
+            : 'O botão <b>☾ Noite</b> / <b>☀ Dia</b> troca o fundo para escuro ou claro. Cada aparelho lembra o seu.'; } }
+      ];
+    }
+  });
+  R.push({
+    id: 'pp-ajuda', i: '🙋', t: 'Pedir ajuda', s: 'A bússola, o Guia do sistema e a consultoria',
+    papeis: TODOS, so: comCasca,
+    passos: function () {
+      return [
+        { id: 'bus', centro: true, manual: true, texto: 'Em qualquer tela, toque na <b>bússola 🧭</b> no canto de baixo. Ela mostra primeiro os roteiros daquela tela.' },
+        { id: 'guia', alvo: function () { return celular() ? '#cascaMenu' : '#casca-menu a[href="guia.html"]'; }, manual: true,
+          texto: function () { return 'Em <b>Guia do sistema</b>' + (celular() ? ' (dentro do Menu)' : '') + ' ficam todos os roteiros, com ✓ nos que você já fez.'; } },
+        { id: 'cons', centro: true, manual: true, texto: 'Ficou com dúvida que o guia não resolve? No fim do Guia do sistema tem <b>Falar com a consultoria</b>: abre o WhatsApp já com o nome da tela.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'pp-sair', i: '🚪', t: 'Sair com segurança', s: 'Sair e sair de todos os aparelhos',
+    papeis: TODOS, so: comCasca,
+    passos: function () {
+      return [
+        { id: 'sair', alvo: function () { return celular() ? '#cascaMenu' : '#cascaSair'; }, manual: true,
+          texto: function () { return 'No computador do balcão, sempre toque em <b>Sair</b> no fim do expediente' + (celular() ? ' (fica no Menu, lá embaixo).' : '.'); } },
+        { id: 'todos', alvo: function () { return celular() ? null : '#cascaSairTodos'; }, manual: true,
+          texto: 'Usou o sistema num aparelho que não é seu, ou perdeu o celular? Toque em <b>Sair de todos os aparelhos</b>: todos precisam entrar de novo com a senha.' }
+      ];
+    }
+  });
+
+  /* ======================= ROTEIROS NOVOS DAS TELAS ======================= */
+  R.push({
+    id: 'cli-aniv', i: '🎂', t: 'Aniversários dos clientes', s: 'Quem faz aniversário e o parabéns pronto no WhatsApp',
+    papeis: EQUIPE, so: function () { return pagina('clientes'); },
+    passos: function () {
+      return [
+        { id: 'cx', alvo: '#aniversarios', manual: true, so: function () { var a = q('#aniversarios'); return !!a && !a.hidden; },
+          texto: 'Aqui aparecem os aniversários dos próximos 7 dias.' },
+        { id: 'selo', alvo: '.selo-aniv', manual: true, so: function () { return !!q('.selo-aniv'); }, texto: 'Na lista, o cliente ganha o selo 🎂 com “hoje”, “amanhã” ou “em N dias”.' },
+        { id: 'zap', centro: true, manual: true, texto: 'No dia, toque em <b>Parabéns no WhatsApp</b>: a mensagem já vai pronta, com o nome certo (se for criança, para o responsável).',
+          onde: 'Os aniversários também entram sozinhos na Google Agenda da Bia, com aviso na véspera.' },
+        { id: 'nasc', centro: true, manual: true, texto: 'Para funcionar, o cadastro precisa da <b>Data de nascimento</b>. Abra o cliente e preencha, se estiver faltando.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'ag-lembretes', i: '🔔', t: 'Confirmar e os 3 lembretes', s: 'Véspera, manhã e 1 hora antes, só para quem não confirmou',
+    papeis: EQUIPE, so: function () { return pagina('agenda'); },
+    passos: function () {
+      return [
+        { id: 'bt', alvo: '[data-zap]', manual: true, so: function () { return !!q('[data-zap]'); },
+          texto: 'Toque no botão verde <b>Confirmar</b> do atendimento. Abre o WhatsApp com a mensagem pronta e os links <b>✅ Vou comparecer</b> e <b>❌ Não vou poder ir</b>.' },
+        { id: 'resp', centro: true, manual: true, texto: 'Quando o cliente toca num link, a Agenda muda sozinha: ✅ <b>Confirmado</b> ou ❌ <b>avisou que não vem</b> (sem reposição, pela regra do cartão). Enquanto ninguém responde, fica ⏳.' },
+        { id: 'lem', centro: true, manual: true, texto: 'Quem ainda não confirmou recebe lembretes. Na véspera, o botão mostra <b>Lembrar (véspera)</b>; no dia, de manhã, <b>Lembrar (manhã)</b>; faltando 1 hora e meia, <b>Lembrar (1h antes)</b>.' },
+        { id: 'marca', centro: true, manual: true, texto: 'Embaixo do nome aparece o que já foi enviado: “avisos: véspera ✓, manhã ✓”. Assim ninguém manda duas vezes.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'ag-remarcar', i: '↪️', t: 'Remarcar uma sessão', s: 'Novo dia e hora, quem pediu e a mensagem nova pronta',
+    papeis: EQUIPE, so: function () { return pagina('agenda'); },
+    passos: function () {
+      return [
+        { id: 'bt', alvo: '[data-rem]', fixo: true, feito: function () { return !!q('#dlgRemarcar[open]'); }, so: function () { return !!q('[data-rem]') || !!q('#dlgRemarcar[open]'); },
+          texto: 'No atendimento, toque em <b>Remarcar</b>.' },
+        { id: 'data', alvo: '#remData', quando: function () { return !!q('#dlgRemarcar[open]'); }, feito: function () { return val('#remData').length > 0; },
+          texto: 'Escolha a <b>nova data</b>.' },
+        { id: 'hora', alvo: '#remLivres', quando: function () { return !!q('#dlgRemarcar[open]'); }, feito: function () { return val('#remHora').length > 0; },
+          texto: 'Toque num dos <b>horários livres da Bia</b> (ou escreva a hora). Os horários livres já descontam os outros atendimentos e a Google Agenda dela.' },
+        { id: 'quem', alvo: '#remQuem', quando: function () { return !!q('#dlgRemarcar[open]'); }, manual: true, texto: 'Diga <b>quem pediu</b> (o cliente ou o Espaço) e, se quiser, o motivo.' },
+        { id: 'ok', alvo: '#remSalvar', quando: function () { return !!q('#dlgRemarcar[open]'); }, texto: 'Toque em <b>Remarcar e avisar</b>.',
+          onde: 'A sessão muda de dia, fica com “↪ remarcado de…”, a Google Agenda da Bia se acerta e a mensagem nova para o cliente já abre pronta.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'ag-senior', i: '🎁', t: 'Sessão de Therapy Sênior (produto vendido)', s: 'Ligar a sessão ao pacote e a data de nascimento',
+    papeis: EQUIPE, so: function () { return pagina('agenda'); },
+    passos: function () {
+      return [
+        { id: 'novo', alvo: '#novo', fixo: true, feito: aberta, texto: 'Toque em <b>+ Novo agendamento</b>.' },
+        { id: 'cli', alvo: '#cliente', quando: aberta, feito: function () { return val('#cliente').length >= 3; }, texto: 'Escolha o <b>cliente</b>.' },
+        { id: 'serv', alvo: '#servico', quando: aberta, feito: function () { return val('#servico') === 'Therapy Sênior'; }, texto: 'Em <b>Serviço</b>, escolha <b>Therapy Sênior</b>. Aparece um quadro a mais.' },
+        { id: 'nasc', alvo: '#rotNasc', quando: aberta, manual: true, so: function () { var r = q('#rotNasc'); return !!r && !r.hidden; },
+          texto: 'Falta a <b>data de nascimento</b> no cadastro: preencha aqui mesmo. No Therapy Sênior ela é obrigatória.' },
+        { id: 'pac', alvo: '#pacote', quando: aberta, manual: true,
+          texto: 'Em <b>Produto vendido</b>, escolha a venda a que a sessão pertence. A lista mostra quantas sessões já foram usadas (ex.: sessão 3 de 8). Sem venda? Escolha <b>+ Registrar como foi vendido</b>.' },
+        { id: 'fim', alvo: '#salvar', quando: aberta, manual: true, texto: 'Complete data, hora e profissional e toque em <b>Salvar</b>. Se o pacote acabou, o sistema avisa “completo” para combinar a renovação.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'vd-editar', i: '✏️', t: 'Errei a venda: corrigir ou apagar', s: 'Editar, apagar (até 24h) ou cancelar',
+    papeis: EQUIPE, so: function () { return pagina('vendas'); },
+    passos: function () {
+      return [
+        { id: 'ed', alvo: '#lista .editar', manual: true, so: function () { return !!q('#lista .editar'); },
+          texto: 'Na lista do dia, toque em <b>Editar</b> na venda. Ela volta para o formulário com tudo preenchido.' },
+        { id: 'corr', centro: true, manual: true, texto: 'Corrija itens, valores, forma de pagamento ou cliente e toque em <b>Salvar correção</b>. Para desistir, toque em <b>Desistir da correção</b>.' },
+        { id: 'ap', alvo: '#lista .apagar || #lista .cancelar', manual: true, so: function () { return !!q('#lista .apagar, #lista .cancelar'); },
+          texto: 'Lançou por engano? Até 24 horas depois aparece <b>Apagar</b> nas vendas que você mesma lançou. Depois disso, use <b>Cancelar</b>: a venda fica riscada e sai dos totais.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'pr-precos', i: '🏷️', t: 'Mudar o preço de um item da gráfica', s: 'O cardápio de Vendas muda na hora',
+    papeis: ['admin', 'consultor'], so: function () { return pagina('precos'); },
+    passos: function () {
+      return [
+        { id: 'v', alvo: '.p-v', manual: true, texto: 'Toque no <b>valor</b> do item e escreva o novo (ex.: 1,00). Deixe em branco se o valor é combinado na hora.' },
+        { id: 'n', alvo: '.p-nome', manual: true, texto: 'Dá para mudar o <b>nome</b> do item também.' },
+        { id: 'add', alvo: '.p-add', manual: true, texto: 'Item novo? Toque em <b>+ Item neste grupo</b> e preencha nome e valor.' },
+        { id: 'salvar', alvo: '#salvar', manual: true, manualT: 'Entendi ✓', texto: 'No fim, toque em <b>Salvar preços</b>.', onde: 'O cardápio da Michelle em Vendas muda na hora, em todos os aparelhos.' }
+      ];
+    }
   });
 
   window.GUIA_ROTEIROS = R;

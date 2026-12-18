@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612180354";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612180354";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612180354";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612180354";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612180422";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612180422";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612180422";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612180422";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -30,10 +30,16 @@ let pararMes = null, mesCarregado = "";
 let editando = null;     // venda sendo corrigida (Editar)
 
 /* ---------- cardápio e serviços ---------- */
-$("cardapio").innerHTML = PRECOS_GRAFICA.map((g) =>
+const desenharCardapio = (lista) => { $("cardapio").innerHTML = lista.map((g) =>
   '<p class="rotulo">' + esc(g.grupo) + '</p><div class="botoes">' +
   g.itens.map(([n, v]) => '<button type="button" class="pilula" data-n="' + esc(n) + '" data-v="' + v + '">' + esc(n) + " <b>" + (v ? moedaSempre(v) : "") + "</b></button>").join("") +
-  "</div>").join("");
+  "</div>").join(""); };
+desenharCardapio(PRECOS_GRAFICA);
+// preços mudados pela Bia em "Preços da gráfica" (config/precosGrafica); sem isso, vale a lista de fábrica
+getDoc(doc(db, "config", "precosGrafica")).then((s) => {
+  const g = s.exists() && s.data().grupos;
+  if (Array.isArray(g) && g.length) desenharCardapio(g.map((x) => ({ grupo: x.grupo, itens: (x.itens || []).map((i) => [i.nome, Number(i.valor) || 0]) })));
+}).catch(() => {});
 $("servicosRapidos").innerHTML = '<div class="botoes">' + SERVICOS.filter((s) => !/Gráfica/.test(s)).map((s) =>
   '<button type="button" class="pilula" data-n="' + esc(s) + '" data-v="0">' + esc(s) + "</button>").join("") + "</div>";
 $("formas").innerHTML = FORMAS_PAGAMENTO.map((f) => '<button type="button" class="pilula forma' + (f === forma ? " ativo" : "") + '" data-f="' + esc(f) + '">' + esc(f) + "</button>").join("");

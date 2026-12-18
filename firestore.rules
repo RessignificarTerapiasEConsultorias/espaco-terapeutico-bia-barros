@@ -300,6 +300,12 @@ service cloud.firestore {
 
     // Configurações do financeiro (pró-labore definido, saldo em conta).
     // "espaco": pró-labore definido e saldo do Espaço; "casa": saldo da conta pessoal (só Bia, Roberto e consultoria)
+    // Cardápio da gráfica (Vendas). A equipe lê; só a Bia e a consultoria mudam os preços.
+    match /config/precosGrafica {
+      allow read: if equipe();
+      allow write: if tem(['admin', 'consultor']) && request.resource.data.keys().hasOnly(['grupos', 'atualizadoEm', 'atualizadoPorEmail'])
+        && request.resource.data.grupos is list && request.resource.data.grupos.size() <= 20;
+    }
     match /configFinanceiro/{id} {
       allow read: if (id == 'espaco' && dre()) || dreCompleto();
       allow write: if dreCompleto();

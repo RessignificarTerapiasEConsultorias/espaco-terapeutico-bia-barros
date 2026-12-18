@@ -2,7 +2,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { verificarSessao, encerrar, vigiarSessao } from "./sessao.js?v=202612180354";
+import { verificarSessao, encerrar, vigiarSessao, sairDeTodos } from "./sessao.js?v=202612180422";
+import { montarCasca, NOMES } from "./casca.js?v=202612180422";
 
 export const app = initializeApp(window.FIREBASE_CONFIG);
 export const auth = getAuth(app);
@@ -34,27 +35,10 @@ const OLHO_ABERTO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden
 const OLHO_FECHADO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.8.7 5.2 1.6M22 12s-3.6 7-10 7c-2 0-3.8-.7-5.2-1.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 21L21 3" stroke="currentColor" stroke-width="2"/></svg>';
 
 function montarTopo(titulo, user, papel) {
-  const equipe = ["admin", "consultor", "recepcao"].includes(papel);
-  const links = (equipe ? [["clientes.html", "Clientes"], ["agenda.html", "Agenda"], ["vendas.html", "Vendas"]] : [["./", "Painel"]])
-    .concat(["admin", "consultor"].includes(papel) ? [["contratos.html", "Contratos"]] : [])
-    .concat(papel === "recepcao" ? [] : [["cobrancas.html", "Cobranças"]])
-    .concat(equipe || papel === "financeiro" ? [["dre.html", "DRE"]] : [])
-    .concat([["recibo.html", "Recibo"]]);
-  const h = document.createElement("header");
-  h.className = "topo";
-  h.innerHTML =
-    '<a href="./" class="marca"><img src="../img/logo-espaco.png" alt="" width="36" height="37"><span>' + esc(titulo) + "</span></a>" +
-    '<nav class="atalhos" aria-label="Módulos">' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + "</a>").join("") + "</nav>" +
-    '<div class="quem"><button type="button" class="olho' + (OCULTO ? " fechado" : "") + '" id="olhoValores" aria-pressed="' + OCULTO + '" title="' + (OCULTO ? "Mostrar os valores" : "Esconder os valores") + '" aria-label="' + (OCULTO ? "Mostrar os valores" : "Esconder os valores") + '">' + (OCULTO ? OLHO_FECHADO : OLHO_ABERTO) + '<span class="olho-txt">' + (OCULTO ? "Mostrar valores" : "Ocultar valores") + "</span></button>" +
-    "<span>" + esc(user.email) + '</span><button class="link" type="button" id="sairTopo">Sair</button></div>';
-  document.body.prepend(h);
-  h.querySelectorAll(".atalhos a").forEach((a) => { if (location.pathname.endsWith(a.getAttribute("href"))) a.classList.add("ativo"); });
-  $("sairTopo").addEventListener("click", () => signOut(auth).then(() => (location.href = "./")));
-  $("olhoValores").addEventListener("click", () => {
-    if (document.querySelector("dialog[open]") && !confirm("Trocar a visão dos valores recarrega a página. O que está aberto e não foi salvo se perde. Continuar?")) return;
-    try { localStorage.setItem("ocultarValores", OCULTO ? "0" : "1"); } catch (e) { /* sem armazenamento */ }
-    location.reload();
-  });
+  montarCasca({ papel, email: user.email, nome: NOMES[(user.email || "").toLowerCase()] || user.email, oculto: OCULTO,
+    sair: () => signOut(auth).then(() => (location.href = "./")),
+    sairTodos: async () => { if (!confirm("Sair deste e de todos os outros aparelhos? Todos vão precisar entrar de novo com a senha.")) return;
+      try { await sairDeTodos(auth, db); } catch (e) { await signOut(auth); } location.href = "./"; } });
   if (OCULTO) document.body.classList.add("valores-ocultos");
 }
 

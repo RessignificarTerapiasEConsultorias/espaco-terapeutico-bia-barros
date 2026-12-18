@@ -7,10 +7,11 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { desenharAniversarios } from "./aniversarios.js?v=202612180354";
-import { desenharHoje } from "./painel-hoje.js?v=202612180354";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612180354";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612180354";
+import { desenharAniversarios } from "./aniversarios.js?v=202612180422";
+import { montarCasca } from "./casca.js?v=202612180422";
+import { desenharHoje } from "./painel-hoje.js?v=202612180422";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612180422";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612180422";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -77,7 +78,17 @@ async function abrirPainel(user) {
   const papel = token.claims.papel || "pendente";
   window.__papel = papel;
   const nome = NOMES[(user.email || "").toLowerCase()] || "";
-  $("ola").textContent = nome ? "Olá, " + nome : "Olá";
+  const h = new Date().getHours(), saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  $("ola").textContent = nome ? saud + ", " + nome : saud;
+  $("hojeTxt").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const oculto = (() => { try { return localStorage.getItem("ocultarValores") === "1"; } catch (e) { return false; } })();
+  montarCasca({ papel, email: user.email, nome: nome || user.email, oculto,
+    sair: () => $("sair").click(), sairTodos: () => $("sairTodos").click(), trocarSenha: () => $("trocarSenha").click() });
+  if (oculto) document.body.classList.add("valores-ocultos");
+  // botão principal de cada um: Bia e Michelle agendam e vendem; Roberto lança
+  const eq = ["admin", "consultor", "recepcao"].includes(papel), fin = ["admin", "consultor", "recepcao", "financeiro"].includes(papel);
+  $("mdAcoes").innerHTML = (eq ? '<a class="btn contorno" href="vendas.html">+ Venda</a><a class="btn" href="agenda.html?novo=1">+ Agendar</a>'
+    : fin ? '<a class="btn" href="dre.html?aba=lancar">+ Lançar</a>' : "");
   $("quemSou").textContent = user.email;
   $("papelTxt").textContent = PAPEIS[papel] || PAPEIS.pendente;
   const meus = MODULOS.filter((m) => m.papeis.includes(papel));

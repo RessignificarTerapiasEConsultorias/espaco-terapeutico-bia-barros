@@ -14,7 +14,25 @@
   var visivel = function (el) { return !!el && el.getClientRects().length > 0; };
   var guarda = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
 
-  var S = { tour: null, ack: {}, aviso: null, ultimoId: null, ultimoScroll: 0, aberto: false };
+  var S = { tour: null, ack: {}, ordem: [], aviso: null, ultimoId: null, ultimoScroll: 0, aberto: false, pendente: null };
+  /* o que cada pessoa já aprendeu (✓ no Guia do sistema) e se já viu as boas-vindas — fica neste aparelho */
+  var lerLocal = function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+  var gravarLocal = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var feitos = function () { try { return JSON.parse(lerLocal('guia_feitos', '[]')) || []; } catch (e) { return []; } };
+  var marcarFeito = function (id) { var f = feitos(); if (f.indexOf(id) < 0) { f.push(id); gravarLocal('guia_feitos', JSON.stringify(f)); } };
+  window.GUIA_FEITOS = feitos;
+  /* 🔊 Ouvir: a voz do próprio aparelho lê o passo em voz alta */
+  var falar = function (html) {
+    try {
+      var sy = window.speechSynthesis; if (!sy) return;
+      sy.cancel();
+      var d = document.createElement('div'); d.innerHTML = html; var t = (d.textContent || '').replace(/\s+/g, ' ').trim();
+      var u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; u.rate = 0.95;
+      var vz = (sy.getVoices() || []).filter(function (v) { return /^pt(-|_)BR/i.test(v.lang); })[0]; if (vz) u.voice = vz;
+      sy.speak(u);
+    } catch (e) {}
+  };
+  var calar = function () { try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} };
   var raiz, foco, seta, card, menu, menuRaiz, botao, ultimoHTML = '';
   var SETA = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 4h14v20h9L24 44 8 24h9z" fill="#E9C46A" stroke="#3D4922" stroke-width="3" stroke-linejoin="round"/></svg>';
 
@@ -54,8 +72,11 @@
       var g = b.dataset.g, info = S.tour ? passoAtual() : null;
       if (g === 'proximo' && info && info.p) {
         if (info.p.exige && !info.p.exige()) { S.aviso = info.p.id; ultimoHTML = ''; }
-        else { S.ack[info.p.id] = true; S.aviso = null; salvar(); ultimoHTML = ''; }
-      } else if (g === 'menu') { encerrar(); abrirMenu(); }
+        else { S.ack[info.p.id] = true; S.ordem.push(info.p.id); S.aviso = null; salvar(); ultimoHTML = ''; calar(); }
+      } else if (g === 'pular' && info && info.p) { S.ack[info.p.id] = true; S.ordem.push(info.p.id); S.aviso = null; salvar(); ultimoHTML = ''; calar(); }
+      else if (g === 'voltar') { var ult = S.ordem.pop(); if (ult) delete S.ack[ult]; S.aviso = null; salvar(); ultimoHTML = ''; calar(); }
+      else if (g === 'ouvir') { var tx = card.querySelector('.guia-txt'), on = card.querySelector('.guia-onde'); falar((tx ? tx.innerHTML : '') + ' ' + (on ? on.innerHTML : '')); }
+      else if (g === 'menu') { encerrar(); abrirMenu(); }
       else if (g === 'fechar') encerrar();
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (S.aberto) fecharMenu(); else if (S.tour) encerrar(); } });
@@ -65,18 +86,20 @@
     var lista = roteiros();
     menu.innerHTML = '<div class="guia-topo"><h2>Orientação guiada</h2><button type="button" class="guia-x" aria-label="Fechar">×</button></div>' +
       '<p class="sub">' + (window.GUIA_SUB || 'O que você quer aprender agora? Eu te mostro passo a passo, com uma seta.') + '</p>' +
-      (lista.length ? lista.map(function (m) { return '<button type="button" class="guia-op" data-tour="' + m.id + '"><span class="i">' + m.i + '</span><span><b>' + m.t + '</b><small>' + m.s + '</small></span></button>'; }).join('')
-        : '<p class="sub">Ainda não há roteiros para o seu acesso nesta tela.</p>');
+      (lista.length ? lista.map(function (m) { var ok = feitos().indexOf(m.id) >= 0; return '<button type="button" class="guia-op' + (ok ? ' feito' : '') + '" data-tour="' + m.id + '"><span class="i">' + m.i + '</span><span><b>' + m.t + (ok ? ' <span class="guia-ok">✓ feito</span>' : '') + '</b><small>' + m.s + '</small></span></button>'; }).join('')
+        : '<p class="sub">Ainda não há roteiros para o seu acesso nesta tela.</p>') +
+      (location.pathname.indexOf('/guia.html') < 0 ? '<a class="guia-op guia-todos" href="guia.html"><span class="i">📚</span><span><b>Ver todos os roteiros</b><small>Guia do sistema: todas as telas, com ✓ no que você já fez</small></span></a>' : '');
     S.aberto = true; menuRaiz.hidden = false; botao.classList.remove('guia-ver'); raiz.hidden = true;
   }
   function fecharMenu() { S.aberto = false; menuRaiz.hidden = true; }
   function iniciar(id) {
-    fecharMenu(); S.tour = id; S.ack = {}; S.aviso = null; S.ultimoId = null; ultimoHTML = '';
+    fecharMenu(); S.tour = id; S.ack = {}; S.ordem = []; S.aviso = null; S.ultimoId = null; ultimoHTML = ''; S.concluiu = false;
     var r = roteiro(id); if (r && r.aoIniciar) try { r.aoIniciar(); } catch (e) {}
     salvar(); raiz.hidden = false;
   }
-  function encerrar() { S.tour = null; S.ack = {}; salvar(); raiz.hidden = true; ultimoHTML = ''; }
-  function salvar() { guarda('guia_bia_' + location.pathname, S.tour ? JSON.stringify({ tour: S.tour, ack: S.ack }) : null); }
+  function encerrar() { S.tour = null; S.ack = {}; S.ordem = []; salvar(); raiz.hidden = true; ultimoHTML = ''; calar(); }
+  function salvar() { guarda('guia_bia_' + location.pathname, S.tour ? JSON.stringify({ tour: S.tour, ack: S.ack, ordem: S.ordem }) : null); }
+  window.GUIA_INICIAR = function (id) { iniciar(id); };
 
   /* ---------- passo da vez ---------- */
   function resolver(p) {
@@ -104,19 +127,23 @@
 
   function desenharCartao(info) {
     var r = roteiro(S.tour) || {};
-    var topo = info.p ? 'Passo ' + info.n + ' de ' + info.total : 'Concluído';
+    var topo = (r.i ? r.i + ' ' : '') + (r.t || '') + ' · ' + (info.p ? 'passo ' + info.n + ' de ' + info.total : 'concluído ✓');
+    var pct = info.total ? Math.round(((info.p ? info.n - 1 : info.total) / info.total) * 100) : 100;
     var t = info.p ? txt(info.p.texto) : (txt(r.fim) || 'Pronto! 🎉');
     if (info.p && info.p.exige && S.aviso === info.p.id && !info.p.exige()) t += '<br><span class="guia-erro">⚠ ' + info.p.exigeMsg + '</span>';
     var onde = info.p ? txt(info.p.onde) : txt(r.ondeFim);
     var bts = '';
     if (info.p) {
-      if (info.p.manual) bts += '<button type="button" class="guia-btn" data-g="proximo">' + (info.p.manualT || 'Próximo') + '</button>';
+      if (info.p.manual) bts += '<button type="button" class="guia-btn" data-g="proximo">' + (info.p.manualT || 'Próximo ▶') + '</button>';
+      if (S.ordem.length) bts += '<button type="button" class="guia-btn sec" data-g="voltar">◀ Voltar</button>';
+      bts += '<button type="button" class="guia-btn sec" data-g="ouvir" title="Ler em voz alta">🔊 Ouvir</button>';
+      if (!info.p.manual) bts += '<button type="button" class="guia-btn fraco" data-g="pular">Pular este passo</button>';
       bts += '<button type="button" class="guia-btn fraco" data-g="menu">Outro assunto</button>';
     } else {
-      bts += '<button type="button" class="guia-btn" data-g="menu">Voltar ao menu</button><button type="button" class="guia-btn fraco" data-g="fechar">Fechar</button>';
+      bts += '<button type="button" class="guia-btn" data-g="menu">Ver outros roteiros</button><a class="guia-btn sec" href="guia.html">📚 Guia do sistema</a><button type="button" class="guia-btn fraco" data-g="fechar">Fechar</button>';
     }
     var html = '<div class="guia-topo"><span class="guia-passo">' + topo + '</span><button type="button" class="guia-x" data-g="fechar" aria-label="Fechar a orientação">×</button></div>' +
-      '<p class="guia-txt">' + t + '</p>' + (onde ? '<p class="guia-onde">' + onde + '</p>' : '') + '<div class="guia-acoes">' + bts + '</div>';
+      '<div class="guia-barra"><i style="width:' + pct + '%"></i></div><p class="guia-txt">' + t + '</p>' + (onde ? '<p class="guia-onde">' + onde + '</p>' : '') + '<div class="guia-acoes">' + bts + '</div>';
     if (html !== ultimoHTML) { card.innerHTML = html; ultimoHTML = html; }
   }
 
@@ -153,10 +180,17 @@
     if (!botao) return;
     lugarCerto();
     var pode = pronta() && roteiros().length > 0;
+    // abrir um roteiro direto pelo link (vindo do Guia do sistema: pagina.html?guia=ID)
+    if (S.pendente && pronta() && !S.tour) { var pid = S.pendente; S.pendente = null; if (roteiros().some(function (r) { return r.id === pid; })) iniciar(pid); }
+    // boas-vindas: no primeiro acesso de cada pessoa, a trilha "Primeiros passos" abre sozinha no "O meu dia"
+    if (pronta() && !S.tour && !S.aberto && lerLocal('guia_boasvindas', '') !== '1' && roteiros().some(function (r) { return r.id === 'pp-meudia'; })) {
+      gravarLocal('guia_boasvindas', '1'); iniciar('pp-meudia');
+    }
     botao.classList.toggle('guia-ver', !!(pode && !S.aberto && !S.tour && !$('dialog[open]')));
     if (!S.tour || !pronta()) { raiz.hidden = true; return; }
     raiz.hidden = false;
     var info = passoAtual();
+    if (!info.p && !S.concluiu) { S.concluiu = true; marcarFeito(S.tour); }
     desenharCartao(info);
     var el = resolver(info.p);
     var centro = !info.p || !!info.p.centro || !el;
@@ -166,7 +200,8 @@
 
   var comecar = function () {
     montar();
-    try { var s = JSON.parse(guarda('guia_bia_' + location.pathname) || 'null'); if (s && s.tour) { S.tour = s.tour; S.ack = s.ack || {}; } } catch (e) {}
+    try { var s = JSON.parse(guarda('guia_bia_' + location.pathname) || 'null'); if (s && s.tour) { S.tour = s.tour; S.ack = s.ack || {}; S.ordem = s.ordem || []; } } catch (e) {}
+    try { var pg = new URLSearchParams(location.search).get('guia'); if (pg) { S.pendente = pg; S.tour = null; } } catch (e) {}
     setInterval(laco, 150);
     window.addEventListener('scroll', laco, { passive: true });
     window.addEventListener('resize', laco);

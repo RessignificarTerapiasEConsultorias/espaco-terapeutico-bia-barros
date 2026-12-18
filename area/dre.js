@@ -3,9 +3,9 @@
      Michelle lança o dia a dia; contas restritas (palestras, NR-1, imersões) ficam só com Bia, Roberto e consultoria.
    - Casa (dre.html?livro=casa): renda e gastos pessoais. Só Bia, Roberto e consultoria.
    O pró-labore sai do Espaço (despesa) e entra na Casa (renda) numa gravação só. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612180354";
-import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612180354";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612180354";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612180422";
+import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612180422";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612180422";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, deleteDoc, setDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -111,6 +111,8 @@ document.querySelectorAll(".aba").forEach((b) => b.addEventListener("click", () 
   document.querySelectorAll("[data-painel]").forEach((s) => { s.hidden = s.dataset.painel !== aba; });
   desenharTudo();
 }));
+// o menu abre direto numa aba (dre.html?aba=dre)
+{ const pedida = new URLSearchParams(location.search).get("aba"); const b = pedida && document.querySelector('.aba[data-aba="' + pedida + '"]'); if (b && !b.hidden) b.click(); }
 
 /* ---------- plano de contas ---------- */
 function montarPlano(plano) {
