@@ -14,7 +14,7 @@
   var visivel = function (el) { return !!el && el.getClientRects().length > 0; };
   var guarda = function (k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; };
 
-  var S = { tour: null, ack: {}, ordem: [], aviso: null, ultimoId: null, ultimoScroll: 0, aberto: false, pendente: null };
+  var S = { tour: null, ack: {}, cliques: {}, ordem: [], aviso: null, ultimoId: null, ultimoScroll: 0, aberto: false, pendente: null };
   /* o que cada pessoa já aprendeu (✓ no Guia do sistema) e se já viu as boas-vindas — fica neste aparelho */
   var lerLocal = function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
   var gravarLocal = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -74,11 +74,20 @@
         if (info.p.exige && !info.p.exige()) { S.aviso = info.p.id; ultimoHTML = ''; }
         else { S.ack[info.p.id] = true; S.ordem.push(info.p.id); S.aviso = null; salvar(); ultimoHTML = ''; calar(); }
       } else if (g === 'pular' && info && info.p) { S.ack[info.p.id] = true; S.ordem.push(info.p.id); S.aviso = null; salvar(); ultimoHTML = ''; calar(); }
-      else if (g === 'voltar') { var ult = S.ordem.pop(); if (ult) delete S.ack[ult]; S.aviso = null; salvar(); ultimoHTML = ''; calar(); }
+      else if (g === 'voltar') { var ult = S.ordem.pop(); if (ult) { delete S.ack[ult]; delete S.cliques[ult]; } S.aviso = null; salvar(); ultimoHTML = ''; calar(); }
       else if (g === 'ouvir') { var tx = card.querySelector('.guia-txt'), on = card.querySelector('.guia-onde'); falar((tx ? tx.innerHTML : '') + ' ' + (on ? on.innerHTML : '')); }
       else if (g === 'menu') { encerrar(); abrirMenu(); }
       else if (g === 'fechar') encerrar();
+      else if (/^b\d+$/.test(g) && info && info.p && info.p.botoes) { var bt = info.p.botoes[+g.slice(1)]; if (bt && bt.fn) try { bt.fn(); } catch (e2) {} ultimoHTML = ''; }
     });
+    document.addEventListener('click', function (e) {
+      if (!S.tour || raiz.contains(e.target)) return;
+      var r = roteiro(S.tour); if (!r) return;
+      r.passos().forEach(function (p) {
+        if (!p.clique || S.ack[p.id] || (p.so && !p.so())) return;
+        var el = resolver(p); if (el && el.contains(e.target)) S.cliques[p.id] = Date.now();
+      });
+    }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (S.aberto) fecharMenu(); else if (S.tour) encerrar(); } });
   }
 
@@ -93,7 +102,7 @@
   }
   function fecharMenu() { S.aberto = false; menuRaiz.hidden = true; }
   function iniciar(id) {
-    fecharMenu(); S.tour = id; S.ack = {}; S.ordem = []; S.aviso = null; S.ultimoId = null; ultimoHTML = ''; S.concluiu = false;
+    fecharMenu(); S.tour = id; S.ack = {}; S.cliques = {}; S.ordem = []; S.aviso = null; S.ultimoId = null; ultimoHTML = ''; S.concluiu = false;
     var r = roteiro(id); if (r && r.aoIniciar) try { r.aoIniciar(); } catch (e) {}
     salvar(); raiz.hidden = false;
   }
@@ -114,9 +123,30 @@
   function passoAtual() {
     var r = roteiro(S.tour); if (!r) return { p: null, n: 0, total: 0 };
     var todos = r.passos().filter(function (p) { return !p.so || p.so(); });
+    /* tocou no botão que fecha um trecho (ex.: Salvar) e deu certo: os passos anteriores daquele trecho contam como feitos */
+    for (var j = todos.length - 1; j >= 0; j--) {
+      var pe = todos[j];
+      if (pe.encerra && !S.ack[pe.id] && S.cliques[pe.id] && (!pe.depois || pe.depois())) {
+        for (var m = j; m >= 0 && (m === j || !todos[m].nav); m--) if (!S.ack[todos[m].id]) { S.ack[todos[m].id] = true; S.ordem.push(todos[m].id); }
+        salvar(); break;
+      }
+    }
     for (var i = 0; i < todos.length; i++) {
       var p = todos[i];
+      /* passo de navegação ("vá para a aba X"): vale para os passos seguintes até o próximo de navegação.
+         Enquanto algum deles faltar, se a pessoa não estiver na tela certa, o guia volta a pedir para ir até ela. */
+      if (p.nav) {
+        var faltaTrecho = false;
+        for (var k = i + 1; k < todos.length && !todos[k].nav; k++) {
+          if (!S.ack[todos[k].id] && !(todos[k].feito && todos[k].feito() && todos[k].fixo)) { faltaTrecho = true; break; }
+          if (todos[k].encerra) break;               // depois do "Salvar" a janela fecha: o que vem depois não depende dela
+        }
+        if (faltaTrecho && !(p.feito && p.feito())) return { p: p, n: i + 1, total: todos.length };
+        continue;
+      }
       if (S.ack[p.id]) continue;
+      /* passo "toque no botão": conta como feito quando a pessoa toca nele (e, se houver, quando "depois" confirmar que deu certo) */
+      if (p.clique && S.cliques[p.id] && (!p.depois || p.depois())) { S.ack[p.id] = true; S.ordem.push(p.id); salvar(); continue; }
       if (p.quando && !p.quando()) continue;          // conta no total, mas só vale quando a situação existir (ex.: janela aberta)
       if (p.feito && p.feito()) { if (p.fixo) { S.ack[p.id] = true; salvar(); } continue; }
       return { p: p, n: i + 1, total: todos.length };
@@ -136,8 +166,10 @@
     if (info.p) {
       if (info.p.manual) bts += '<button type="button" class="guia-btn" data-g="proximo">' + (info.p.manualT || 'Próximo ▶') + '</button>';
       if (S.ordem.length) bts += '<button type="button" class="guia-btn sec" data-g="voltar">◀ Voltar</button>';
+      (info.p.botoes || []).forEach(function (bt, k) { bts += '<button type="button" class="guia-btn' + (k ? ' sec' : '') + '" data-g="b' + k + '">' + bt.t + '</button>'; });
       bts += '<button type="button" class="guia-btn sec" data-g="ouvir" title="Ler em voz alta">🔊 Ouvir</button>';
-      if (!info.p.manual) bts += '<button type="button" class="guia-btn fraco" data-g="pular">Pular este passo</button>';
+      // passo de "vá para tal tela/aba" não se pula: sem ele os próximos não fazem sentido
+      if (!info.p.manual && !info.p.nav) bts += '<button type="button" class="guia-btn fraco" data-g="pular">Pular este passo</button>';
       bts += '<button type="button" class="guia-btn fraco" data-g="menu">Outro assunto</button>';
     } else {
       bts += '<button type="button" class="guia-btn" data-g="menu">Ver outros roteiros</button><a class="guia-btn sec" href="guia.html">📚 Guia do sistema</a><button type="button" class="guia-btn fraco" data-g="fechar">Fechar</button>';
