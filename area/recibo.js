@@ -1,6 +1,6 @@
 /* Recibo: preenchimento, valor por extenso, dados do cadastro, PDF e impressão. Nada é salvo no banco. */
-import { db, $, esc, exigirAcesso, lerValor, mascaraTel, numeroCliente, aviso } from "./comum.js?v=202612180422";
-import { collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { db, $, esc, exigirAcesso, lerValor, mascaraTel, numeroCliente, aviso } from "./comum.js?v=202612211408";
+import { collection, getDocs, getDoc, doc, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const { papel } = await exigirAcesso(["admin", "consultor", "recepcao", "financeiro", "pendente"], "Recibo");
 
@@ -78,19 +78,47 @@ if (["admin", "consultor", "recepcao"].includes(papel)) {
     const clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" }));
     const rotulo = (c) => numeroCliente(c.numero) + " · " + c.nome;
-    $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(rotulo(c)) + '">').join("");
+    // na lista aparece também o responsável e o apelido, para achar por qualquer um deles
+    $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(rotulo(c)) + '"' +
+      ((c.responsavel || c.apelido) ? ' label="' + esc(rotulo(c) + " — " + [c.responsavel ? "resp.: " + c.responsavel : "", c.apelido || ""].filter(Boolean).join(" · ")) + '"' : "") + ">").join("");
     $("caixaCliente").hidden = !clientes.length;
-    $("cliente").addEventListener("change", () => {
+    const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+    $("cliente").addEventListener("change", async () => {
       const c = clientes.find((x) => rotulo(x) === $("cliente").value.trim());
       if (!c) return;
-      // quem paga costuma ser o responsável, quando há
-      $("nome").value = c.responsavel || c.nome || "";
-      $("paciente").value = c.responsavel ? c.nome || "" : "";
+      // quem paga é o responsável, quando há; senão o próprio paciente
+      const pagaResp = !!c.responsavel;
+      $("nome").value = pagaResp ? c.responsavel : c.nome || "";
+      $("documento").value = (pagaResp ? c.cpfResponsavel : c.cpf) || "";
+      $("paciente").value = pagaResp ? c.nome || "" : "";
       $("telefone").value = c.whatsapp || "";
-      if (c.interesse) document.querySelectorAll('input[name=ref]').forEach((x) => {
-        if (c.interesse.startsWith(x.value)) x.checked = true;
-      });
-      aviso("Dados de " + c.nome + " preenchidos. Confira o CPF.");
+      document.querySelectorAll("input[name=ref]").forEach((x) => { x.checked = !!(c.interesse && c.interesse.startsWith(x.value)); });
+      // as sessões do mês deste cliente (Agenda): datas e serviço na descrição, o mês no período
+      const hoje = new Date(), mes = hoje.getFullYear() + "-" + String(hoje.getMonth() + 1).padStart(2, "0");
+      let sessoes = [];
+      try {
+        sessoes = (await getDocs(query(collection(db, "agenda"), where("clienteId", "==", c.id)))).docs.map((d) => ({ id: d.id, ...d.data() }))
+          .filter((x) => x.data && x.data.startsWith(mes) && x.tipo !== "compromisso" && !["Cancelado"].includes(x.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+      } catch (e) { /* sem agenda: segue */ }
+      if (sessoes.length) {
+        const serv = [...new Set(sessoes.map((x) => x.servico).filter(Boolean))].join(", ");
+        $("descricao").value = sessoes.length + (sessoes.length === 1 ? " sessão" : " sessões") + (serv ? " de " + serv : "") + ": " +
+          sessoes.map((x) => x.data.slice(8, 10) + "/" + x.data.slice(5, 7) + (x.status === "Faltou" ? " (falta)" : "")).join(", ") + ".";
+        $("periodo").value = MESES[hoje.getMonth()] + " de " + hoje.getFullYear();
+        if (!c.interesse) document.querySelectorAll("input[name=ref]").forEach((x) => { if (serv.startsWith(x.value)) x.checked = true; });
+      }
+      // valor combinado: só quem vê valores (Bia e consultoria)
+      if (["admin", "consultor"].includes(papel)) {
+        try {
+          const v = await getDoc(doc(db, "valoresClientes", c.id));
+          const vc = v.exists() ? Number(v.data().valorCombinado) || 0 : 0;
+          if (vc && !lerValor($("valor").value)) { const t = vc.toLocaleString("pt-BR", { minimumFractionDigits: 2 }); $("valor").value = t; $("valorTopo").value = t; sincronizarValor("valor"); }
+        } catch (e) { /* sem acesso: segue */ }
+      }
+      const falta = [];
+      if (!$("documento").value) falta.push(pagaResp ? "o CPF do responsável" : "o CPF");
+      aviso(falta.length ? "Dados de " + c.nome + " preenchidos. Falta " + falta.join(" e ") + " no cadastro: complete em Clientes para vir sozinho da próxima vez."
+        : "Dados de " + c.nome + " preenchidos" + (sessoes.length ? ", com " + (sessoes.length === 1 ? "a sessão do mês" : "as " + sessoes.length + " sessões do mês") : "") + ". Confira e baixe.", falta.length > 0);
     });
   } catch (e) { /* sem acesso ao cadastro: segue sem a busca */ }
 }

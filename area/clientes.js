@@ -1,7 +1,7 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612180422";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612180422";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612180422";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612211408";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612211408";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612211408";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -56,7 +56,7 @@ function filtrados() {
       || semAcento(c.responsavel).includes(b)
       || semAcento(c.apelido).includes(b)
       || semAcento(c.bairro).includes(b)
-      || (bd && (soDigitos(c.whatsapp).includes(bd) || String(c.numero) === String(Number(bd))));
+      || (bd && bd.length >= 3 && (soDigitos(c.cpf).includes(bd) || soDigitos(c.cpfResponsavel).includes(bd))) || (bd && (soDigitos(c.whatsapp).includes(bd) || String(c.numero) === String(Number(bd))));
   }).sort(ORDENS[$("ordem").value] || comparaNome);
 }
 
@@ -88,9 +88,13 @@ $("lista").addEventListener("click", (e) => { const b = e.target.closest(".item"
 $("novo").addEventListener("click", () => abrir(null));
 document.querySelectorAll("[data-fechar]").forEach((b) => b.addEventListener("click", () => $("dlg").close()));
 
-const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "responsavel", "apelido", "cep", "endereco", "numeroEnd", "complemento", "bairro", "cidade",
+const CAMPOS = ["nome", "whatsapp", "email", "nascimento", "cpf", "responsavel", "cpfResponsavel", "apelido", "cep", "endereco", "numeroEnd", "complemento", "bairro", "cidade",
   "origem", "origemDetalhe", "interesse", "status", "observacao"];
 const CAMPOS_VALOR = ["valorCombinado", "cobranca", "motivoDesconto"];
+
+/* CPF: põe os pontos e o traço enquanto digita (000.000.000-00) */
+const mascaraCpf = (v) => { const d = soDigitos(v).slice(0, 11); return d.length > 9 ? d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6, 9) + "-" + d.slice(9) : d.length > 6 ? d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6) : d.length > 3 ? d.slice(0, 3) + "." + d.slice(3) : d; };
+["cpf", "cpfResponsavel"].forEach((id) => $(id).addEventListener("input", () => { $(id).value = mascaraCpf($(id).value); }));
 
 /* CEP: preenche rua, bairro e cidade pelo ViaCEP (só o CEP sai do site). */
 $("cep").addEventListener("input", async () => {

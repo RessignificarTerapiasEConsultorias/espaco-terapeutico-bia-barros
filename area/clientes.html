@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612180422">
-<link rel="stylesheet" href="guia.css?v=202612180422">
+<link rel="stylesheet" href="area.css?v=202612211408">
+<link rel="stylesheet" href="guia.css?v=202612211408">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -49,7 +49,9 @@
       <label>WhatsApp *<input id="whatsapp" inputmode="tel" placeholder="(22) 99999-9999" maxlength="16"></label>
       <label>E-mail<input id="email" type="email" maxlength="120"></label>
       <label>Data de nascimento<input id="nascimento" type="date"></label>
+      <label>CPF do paciente<input id="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"><small>Vai sozinho para o recibo.</small></label>
       <label>Responsável financeiro (se for criança)<input id="responsavel" maxlength="120" placeholder="Quem assina o contrato e paga"><small>Se o próprio paciente paga, deixe em branco.</small></label>
+      <label>CPF do responsável<input id="cpfResponsavel" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"><small>É o CPF que sai no recibo quando o responsável paga.</small></label>
       <label>Apelido / como chamamos (opcional)<input id="apelido" maxlength="60" placeholder="Ex.: mãe do Miguel, Cláudia do Salete"><small>Aparece na Agenda e ajuda a achar na busca.</small></label>
       <p class="largo subtitulo-form">Endereço</p>
       <label>CEP<input id="cep" inputmode="numeric" maxlength="9" placeholder="28010-000" autocomplete="postal-code"><small id="cepInfo">Digite o CEP para preencher rua, bairro e cidade.</small></label>
@@ -85,9 +87,9 @@
   </form>
 </dialog>
 
-<script src="../firebase-config.js?v=202612180422"></script>
-<script type="module" src="clientes.js?v=202612180422"></script>
-<script src="guia-roteiros.js?v=202612180422"></script>
-<script src="guia.js?v=202612180422"></script>
+<script src="../firebase-config.js?v=202612211408"></script>
+<script type="module" src="clientes.js?v=202612211408"></script>
+<script src="guia-roteiros.js?v=202612211408"></script>
+<script src="guia.js?v=202612211408"></script>
 </body>
 </html>

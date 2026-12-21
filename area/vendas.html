@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612180422">
-<link rel="stylesheet" href="guia.css?v=202612180422">
+<link rel="stylesheet" href="area.css?v=202612211408">
+<link rel="stylesheet" href="guia.css?v=202612211408">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -60,18 +60,30 @@
     </section>
 
     <!-- VENDAS DO DIA -->
-    <section class="painel-caixa" aria-labelledby="tDia">
-      <div class="navdata">
-        <button type="button" class="btn contorno peq" id="ant" aria-label="Dia anterior">‹</button>
+    <section class="painel-caixa relatorio-vendas" aria-labelledby="tDia" id="relatorio">
+      <div class="alterna largo-total nao-imprimir" role="group" aria-label="Ver por" id="visoes">
+        <button type="button" data-visao="dia" class="ativo">Dia</button><button type="button" data-visao="semana">Semana</button><button type="button" data-visao="mes">Mês</button><button type="button" data-visao="periodo">Período</button>
+      </div>
+      <div class="navdata nao-imprimir" id="navData">
+        <button type="button" class="btn contorno peq" id="ant" aria-label="Anterior">‹</button>
         <input type="date" id="dia" aria-label="Escolher dia">
-        <button type="button" class="btn contorno peq" id="prox" aria-label="Próximo dia">›</button>
+        <button type="button" class="btn contorno peq" id="prox" aria-label="Próximo">›</button>
         <button type="button" class="btn contorno peq" id="hoje">Hoje</button>
       </div>
-      <h2 id="tDia">Vendas do dia</h2>
-      <div class="resumo-caixas">
-        <div><small>Total do dia</small><b id="totDia">R$ 0,00</b></div>
-        <div><small>Total do mês</small><b id="totMes">R$ 0,00</b></div>
+      <div class="navdata nao-imprimir" id="navPeriodo" hidden>
+        <label>De <input type="date" id="de"></label><label>até <input type="date" id="ate"></label>
       </div>
+      <h2 id="tDia">Vendas do dia</h2>
+      <div class="resumo-caixas tres">
+        <div><small id="rotTot">Total do dia</small><b id="totDia">R$ 0,00</b></div>
+        <div><small>Vendas</small><b id="nVendas">0</b></div>
+        <div><small id="rotMes">Total do mês</small><b id="totMes">R$ 0,00</b></div>
+      </div>
+      <div class="rel-acoes nao-imprimir">
+        <button type="button" class="btn contorno peq" id="exportar">⬇ Baixar planilha (Excel)</button>
+        <button type="button" class="btn contorno peq" id="imprimirRel">🖨 Imprimir / PDF</button>
+      </div>
+      <div class="top-itens" id="topItens" hidden></div>
       <p class="ajuda" id="porForma"></p>
       <div class="origens" id="origensMes" hidden></div>
       <div id="lista" class="lista"></div>
@@ -89,9 +101,9 @@
   </section>
 </main>
 
-<script src="../firebase-config.js?v=202612180422"></script>
-<script type="module" src="vendas.js?v=202612180422"></script>
-<script src="guia-roteiros.js?v=202612180422"></script>
-<script src="guia.js?v=202612180422"></script>
+<script src="../firebase-config.js?v=202612211408"></script>
+<script type="module" src="vendas.js?v=202612211408"></script>
+<script src="guia-roteiros.js?v=202612211408"></script>
+<script src="guia.js?v=202612211408"></script>
 </body>
 </html>

@@ -189,8 +189,8 @@
     passos: function () {
       return [
         { id: 'cli', alvo: '#cliente', manual: true, so: function () { var c = q('#caixaCliente'); return !!c && c.getClientRects().length > 0; },
-          texto: 'Se for cliente cadastrado, escolha aqui: nome, documento, telefone e valor combinado entram sozinhos.',
-          onde: 'Os dados vêm do módulo Clientes. Nada do recibo é guardado no sistema: o recibo é o PDF que você baixar.' },
+          texto: 'Se for cliente cadastrado, comece a digitar o nome (ou o nome do responsável) e escolha na lista. Entram sozinhos: <b>quem paga e o CPF</b> (o responsável, se houver), o paciente, o telefone, o serviço e <b>as sessões do mês com as datas</b>.',
+          onde: 'Os dados vêm do cadastro em Clientes. Se faltar o CPF, o sistema avisa: complete o cadastro e da próxima vez ele vem sozinho.' },
         { id: 'num', alvo: '#numero', manual: true, texto: 'Número do recibo. Tudo o que está sublinhado na folha pode ser clicado e editado.' },
         { id: 'nome', alvo: '#nome', manual: true, texto: 'Quem pagou: <b>nome</b>, CPF/CNPJ e telefone. Se o atendido for outra pessoa (ex.: filho), preencha o paciente.' },
         { id: 'valor', alvo: '#valor', manual: true, texto: 'Digite o <b>valor</b>.',
@@ -580,6 +580,19 @@
         { id: 'corr', centro: true, manual: true, texto: 'Corrija itens, valores, forma de pagamento ou cliente e toque em <b>Salvar correção</b>. Para desistir, toque em <b>Desistir da correção</b>.' },
         { id: 'ap', alvo: '#lista .apagar || #lista .cancelar', manual: true, so: function () { return !!q('#lista .apagar, #lista .cancelar'); },
           texto: 'Lançou por engano? Até 24 horas depois aparece <b>Apagar</b> nas vendas que você mesma lançou. Depois disso, use <b>Cancelar</b>: a venda fica riscada e sai dos totais.' }
+      ];
+    }
+  });
+  R.push({
+    id: 'vd-relatorio', i: '📊', t: 'Ver as vendas da semana, do mês ou de um período e baixar', s: 'Totais, mais vendidos, planilha (Excel) e PDF',
+    papeis: EQUIPE, so: function () { return pagina('vendas'); },
+    passos: function () {
+      return [
+        { id: 'vis', alvo: '#visoes', manual: true, texto: 'Escolha como ver: <b>Dia</b>, <b>Semana</b>, <b>Mês</b> ou <b>Período</b> (de uma data até outra).' },
+        { id: 'nav', alvo: '#navData || #navPeriodo', manual: true, texto: 'As setas ‹ › andam um dia, uma semana ou um mês. No Período, escolha as duas datas.' },
+        { id: 'tot', alvo: '#totDia', manual: true, texto: 'O <b>total do período</b>, quantas vendas e, embaixo, quanto entrou em cada forma de pagamento. Na semana e no mês aparecem também os <b>mais vendidos</b>.' },
+        { id: 'xls', alvo: '#exportar', manual: true, texto: 'A Bia pediu as vendas? Toque em <b>Baixar planilha (Excel)</b>: baixa um arquivo com cada venda do período (data, itens, forma, cliente e valor) e o total no fim.' },
+        { id: 'pdf', alvo: '#imprimirRel', manual: true, manualT: 'Entendi ✓', texto: 'Ou toque em <b>Imprimir / PDF</b> para imprimir ou salvar o resumo em PDF e mandar pelo WhatsApp.' }
       ];
     }
   });

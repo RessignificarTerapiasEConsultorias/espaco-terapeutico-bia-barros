@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612180422";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612180422";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612180422";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612180422";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612211408";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612211408";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612211408";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612211408";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -279,54 +279,112 @@ $("listaReceber").addEventListener("click", async (e) => {
 });
 
 /* ---------- vendas do dia e do mês ---------- */
+/* ---------- vendas por dia, semana, mês ou período (com planilha e PDF) ---------- */
+let visao = "dia", de = "", ate = "", faixa = "";
+const inicioSemana = (iso) => { const d = new Date(iso + "T12:00"); return somaDias(iso, -((d.getDay() + 6) % 7)); };
+const fimMes = (mes) => { const [a, m] = mes.split("-").map(Number); return mes + "-" + String(new Date(a, m, 0).getDate()).padStart(2, "0"); };
+function periodo() {
+  if (visao === "semana") { const i = inicioSemana(dia); return [i, somaDias(i, 6)]; }
+  if (visao === "mes") return [dia.slice(0, 7) + "-01", fimMes(dia.slice(0, 7))];
+  if (visao === "periodo" && de && ate) return de <= ate ? [de, ate] : [ate, de];
+  return [dia, dia];
+}
+const dm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+function tituloPeriodo() {
+  const [i, f] = periodo();
+  if (visao === "dia") return dia === hojeISO() ? "Vendas de hoje" : "Vendas de " + dataBonita(dia);
+  if (visao === "semana") return "Vendas da semana · " + dm(i) + " a " + dm(f);
+  if (visao === "mes") return "Vendas de " + MESES[+dia.slice(5, 7) - 1] + " de " + dia.slice(0, 4);
+  return "Vendas de " + dataBonita(i, false) + " a " + dataBonita(f, false);
+}
 function carregar() {
   $("dia").value = dia;
-  $("tDia").textContent = dia === hojeISO() ? "Vendas de hoje" : "Vendas de " + dataBonita(dia);
-  const mes = dia.slice(0, 7);
-  if (mes !== mesCarregado) {
-    mesCarregado = mes;
-    if (pararMes) pararMes();
-    const filtro = [where("data", ">=", mes + "-01"), where("data", "<=", mes + "-31")];
-    if (soProdutos) filtro.unshift(where("restrito", "==", false));
-    pararMes = onSnapshot(query(collection(db, "vendas"), ...filtro), (snap) => {
-      doMes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      desenhar();
-    }, (e) => { $("lista").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });
-  } else desenhar();
+  $("navData").hidden = visao === "periodo"; $("navPeriodo").hidden = visao !== "periodo";
+  document.querySelectorAll("#visoes [data-visao]").forEach((b) => b.classList.toggle("ativo", b.dataset.visao === visao));
+  const [i, f] = periodo(), mes = (visao === "periodo" ? i : dia).slice(0, 7);
+  const ini = i < mes + "-01" ? i : mes + "-01", fim = f > fimMes(mes) ? f : fimMes(mes);   // o período e o mês inteiro (para o total do mês)
+  if (ini + fim === faixa) { desenhar(); return; }
+  faixa = ini + fim;
+  if (pararMes) pararMes();
+  const filtro = [where("data", ">=", ini), where("data", "<=", fim)];
+  if (soProdutos) filtro.unshift(where("restrito", "==", false));
+  pararMes = onSnapshot(query(collection(db, "vendas"), ...filtro), (snap) => {
+    doMes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    desenhar();
+  }, (e) => { $("lista").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });
 }
+const doPeriodo = () => { const [i, f] = periodo(); return doMes.filter((v) => v.data >= i && v.data <= f); };
+const itensTxt = (v) => (v.itens || []).map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao).join(", ");
 
 function desenhar() {
-  const validas = doMes.filter((v) => v.status !== "cancelada");
-  const doDia = doMes.filter((v) => v.data === dia).sort((a, b) => b.hora.localeCompare(a.hora));
-  const validasDia = doDia.filter((v) => v.status !== "cancelada");
-  $("totDia").textContent = moeda(validasDia.reduce((s, v) => s + v.total, 0));
-  $("totMes").textContent = moeda(validas.reduce((s, v) => s + v.total, 0));
+  const [i, f] = periodo(), mes = (visao === "periodo" ? i : dia).slice(0, 7);
+  const lista = doPeriodo().sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+  const validas = lista.filter((v) => v.status !== "cancelada");
+  const doMesTodo = doMes.filter((v) => v.data.slice(0, 7) === mes && v.status !== "cancelada");
+  $("tDia").textContent = tituloPeriodo();
+  $("rotTot").textContent = { dia: "Total do dia", semana: "Total da semana", mes: "Total do mês", periodo: "Total do período" }[visao];
+  $("totDia").textContent = moeda(validas.reduce((s, v) => s + v.total, 0));
+  $("nVendas").textContent = validas.length + (lista.length > validas.length ? " (+" + (lista.length - validas.length) + " canc.)" : "");
+  $("rotMes").textContent = "Total de " + MESES[+mes.slice(5, 7) - 1];
+  $("totMes").textContent = moeda(doMesTodo.reduce((s, v) => s + v.total, 0));
   const porForma = {};
-  validasDia.forEach((v) => { porForma[v.forma] = (porForma[v.forma] || 0) + v.total; });
-  $("porForma").textContent = Object.keys(porForma).length
-    ? Object.entries(porForma).map(([f, t]) => f + ": " + moeda(t)).join(" · ") : "";
-  // como conheceram (mês inteiro): qual divulgação está trazendo gente
+  validas.forEach((v) => { porForma[v.forma] = (porForma[v.forma] || 0) + v.total; });
+  $("porForma").textContent = Object.keys(porForma).length ? Object.entries(porForma).map(([fo, t]) => fo + ": " + moeda(t)).join(" · ") : "";
+  // itens mais vendidos no período (quantidade e valor)
+  const itens = {};
+  validas.forEach((v) => (v.itens || []).forEach((it) => { const k = it.descricao; itens[k] = itens[k] || [0, 0]; itens[k][0] += Number(it.qtd) || 0; itens[k][1] += (Number(it.qtd) || 0) * (Number(it.unit) || 0); }));
+  const top = Object.entries(itens).sort((a, b) => b[1][1] - a[1][1]).slice(0, 8);
+  $("topItens").hidden = visao === "dia" || !top.length;
+  $("topItens").innerHTML = '<p class="rotulo">Mais vendidos no período</p>' + top.map(([n, [q, t]]) => '<div class="top-l"><span>' + esc(n) + "</span><small>" + q + "×</small><b>" + moeda(t) + "</b></div>").join("");
+  // como conheceram (no período)
   const porOrigem = {};
   validas.forEach((v) => { if (v.comoConheceu) porOrigem[v.comoConheceu] = (porOrigem[v.comoConheceu] || 0) + 1; });
   const ordem = Object.entries(porOrigem).sort((a, b) => b[1] - a[1]);
   $("origensMes").hidden = !ordem.length;
   if (ordem.length) {
     const max = ordem[0][1];
-    $("origensMes").innerHTML = '<p class="rotulo">Como conheceram (no mês)</p>' + ordem.map(([o, n]) =>
+    $("origensMes").innerHTML = '<p class="rotulo">Como conheceram (no período)</p>' + ordem.map(([o, n]) =>
       '<div class="barra-origem"><span>' + esc(o) + '</span><i style="width:' + Math.max(8, Math.round(n / max * 100)) + '%"></i><b>' + n + "</b></div>").join("");
   }
-  $("lista").innerHTML = doDia.length ? doDia.map((v) =>
-    '<div class="item venda' + (v.status === "cancelada" ? " apagado" : "") + '">' +
+  let ultimo = "", html = "";
+  lista.forEach((v) => {
+    if (visao !== "dia" && v.data !== ultimo) {
+      ultimo = v.data;
+      const doDia = validas.filter((x) => x.data === v.data);
+      html += '<h3 class="sep-dia">' + esc(dataBonita(v.data)) + " <small>" + moeda(doDia.reduce((s, x) => s + x.total, 0)) + "</small></h3>";
+    }
+    html += '<div class="item venda' + (v.status === "cancelada" ? " apagado" : "") + '">' +
       '<span class="hora">' + esc(v.hora) + "<small>" + esc(v.tipo) + "</small></span>" +
-      '<span class="item-corpo"><b>' + esc(v.itens.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao).join(", ")) + "</b>" +
+      '<span class="item-corpo"><b>' + esc(itensTxt(v)) + "</b>" +
         "<small>" + esc([v.forma, v.clienteNome, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
-        (v.status === "cancelada" || v.origemPR ? "" : '<button type="button" class="link editar" data-id="' + esc(v.id) + '">Editar</button>') +
-        (v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar" data-id="' + esc(v.id) + '">Apagar</button>'
-          : '<button type="button" class="link cancelar" data-id="' + esc(v.id) + '">Cancelar</button>') +
-      "</span>" +
-    "</div>").join("") : '<p class="vazio">Nenhuma venda neste dia.</p>';
+        (v.status === "cancelada" || v.origemPR ? "" : '<button type="button" class="link editar nao-imprimir" data-id="' + esc(v.id) + '">Editar</button>') +
+        (v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar nao-imprimir" data-id="' + esc(v.id) + '">Apagar</button>'
+          : '<button type="button" class="link cancelar nao-imprimir" data-id="' + esc(v.id) + '">Cancelar</button>') +
+      "</span></div>";
+  });
+  $("lista").innerHTML = html || '<p class="vazio">Nenhuma venda ' + ({ dia: "neste dia", semana: "nesta semana", mes: "neste mês", periodo: "neste período" }[visao]) + ".</p>";
 }
+
+/* planilha (abre no Excel: separador ; e vírgula nos centavos) */
+$("exportar").addEventListener("click", () => {
+  const [i, f] = periodo();
+  const lista = doPeriodo().sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  if (!lista.length) { aviso("Não há vendas neste período para baixar.", true); return; }
+  const c = (x) => '"' + String(x ?? "").replace(/"/g, '""') + '"';
+  const n = (x) => (Number(x) || 0).toFixed(2).replace(".", ",");
+  const linhas = [["Data", "Hora", "Tipo", "Itens", "Quantidade", "Forma de pagamento", "Cliente", "Como conheceu", "Observação", "Situação", "Total (R$)", "Lançada por"].map(c).join(";")];
+  lista.forEach((v) => linhas.push([dataBonita(v.data, false), v.hora, v.tipo, itensTxt(v), (v.itens || []).reduce((s, it) => s + (Number(it.qtd) || 0), 0), v.forma, v.clienteNome, v.comoConheceu, v.obs,
+    v.status === "cancelada" ? "Cancelada" : "Ok", n(v.total), v.criadoPorEmail].map((x, k) => k === 10 ? x : c(x)).join(";")));
+  const validas = lista.filter((v) => v.status !== "cancelada");
+  linhas.push("", [c("Total do período"), "", "", "", "", "", "", "", "", "", n(validas.reduce((s, v) => s + v.total, 0))].join(";"));
+  const blob = new Blob(["\ufeff" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "vendas-" + (i === f ? i : i + "-a-" + f) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$("imprimirRel").addEventListener("click", () => { document.body.classList.add("imprimindo-vendas"); window.print(); setTimeout(() => document.body.classList.remove("imprimindo-vendas"), 500); });
 
 $("lista").addEventListener("click", async (e) => {
   const ed = e.target.closest(".editar");
@@ -345,8 +403,16 @@ $("lista").addEventListener("click", async (e) => {
   catch (err) { aviso(erroBanco(err), true); }
 });
 
-$("ant").addEventListener("click", () => { dia = somaDias(dia, -1); carregar(); });
-$("prox").addEventListener("click", () => { dia = somaDias(dia, 1); carregar(); });
+const passo = (n) => { if (visao === "semana") dia = somaDias(dia, 7 * n); else if (visao === "mes") { const [y, m] = dia.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); dia = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01"; } else dia = somaDias(dia, n); carregar(); };
+$("ant").addEventListener("click", () => passo(-1));
+$("prox").addEventListener("click", () => passo(1));
+$("visoes").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-visao]"); if (!b) return;
+  visao = b.dataset.visao;
+  if (visao === "periodo" && !de) { de = dia.slice(0, 7) + "-01"; ate = dia; $("de").value = de; $("ate").value = ate; }
+  carregar();
+});
+["de", "ate"].forEach((id) => $(id).addEventListener("change", () => { de = $("de").value; ate = $("ate").value; if (de && ate) carregar(); }));
 $("hoje").addEventListener("click", () => { dia = hojeISO(); carregar(); });
 $("dia").addEventListener("change", () => { if ($("dia").value) { dia = $("dia").value; carregar(); } });
 

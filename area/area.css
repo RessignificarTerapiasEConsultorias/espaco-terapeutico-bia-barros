@@ -373,3 +373,18 @@ html[data-tema="noite"] .tr-prog{background:#283322}
 body.casca #modulos{display:none}
 .cm-i.apagado em{white-space:nowrap}
 .cm-i.apagado{font-size:.86rem}
+/* Vendas: relatório por período */
+.relatorio-vendas #visoes{margin:0 0 10px;display:flex;width:max-content;max-width:100%}
+.rel-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+#navPeriodo label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--suave)}
+#navPeriodo input{width:auto}
+.top-itens{display:grid;gap:4px;margin:6px 0 10px}
+.top-l{display:grid;grid-template-columns:minmax(0,1fr) auto 100px;gap:8px;font-size:.88rem;border-bottom:1px dashed var(--borda);padding:3px 0}
+.top-l b{text-align:right}
+.relatorio-vendas .sep-dia small{font:700 .85rem "Nunito Sans";color:var(--suave);margin-left:6px}
+@media print{
+  body.imprimindo-vendas *{visibility:hidden}
+  body.imprimindo-vendas #relatorio,body.imprimindo-vendas #relatorio *{visibility:visible}
+  body.imprimindo-vendas #relatorio{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}
+  body.imprimindo-vendas .nao-imprimir{display:none!important}
+}
