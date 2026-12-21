@@ -395,3 +395,20 @@ body.casca #modulos{display:none}
 .sp-campos input{width:110px;padding:.5em .6em}
 .sp-campos input[type=date]{width:150px}
 .sp-campos select{max-width:220px;padding:.5em .6em}
+/* lançamentos: a pessoa em destaque e a linha de baixo sem cortar */
+.lanc-item .item-corpo small{white-space:normal}
+.lanc-item .hora{min-width:44px}
+.vendas-mes>summary{list-style:none;cursor:pointer}
+.vendas-mes>summary::-webkit-details-marker{display:none}
+.vendas-mes>summary .item-corpo b::after{content:" ▾";color:var(--suave)}
+.vendas-mes:not([open])>summary .item-corpo b::after{content:" ▸"}
+.vendas-mes{display:grid;gap:6px}
+.lanc-item.sub{margin-left:18px;padding:8px 12px}
+/* celular: o nome nunca some. Nome e detalhes em cima, inteiros; valor e botões descem para a linha de baixo */
+@media (max-width:640px){
+  .item.lanc-item,.item.pr-item,.item.venda,.item.agenda-item{flex-wrap:wrap}
+  .item.lanc-item .item-corpo,.item.pr-item .item-corpo,.item.venda .item-corpo{flex:1 1 calc(100% - 70px)}
+  .item.lanc-item .item-corpo b,.item.pr-item .item-corpo b,.item.venda .item-corpo b{white-space:normal}
+  .item.lanc-item .item-acoes,.item.pr-item .item-acoes,.item.venda .item-acoes{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}
+  .lanc-item.sub{margin-left:8px}
+}

@@ -6,8 +6,8 @@
    Contas de serviço são restritas: a venda leva "restrito" e a recepção (Michelle) não vê.
    Palestras/NR-1/imersões não viram venda: a baixa delas continua sendo um lançamento restrito. */
 import { collection, doc, writeBatch, serverTimestamp, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { esc, moeda, hojeISO, somaDias } from "./comum.js?v=202612211419";
-import { FORMAS_PAGAMENTO, CONTA_DO_SERVICO } from "./listas.js?v=202612211419";
+import { esc, moeda, hojeISO, somaDias } from "./comum.js?v=202612211426";
+import { FORMAS_PAGAMENTO, CONTA_DO_SERVICO } from "./listas.js?v=202612211426";
 
 export const FORMAS_ENTRADA = FORMAS_PAGAMENTO.filter((f) => f !== "A receber").concat(["Permuta (mercadoria)", "Não informada"]);
 
@@ -40,7 +40,7 @@ export async function darEntrada(db, user, p, { data, forma }) {
 async function baixaRestrita(db, user, p, { data, forma }) {
   const ref = doc(collection(db, "lancamentos"));
   const lote = writeBatch(db);
-  lote.set(ref, { data, valor: Number(p.valor), contaId: p.contaId, tipo: "receita", descricao: (p.clienteNome ? p.clienteNome + " · " : "") + p.descricao, restrito: !!p.restrito,
+  lote.set(ref, { data, valor: Number(p.valor), contaId: p.contaId, tipo: "receita", descricao: p.descricao, clienteId: p.clienteId || "", clienteNome: p.clienteNome || "", restrito: !!p.restrito,
     origemPR: p.id, forma, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
   lote.update(doc(db, "pagarReceber", p.id), { status: "pago", pagoEm: data, lancamentoId: ref.id, forma, baixaPorEmail: user.email });
   await lote.commit();

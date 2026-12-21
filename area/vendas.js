@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612211419";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612211419";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612211419";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612211419";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612211426";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612211426";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612211426";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612211426";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -356,8 +356,8 @@ function desenhar() {
     }
     html += '<div class="item venda' + (v.status === "cancelada" ? " apagado" : "") + '">' +
       '<span class="hora">' + esc(v.hora) + "<small>" + esc(v.tipo) + "</small></span>" +
-      '<span class="item-corpo"><b>' + esc(itensTxt(v)) + "</b>" +
-        "<small>" + esc([v.forma, v.clienteNome, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+      '<span class="item-corpo"><b>' + esc(v.clienteNome ? v.clienteNome + " · " + itensTxt(v) : itensTxt(v)) + "</b>" +
+        "<small>" + esc([v.forma, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
         (v.status === "cancelada" || v.origemPR ? "" : '<button type="button" class="link editar nao-imprimir" data-id="' + esc(v.id) + '">Editar</button>') +
         (v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar nao-imprimir" data-id="' + esc(v.id) + '">Apagar</button>'

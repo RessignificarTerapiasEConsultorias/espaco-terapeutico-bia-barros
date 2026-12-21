@@ -5,7 +5,7 @@
    Cada pessoa só vê o que as regras do banco já deixam ver (a Michelle não vê os números do financeiro).
    Sem importar comum.js (o Painel inicia o Firebase sozinho). */
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { aniversariantes, mensagemParabens, idadeQueFaz } from "./aniversarios.js?v=202612211419";
+import { aniversariantes, mensagemParabens, idadeQueFaz } from "./aniversarios.js?v=202612211426";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");

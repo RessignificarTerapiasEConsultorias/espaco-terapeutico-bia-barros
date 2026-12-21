@@ -3,9 +3,9 @@
      Michelle lança o dia a dia; contas restritas (palestras, NR-1, imersões) ficam só com Bia, Roberto e consultoria.
    - Casa (dre.html?livro=casa): renda e gastos pessoais. Só Bia, Roberto e consultoria.
    O pró-labore sai do Espaço (despesa) e entra na Casa (renda) numa gravação só. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612211419";
-import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612211419";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612211419";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612211426";
+import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612211426";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612211426";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, deleteDoc, setDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -95,6 +95,7 @@ $("avisoParcial").hidden = !parcial;
 if (editaPlano) $("abaPlano").hidden = false;
 $("tiposLanc").innerHTML = L.tipos.map(([t, n], i) => '<button type="button" data-tipo="' + t + '"' + (i ? "" : ' class="ativo"') + ">" + n + "</button>").join("");
 $("cTipo").innerHTML = L.tipos.map(([t, n]) => '<option value="' + t + '">' + n + "</option>").join("");
+if (CASA) document.querySelectorAll(".so-espaco").forEach((e) => e.remove());
 if (CASA) { $("tG4").textContent = "Renda por fonte (no ano)"; $("tG2").textContent = "Sobra por mês"; }
 
 /* ---------- período ---------- */
@@ -225,6 +226,7 @@ function limparForm() {
   editId = null; $("formLanc").reset(); $("msgLanc").textContent = "";
   $("lData").value = hojeISO(); $("tituloForm").textContent = "Novo lançamento";
   $("lSalvar").textContent = "Salvar lançamento"; $("lCancelar").hidden = true;
+  if ($("lCliente")) $("lCliente").value = "";
 }
 $("lCancelar").addEventListener("click", limparForm);
 
@@ -232,6 +234,11 @@ $("lCancelar").addEventListener("click", limparForm);
 function dadosLanc(contaId, valor, data, descricao, esconder) {
   const c = contaTodas[contaId] || contaMap[contaId] || {};
   const d = { data, valor, contaId, tipo: c.tipo || tipoSel, descricao: descricao || "" };
+  // cliente (Espaço): do cadastro quando escolhido na lista; senão o nome escrito
+  if (!CASA) {
+    const txt = ($("lCliente").value || "").trim(), cli = clientesPR.find((x) => numeroCliente(x.numero) + " · " + x.nome === txt);
+    d.clienteId = cli ? cli.id : ""; d.clienteNome = cli ? cli.nome : txt;
+  }
   if (!CASA) d.restrito = !!c.restrita || (podeEsconder && !!esconder);
   return d;
 }
@@ -279,14 +286,26 @@ function desenharLancamentos() {
   const lista = doMes.filter((l) => { const c = contaMap[l.contaId] || {}; return !f || (c.nome + " " + c.grupo + " " + (l.descricao || "")).toLowerCase().includes(f); })
     .sort((a, b) => b.data.localeCompare(a.data));
   const totVendas = soma(vendasMes.map((v) => Number(v.total) || 0));
-  const linhaVendas = vendasMes.length ? '<div class="item lanc-item"><span class="item-corpo"><b>Vendas do mês (módulo Vendas)</b><small>' + vendasMes.length +
-    ' venda(s) · entram sozinhas como receita</small></span><span class="item-acoes"><b class="valor v-ent">' + moeda(totVendas) + "</b></span></div>" : "";
+  // entradas de clientes e vendas do mês: uma por uma, com o nome de quem pagou (toque no título para abrir ou fechar)
+  const doCli = vendasMes.filter((v) => v.clienteNome).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  const balcao = vendasMes.filter((v) => !v.clienteNome);
+  const linhaVendas = vendasMes.length ? '<details class="vendas-mes"' + (doCli.length ? " open" : "") + '><summary class="item lanc-item"><span class="item-corpo"><b>Entradas do mês (Vendas e clientes)</b><small>' +
+      (doCli.length ? doCli.length + " de clientes" : "") + (doCli.length && balcao.length ? " · " : "") + (balcao.length ? balcao.length + " no balcão (gráfica, sem nome)" : "") +
+      ' · entram sozinhas como receita</small></span><span class="item-acoes"><b class="valor v-ent">' + moeda(totVendas) + "</b></span></summary>" +
+    doCli.map((v) => '<div class="item lanc-item sub"><span class="hora">' + esc(dataBonita(v.data, false).slice(0, 5)) + '</span><span class="item-corpo"><b>' + esc(v.clienteNome) + "</b><small>" +
+      esc([(v.itens || []).map((i) => i.descricao).join(", "), v.forma].filter(Boolean).join(" · ")) + '</small></span><span class="item-acoes"><b class="valor v-ent">' + moeda(v.total) + "</b></span></div>").join("") +
+    (balcao.length ? '<div class="item lanc-item sub"><span class="hora">mês</span><span class="item-corpo"><b>Balcão da gráfica</b><small>' + balcao.length + ' venda(s) sem cliente · detalhes em Vendas</small></span><span class="item-acoes"><b class="valor v-ent">' + moeda(soma(balcao.map((v) => Number(v.total) || 0))) + "</b></span></div>" : "") +
+    "</details>" : "";
   $("listaLanc").innerHTML = linhaVendas + (lista.length ? lista.map((l) => {
     const c = contaMap[l.contaId] || { nome: "Conta removida", tipo: "despesa", grupo: "" };
     const entrada = c.tipo === "receita";
     const extra = [l.proLabore ? "pró-labore" : "", l.origemPR ? "baixa de conta" : "", l.restrito ? "restrito" : ""].filter(Boolean).join(" · ");
+    // em destaque: a pessoa (cliente) ou o que foi; embaixo a conta, a data e o resto
+    const dm = dataBonita(l.data, false).slice(0, 5), titulo = l.clienteNome || l.descricao || c.nome;
     return '<div class="item lanc-item">' +
-      '<span class="item-corpo"><b>' + esc(c.nome) + "</b><small>" + esc([dataBonita(l.data, false).slice(0, 5), l.descricao, extra, l.criadoPorEmail].filter(Boolean).join(" · ")) + "</small></span>" +
+      '<span class="hora">' + esc(dm) + "</span>" +
+      '<span class="item-corpo"><b>' + esc(titulo) + "</b><small>" + esc([titulo === c.nome ? "" : c.nome, l.clienteNome && l.descricao ? l.descricao : "", extra,
+        l.criadoPorEmail ? "por " + (l.criadoPorEmail.split("@")[0]) : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor ' + (entrada ? "v-ent" : "v-sai") + '">' + (entrada ? "" : "− ") + moeda(l.valor) + "</b>" +
       (l.proLabore ? "" : '<button type="button" class="link" data-ed="' + esc(l.id) + '">Editar</button>') +
       (podeApagar(l) ? '<button type="button" class="link" data-del="' + esc(l.id) + '">Apagar</button>' : "") + "</span></div>";
@@ -299,6 +318,7 @@ $("listaLanc").addEventListener("click", async (e) => {
     const l = lanc.find((x) => x.id === ed.dataset.ed); const c = l && contaMap[l.contaId]; if (!l) return;
     editId = l.id; escolherTipo(c ? c.tipo : "despesa"); preencherContas(l.contaId);
     $("lData").value = l.data; $("lValor").value = String(l.valor).replace(".", ","); $("lConta").value = l.contaId; $("lDesc").value = l.descricao || "";
+    if (!CASA) { const cli = clientesPR.find((x) => x.id === l.clienteId); $("lCliente").value = cli ? numeroCliente(cli.numero) + " · " + cli.nome : (l.clienteNome || ""); }
     $("lEsconder").checked = !!l.restrito && !(c && c.restrita);
     $("tituloForm").textContent = "Editar lançamento"; $("lSalvar").textContent = "Salvar alteração"; $("lCancelar").hidden = false;
     $("lValor").focus(); window.scrollTo({ top: 0, behavior: "smooth" });
