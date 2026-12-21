@@ -7,11 +7,11 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { desenharAniversarios } from "./aniversarios.js?v=202612211426";
-import { montarCasca } from "./casca.js?v=202612211426";
-import { desenharHoje } from "./painel-hoje.js?v=202612211426";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612211426";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612211426";
+import { desenharAniversarios } from "./aniversarios.js?v=202612211431";
+import { montarCasca } from "./casca.js?v=202612211431";
+import { desenharHoje } from "./painel-hoje.js?v=202612211431";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612211431";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612211431";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);

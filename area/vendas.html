@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612211426">
-<link rel="stylesheet" href="guia.css?v=202612211426">
+<link rel="stylesheet" href="area.css?v=202612211431">
+<link rel="stylesheet" href="guia.css?v=202612211431">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -73,6 +73,9 @@
       <div class="navdata nao-imprimir" id="navPeriodo" hidden>
         <label>De <input type="date" id="de"></label><label>até <input type="date" id="ate"></label>
       </div>
+      <div class="botoes nao-imprimir tipo-filtro" id="tipoFiltro" role="group" aria-label="Filtrar por tipo">
+        <button type="button" class="pilula ativo" data-tf="">Tudo</button><button type="button" class="pilula so-servicos" data-tf="Serviço">Serviços</button><button type="button" class="pilula" data-tf="Gráfica">Gráfica</button><button type="button" class="pilula" data-tf="Outro">Outro</button>
+      </div>
       <h2 id="tDia">Vendas do dia</h2>
       <div class="resumo-caixas tres">
         <div><small id="rotTot">Total do dia</small><b id="totDia">R$ 0,00</b></div>
@@ -96,14 +99,22 @@
     <h2 id="tReceber">Entradas a receber de clientes</h2>
     <p class="ajuda peq so-servicos"><a href="cobrancas.html">Ver todas as cobranças e os planos →</a></p>
     <p class="ajuda">Quando o cliente pagar, toque em <b>Dar entrada</b>: vira venda realizada aqui e sobe sozinha para o DRE, na linha do serviço.</p>
+    <div class="filtros-receber">
+      <div class="botoes" id="rTipo" role="group" aria-label="Tipo">
+        <button type="button" class="pilula ativo" data-rt="">Tudo</button><button type="button" class="pilula so-servicos" data-rt="servico">Serviços</button><button type="button" class="pilula" data-rt="produto">Gráfica e outros</button>
+      </div>
+      <label>Vencimento de <input type="date" id="rDe"></label><label>até <input type="date" id="rAte"></label>
+      <input type="search" id="rBusca" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome">
+      <button type="button" class="link" id="rLimpar">Limpar filtros</button>
+    </div>
     <div class="resumo-caixas tres" id="resumoReceber"></div>
     <div class="lista" id="listaReceber"></div>
   </section>
 </main>
 
-<script src="../firebase-config.js?v=202612211426"></script>
-<script type="module" src="vendas.js?v=202612211426"></script>
-<script src="guia-roteiros.js?v=202612211426"></script>
-<script src="guia.js?v=202612211426"></script>
+<script src="../firebase-config.js?v=202612211431"></script>
+<script type="module" src="vendas.js?v=202612211431"></script>
+<script src="guia-roteiros.js?v=202612211431"></script>
+<script src="guia.js?v=202612211431"></script>
 </body>
 </html>

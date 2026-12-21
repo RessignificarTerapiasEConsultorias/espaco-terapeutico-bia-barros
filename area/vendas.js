@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612211426";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612211426";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612211426";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612211426";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612211431";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612211431";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612211431";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612211431";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -245,14 +245,25 @@ async function emDia() {
   finally { mantendo = false; }
 }
 
+let rTipo = "";
+const ehServico = (p) => p.tipoVenda ? p.tipoVenda === "Serviço" : !["Gráfica", "Outro"].includes(p.servico);
+function filtradosReceber() {
+  const de = $("rDe").value, ate = $("rAte").value, b = $("rBusca").value.trim().toLowerCase();
+  return receber.filter((p) => (!rTipo || (rTipo === "servico" ? ehServico(p) : !ehServico(p)))
+    && (!de || (p.vencimento && p.vencimento >= de)) && (!ate || (p.vencimento && p.vencimento <= ate))
+    && (!b || ((p.clienteNome || "") + " " + (p.descricao || "") + " " + (p.servico || "")).toLowerCase().includes(b)));
+}
 function desenharReceber() {
   const h = hojeISO(), fimMes = h.slice(0, 7) + "-31";
-  const comData = receber.filter((p) => p.vencimento).sort((a, b) => a.vencimento.localeCompare(b.vencimento) || (a.clienteNome || "").localeCompare(b.clienteNome || ""));
-  const agu = receber.filter((p) => !p.vencimento || p.status === "aguardando");
+  const filtrando = !!(rTipo || $("rDe").value || $("rAte").value || $("rBusca").value.trim());
+  const receberF = filtradosReceber();
+  const comData = receberF.filter((p) => p.vencimento).sort((a, b) => a.vencimento.localeCompare(b.vencimento) || (a.clienteNome || "").localeCompare(b.clienteNome || ""));
+  const agu = receberF.filter((p) => !p.vencimento || p.status === "aguardando");
   const sm = (l) => l.reduce((s, p) => s + Number(p.valor), 0);
   const venc = comData.filter((p) => p.vencimento < h);
   $("resumoReceber").innerHTML =
-    '<div><small>A receber até o fim do mês</small><b class="v-ent">' + moeda(sm(comData.filter((p) => p.vencimento <= fimMes))) + "</b></div>" +
+    (filtrando ? '<div><small>No filtro (' + (comData.length + agu.length) + ')</small><b class="v-ent">' + moeda(sm(comData) + sm(agu.filter((p) => !p.vencimento))) + "</b></div>"
+      : '<div><small>A receber até o fim do mês</small><b class="v-ent">' + moeda(sm(comData.filter((p) => p.vencimento <= fimMes))) + "</b></div>") +
     '<div><small>Atrasadas (' + venc.length + ')</small><b class="' + (venc.length ? "v-sai" : "") + '">' + moeda(sm(venc)) + "</b></div>" +
     '<div><small>⚠️ Aguardando (' + agu.length + ')</small><b>' + moeda(sm(agu)) + "</b></div>";
   const linha = (p) => {
@@ -264,8 +275,17 @@ function desenharReceber() {
   };
   $("listaReceber").innerHTML = comData.length || agu.length
     ? comData.map(linha).join("") + (agu.length ? '<p class="rotulo">⚠️ Aguardando resposta ou pagamento para começar</p>' + agu.map(linha).join("") : "")
-    : '<p class="vazio">Nenhuma entrada a receber.</p>';
+    : '<p class="vazio">' + (filtrando ? "Nada a receber com esse filtro." : "Nenhuma entrada a receber.") + "</p>";
 }
+$("rTipo").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rt]"); if (!b) return;
+  rTipo = b.dataset.rt; $("rTipo").querySelectorAll("[data-rt]").forEach((x) => x.classList.toggle("ativo", x === b)); desenharReceber();
+});
+["rDe", "rAte", "rBusca"].forEach((id) => $(id).addEventListener("input", desenharReceber));
+$("rLimpar").addEventListener("click", () => {
+  rTipo = ""; $("rDe").value = ""; $("rAte").value = ""; $("rBusca").value = "";
+  $("rTipo").querySelectorAll("[data-rt]").forEach((x) => x.classList.toggle("ativo", x.dataset.rt === "")); desenharReceber();
+});
 $("listaReceber").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-entrada]"); if (!b) return;
   const p = receber.find((x) => x.id === b.dataset.entrada); if (!p) return;
@@ -280,7 +300,7 @@ $("listaReceber").addEventListener("click", async (e) => {
 
 /* ---------- vendas do dia e do mês ---------- */
 /* ---------- vendas por dia, semana, mês ou período (com planilha e PDF) ---------- */
-let visao = "dia", de = "", ate = "", faixa = "";
+let visao = "dia", de = "", ate = "", faixa = "", tipoF = "";
 const inicioSemana = (iso) => { const d = new Date(iso + "T12:00"); return somaDias(iso, -((d.getDay() + 6) % 7)); };
 const fimMes = (mes) => { const [a, m] = mes.split("-").map(Number); return mes + "-" + String(new Date(a, m, 0).getDate()).padStart(2, "0"); };
 function periodo() {
@@ -314,15 +334,16 @@ function carregar() {
     desenhar();
   }, (e) => { $("lista").innerHTML = '<p class="vazio">' + esc(erroBanco(e)) + "</p>"; });
 }
-const doPeriodo = () => { const [i, f] = periodo(); return doMes.filter((v) => v.data >= i && v.data <= f); };
+const doPeriodo = () => { const [i, f] = periodo(); return doMes.filter((v) => v.data >= i && v.data <= f && (!tipoF || v.tipo === tipoF)); };
+const NOME_TIPO = { "Serviço": "serviços", "Gráfica": "gráfica", "Outro": "outros" };
 const itensTxt = (v) => (v.itens || []).map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao).join(", ");
 
 function desenhar() {
   const [i, f] = periodo(), mes = (visao === "periodo" ? i : dia).slice(0, 7);
   const lista = doPeriodo().sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
   const validas = lista.filter((v) => v.status !== "cancelada");
-  const doMesTodo = doMes.filter((v) => v.data.slice(0, 7) === mes && v.status !== "cancelada");
-  $("tDia").textContent = tituloPeriodo();
+  const doMesTodo = doMes.filter((v) => v.data.slice(0, 7) === mes && v.status !== "cancelada" && (!tipoF || v.tipo === tipoF));
+  $("tDia").textContent = tituloPeriodo() + (tipoF ? " · só " + NOME_TIPO[tipoF] : "");
   $("rotTot").textContent = { dia: "Total do dia", semana: "Total da semana", mes: "Total do mês", periodo: "Total do período" }[visao];
   $("totDia").textContent = moeda(validas.reduce((s, v) => s + v.total, 0));
   $("nVendas").textContent = validas.length + (lista.length > validas.length ? " (+" + (lista.length - validas.length) + " canc.)" : "");
@@ -381,7 +402,7 @@ $("exportar").addEventListener("click", () => {
   linhas.push("", [c("Total do período"), "", "", "", "", "", "", "", "", "", n(validas.reduce((s, v) => s + v.total, 0))].join(";"));
   const blob = new Blob(["\ufeff" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-  a.download = "vendas-" + (i === f ? i : i + "-a-" + f) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+  a.download = "vendas-" + (tipoF ? { "Serviço": "servicos", "Gráfica": "grafica", "Outro": "outros" }[tipoF] + "-" : "") + (i === f ? i : i + "-a-" + f) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 });
 $("imprimirRel").addEventListener("click", () => { document.body.classList.add("imprimindo-vendas"); window.print(); setTimeout(() => document.body.classList.remove("imprimindo-vendas"), 500); });
@@ -406,6 +427,12 @@ $("lista").addEventListener("click", async (e) => {
 const passo = (n) => { if (visao === "semana") dia = somaDias(dia, 7 * n); else if (visao === "mes") { const [y, m] = dia.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); dia = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01"; } else dia = somaDias(dia, n); carregar(); };
 $("ant").addEventListener("click", () => passo(-1));
 $("prox").addEventListener("click", () => passo(1));
+$("tipoFiltro").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tf]"); if (!b) return;
+  tipoF = b.dataset.tf;
+  $("tipoFiltro").querySelectorAll("[data-tf]").forEach((x) => x.classList.toggle("ativo", x === b));
+  desenhar();
+});
 $("visoes").addEventListener("click", (e) => {
   const b = e.target.closest("[data-visao]"); if (!b) return;
   visao = b.dataset.visao;

@@ -412,3 +412,9 @@ body.casca #modulos{display:none}
   .item.lanc-item .item-acoes,.item.pr-item .item-acoes,.item.venda .item-acoes{flex:1 1 100%;justify-content:flex-end;flex-wrap:wrap}
   .lanc-item.sub{margin-left:8px}
 }
+/* Vendas: filtro por tipo e filtros das entradas a receber */
+.tipo-filtro{margin:4px 0 8px}
+.filtros-receber{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 10px}
+.filtros-receber label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--suave);font-size:.88rem}
+.filtros-receber input[type=date]{width:auto;padding:.45em .6em}
+.filtros-receber input[type=search]{width:200px;padding:.45em .7em}
