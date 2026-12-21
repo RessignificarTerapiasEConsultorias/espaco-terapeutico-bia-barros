@@ -388,3 +388,10 @@ body.casca #modulos{display:none}
   body.imprimindo-vendas #relatorio{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}
   body.imprimindo-vendas .nao-imprimir{display:none!important}
 }
+/* Cobranças: clientes em atendimento sem cobrança */
+.sem-plano{flex-wrap:wrap}
+.sp-campos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp-campos label{display:flex;align-items:center;gap:5px;font-weight:700;color:var(--suave);font-size:.85rem}
+.sp-campos input{width:110px;padding:.5em .6em}
+.sp-campos input[type=date]{width:150px}
+.sp-campos select{max-width:220px;padding:.5em .6em}

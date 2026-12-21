@@ -1,12 +1,12 @@
 /* Cobranças: planos de cobrança por cliente, atrasados, próximos vencimentos, "Dar entrada", gráfico e resultado por cliente.
    As cobranças são as entradas a receber (coleção pagarReceber, tipo "receber"); os planos ficam em "planos". */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612211408";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612211419";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
-  darEntrada, desfazerEntrada, janelaEntrada, viraVenda, manterEmDia, datasDoPlano, valorDaCobranca, textoFrequencia, FREQUENCIAS, HORIZONTE_DIAS, MESES, somaMeses
-} from "./entradas.js?v=202612211408";
+  darEntrada, desfazerEntrada, janelaEntrada, viraVenda, manterEmDia, datasDoPlano, valorDaCobranca, textoFrequencia, FREQUENCIAS, HORIZONTE_DIAS, MESES, somaMeses, encerrarPlano
+} from "./entradas.js?v=202612211419";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "financeiro"], "Cobranças");
 const completo = ["admin", "consultor", "financeiro"].includes(papel);
@@ -51,6 +51,7 @@ const abertas = () => cobs.filter((p) => p.status === "aberto" && p.vencimento);
 const nomeDe = (p) => p.clienteNome || p.descricao;
 
 function desenhar() {
+  if (typeof desenharSemPlano === "function") try { desenharSemPlano(); } catch (e) { /* ainda carregando */ }
   const hoje = h(), mes = hoje.slice(0, 7), lim = somaDias(hoje, 30);
   const atr = abertas().filter((p) => p.vencimento < hoje);
   const pessoasAtr = new Set(atr.map((p) => p.clienteId || nomeDe(p))).size;
@@ -180,7 +181,9 @@ $("listaCob").addEventListener("click", async (e) => {
   const en = e.target.closest("[data-entrada]"), ed = e.target.closest("[data-editar]"), dz = e.target.closest("[data-desfazer]");
   if (en) {
     const p = cobs.find((x) => x.id === en.dataset.entrada); if (!p) return;
-    const r = await janelaEntrada(p, viraVenda(p) ? "Ao confirmar, vira venda realizada (aparece em Vendas) e sobe para o DRE na linha “" + (p.servico || "do serviço") + "”." : "Conta restrita: entra no DRE como lançamento restrito.");
+    // a forma de pagamento de sempre deste cliente (a última que ele usou) já vem marcada
+    const ultimaPaga = cobs.filter((x) => x.status === "pago" && x.forma && (p.clienteId ? x.clienteId === p.clienteId : nomeDe(x) === nomeDe(p))).sort((a, b) => (b.pagoEm || "").localeCompare(a.pagoEm || ""))[0];
+    const r = await janelaEntrada(p, viraVenda(p) ? "Ao confirmar, vira venda realizada (aparece em Vendas) e sobe para o DRE na linha “" + (p.servico || "do serviço") + "”." : "Conta restrita: entra no DRE como lançamento restrito.", ultimaPaga && ultimaPaga.forma);
     if (!r) return;
     try { await darEntrada(db, user, p, r); aviso("Entrada feita: " + moeda(p.valor) + "."); } catch (err) { aviso(erroBanco(err), true); }
   }
@@ -251,17 +254,65 @@ $("formPlano").addEventListener("submit", async (e) => {
   if (pl.fim && pl.fim < pl.inicio) { msg.textContent = "A data de término é antes do primeiro vencimento."; return; }
   const b = $("salvarPlano"); b.disabled = true;
   try {
-    const ref = await addDoc(collection(db, "planos"), { ...pl, clienteId: c.id, clienteNome: c.nome, contaId: conta.id, servico: conta.nome, restrito: !!conta.restrita,
-      status: "ativo", obs: $("pObs").value.trim(), historico: [], criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
-    // Therapy Sênior (vendido como produto): o plano vira uma "Mensalidade" para ligar as sessões na Agenda
-    if (conta.id === "padrao-05" || /s[eê]nior/i.test(conta.nome || "")) {
-      await addDoc(collection(db, "pacotes"), { clienteId: c.id, clienteNome: c.nome, servico: "Therapy Sênior", modalidade: "mensal",
-        sessoes: 0, ativo: true, origem: "cobrancas", planoId: ref.id,
-        criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email }).catch(() => {});
-    }
+    await criarPlano(c, conta, pl, $("pObs").value.trim());
     $("dlgPlano").close(); aviso("Plano criado para " + c.nome + ". As cobranças já estão na lista.");
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }
+});
+
+async function criarPlano(c, conta, pl, obs) {
+  const ref = await addDoc(collection(db, "planos"), { ...pl, clienteId: c.id, clienteNome: c.nome, contaId: conta.id, servico: conta.nome, restrito: !!conta.restrita,
+    status: "ativo", obs: obs || "", historico: [], criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+  // Therapy Sênior (vendido como produto): o plano vira uma "Mensalidade" para ligar as sessões na Agenda
+  if (conta.id === "padrao-05" || /s[eê]nior/i.test(conta.nome || "")) {
+    await addDoc(collection(db, "pacotes"), { clienteId: c.id, clienteNome: c.nome, servico: "Therapy Sênior", modalidade: "mensal",
+      sessoes: 0, ativo: true, origem: "cobrancas", planoId: ref.id,
+      criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email }).catch(() => {});
+  }
+  return ref;
+}
+
+/* ---------- clientes em atendimento sem cobrança (vêm do cadastro: só pôr valor e data) ---------- */
+const SAIRAM = ["Concluído", "Não seguiu"];
+let valoresCli = {};
+if (["admin", "consultor", "financeiro"].includes(papel)) onSnapshot(collection(db, "valoresClientes"), (s) => { valoresCli = {}; s.docs.forEach((d) => { valoresCli[d.id] = d.data(); }); desenharSemPlano(); }, () => {});
+const contaDoCliente = (c) => { const n = (c.interesse || "").toLowerCase(); return contas.find((x) => n && (x.nome || "").toLowerCase() === n) || contas.find((x) => n && n.startsWith((x.nome || "").toLowerCase())) || null; };
+function proximoDia10() { const h = hojeISO(); return h.slice(8, 10) <= "10" ? h.slice(0, 8) + "10" : somaMeses(h.slice(0, 8) + "10", 1); }
+function desenharSemPlano() {
+  const ativos = new Set(planos.filter((p) => p.status === "ativo").map((p) => p.clienteId));
+  const sem = clientes.filter((c) => c.status === "Em atendimento" && !ativos.has(c.id));
+  const sairam = planos.filter((p) => p.status === "ativo" && clientes.some((c) => c.id === p.clienteId && SAIRAM.includes(c.status)));
+  $("caixaSemPlano").hidden = !sem.length; $("caixaSairam").hidden = !sairam.length;
+  const opc = (sel) => contas.map((x) => '<option value="' + esc(x.id) + '"' + (sel && sel.id === x.id ? " selected" : "") + ">" + (x.restrita ? "🔒 " : "") + esc(x.nome) + "</option>").join("");
+  $("listaSemPlano").innerHTML = sem.map((c) => { const vc = (valoresCli[c.id] || {}).valorCombinado;
+    return '<div class="item sem-plano" data-cli="' + esc(c.id) + '"><span class="item-corpo"><b>' + esc(c.nome) + "</b><small>" + esc([numeroCliente(c.numero), c.responsavel ? "resp.: " + c.responsavel : "", c.interesse].filter(Boolean).join(" · ")) + "</small></span>" +
+      '<span class="sp-campos"><select class="sp-conta" aria-label="Serviço">' + opc(contaDoCliente(c)) + "</select>" +
+      '<label>R$ <input class="sp-valor" inputmode="decimal" placeholder="valor" value="' + (vc ? String(Number(vc).toFixed(2)).replace(".", ",") : "") + '" aria-label="Valor por mês"></label>' +
+      '<label>1º venc. <input class="sp-data" type="date" value="' + proximoDia10() + '" aria-label="Primeiro vencimento"></label>' +
+      '<button type="button" class="btn peq sp-criar">Criar cobrança</button></span></div>'; }).join("");
+  $("listaSairam").innerHTML = sairam.map((p) => { const c = clientes.find((x) => x.id === p.clienteId);
+    return '<div class="item"><span class="item-corpo"><b>' + esc(p.clienteNome) + "</b><small>status no cadastro: <b>" + esc(c.status) + "</b> · " + esc(p.servico) + " · " + moeda(p.valor || p.valorTotal) + "</small></span>" +
+      '<span class="item-acoes"><button type="button" class="btn peq contorno" data-sair-plano="' + esc(p.id) + '">Encerrar cobrança</button></span></div>'; }).join("");
+}
+$("listaSemPlano").addEventListener("click", async (e) => {
+  const b = e.target.closest(".sp-criar"); if (!b) return;
+  const row = b.closest(".sem-plano"), c = clientes.find((x) => x.id === row.dataset.cli), conta = contaMap[row.querySelector(".sp-conta").value];
+  const v = lerValor(row.querySelector(".sp-valor").value), ini = row.querySelector(".sp-data").value;
+  if (!conta) { aviso("Escolha o serviço.", true); return; }
+  if (!(v > 0)) { aviso("Digite o valor de " + c.nome + ".", true); row.querySelector(".sp-valor").focus(); return; }
+  if (!ini) { aviso("Escolha o primeiro vencimento.", true); return; }
+  b.disabled = true;
+  try { await criarPlano(c, conta, { frequencia: "mensal", inicio: ini, fim: "", dia2: 0, parcelas: 0, valor: v, valorTotal: 0 }, "");
+    aviso("Cobrança mensal criada para " + c.nome + ": " + moeda(v) + " a partir de " + dataBonita(ini, false) + "."); }
+  catch (err) { aviso(erroBanco(err), true); b.disabled = false; }
+});
+$("listaSairam").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-sair-plano]"); if (!b) return;
+  const pl = planos.find((x) => x.id === b.dataset.sairPlano); if (!pl) return;
+  if (!confirm("Encerrar a cobrança de " + pl.clienteNome + "?\nAs cobranças que vencem depois de hoje e ainda não foram pagas são canceladas. O que já foi pago continua no DRE.")) return;
+  b.disabled = true;
+  try { const n = await encerrarPlano(db, user, pl, hojeISO()); aviso("Cobrança de " + pl.clienteNome + " encerrada" + (n ? " (" + n + " futura(s) cancelada(s))" : "") + "."); }
+  catch (err) { aviso(erroBanco(err), true); b.disabled = false; }
 });
 
 /* ---------- encerrar e mudar valor ---------- */

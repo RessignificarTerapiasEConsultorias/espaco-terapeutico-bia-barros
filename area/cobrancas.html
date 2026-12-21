@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612211408">
-<link rel="stylesheet" href="guia.css?v=202612211408">
+<link rel="stylesheet" href="area.css?v=202612211419">
+<link rel="stylesheet" href="guia.css?v=202612211419">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -45,6 +45,18 @@
       <div class="lista" id="listaAtrasados"></div>
     </section>
   </div>
+
+  <section class="painel-caixa" aria-labelledby="tSemPlano" id="caixaSemPlano" hidden>
+    <h2 id="tSemPlano">Em atendimento, ainda sem cobrança</h2>
+    <p class="ajuda">Vêm sozinhos do cadastro: todo cliente com status <b>Em atendimento</b> que ainda não tem cobrança. Confira o serviço, ponha o <b>valor por mês</b> e o <b>1º vencimento</b> e toque em <b>Criar cobrança</b>. Daí em diante as cobranças de todo mês aparecem sozinhas.</p>
+    <div class="lista" id="listaSemPlano"></div>
+  </section>
+
+  <section class="painel-caixa" aria-labelledby="tSairam" id="caixaSairam" hidden>
+    <h2 id="tSairam">Saíram do atendimento, mas a cobrança continua</h2>
+    <p class="ajuda">O status no cadastro mudou para <b>Concluído</b> ou <b>Não seguiu</b>. Encerre para não gerar mais cobranças (o que já foi pago continua no DRE).</p>
+    <div class="lista" id="listaSairam"></div>
+  </section>
 
   <section class="painel-caixa" aria-labelledby="tPlanos">
     <h2 id="tPlanos">Planos de cobrança</h2>
@@ -103,9 +115,9 @@
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="../firebase-config.js?v=202612211408"></script>
-<script type="module" src="cobrancas.js?v=202612211408"></script>
-<script src="guia-roteiros.js?v=202612211408"></script>
-<script src="guia.js?v=202612211408"></script>
+<script src="../firebase-config.js?v=202612211419"></script>
+<script type="module" src="cobrancas.js?v=202612211419"></script>
+<script src="guia-roteiros.js?v=202612211419"></script>
+<script src="guia.js?v=202612211419"></script>
 </body>
 </html>

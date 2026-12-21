@@ -5,9 +5,9 @@
    - sobe para o DRE na linha do serviço (Terapia, Avaliação…), porque a venda guarda a conta (contaId).
    Contas de serviço são restritas: a venda leva "restrito" e a recepção (Michelle) não vê.
    Palestras/NR-1/imersões não viram venda: a baixa delas continua sendo um lançamento restrito. */
-import { collection, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { esc, moeda, hojeISO, somaDias } from "./comum.js?v=202612211408";
-import { FORMAS_PAGAMENTO, CONTA_DO_SERVICO } from "./listas.js?v=202612211408";
+import { collection, doc, writeBatch, serverTimestamp, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { esc, moeda, hojeISO, somaDias } from "./comum.js?v=202612211419";
+import { FORMAS_PAGAMENTO, CONTA_DO_SERVICO } from "./listas.js?v=202612211419";
 
 export const FORMAS_ENTRADA = FORMAS_PAGAMENTO.filter((f) => f !== "A receber").concat(["Permuta (mercadoria)", "Não informada"]);
 
@@ -58,7 +58,7 @@ export async function desfazerEntrada(db, user, p) {
 
 /* Janela "Dar entrada": pergunta a data em que o dinheiro entrou e a forma de pagamento. */
 let dlg = null;
-export function janelaEntrada(p, destino) {
+export function janelaEntrada(p, destino, formaSugerida) {
   if (!dlg) {
     dlg = document.createElement("dialog");
     dlg.className = "janela"; dlg.id = "dlgEntrada";
@@ -83,7 +83,8 @@ export function janelaEntrada(p, destino) {
     dlg.querySelector("#eDestino").textContent = destino || "";
     dlg.querySelector("#eData").value = hojeISO();
     dlg.querySelector("#eMsg").textContent = "";
-    dlg.querySelectorAll(".forma-e").forEach((x) => x.classList.remove("ativo"));
+    // já vem marcada a forma de sempre (a da última vez deste cliente): é só confirmar
+    dlg.querySelectorAll(".forma-e").forEach((x) => x.classList.toggle("ativo", !!formaSugerida && x.dataset.f === formaSugerida));
     const form = dlg.querySelector("form");
     const enviar = (e) => {
       e.preventDefault();
@@ -98,7 +99,19 @@ export function janelaEntrada(p, destino) {
     form.addEventListener("submit", enviar);
     dlg.addEventListener("close", fechouSe);
     dlg.returnValue = ""; dlg.showModal();
+    if (formaSugerida) setTimeout(() => dlg.querySelector("#eOk").focus(), 50);
   });
+}
+
+/* encerra o plano de cobrança: o que vence depois de "ultimo" (e ainda não foi pago) é cancelado; o que já foi pago fica no DRE */
+export async function encerrarPlano(db, user, pl, ultimo) {
+  const cobs = (await getDocs(query(collection(db, "pagarReceber"), where("planoId", "==", pl.id)))).docs.map((d) => ({ id: d.id, ...d.data() }));
+  const futuras = cobs.filter((x) => (x.status === "aberto" || x.status === "aguardando") && x.vencimento > ultimo);
+  const lote = writeBatch(db);
+  lote.update(doc(db, "planos", pl.id), { status: "encerrado", fim: ultimo, encerradoEm: hojeISO(), encerradoPorEmail: user.email });
+  futuras.forEach((x) => lote.update(doc(db, "pagarReceber", x.id), { status: "cancelada", canceladaEm: serverTimestamp(), canceladaPorEmail: user.email }));
+  await lote.commit();
+  return futuras.length;
 }
 
 

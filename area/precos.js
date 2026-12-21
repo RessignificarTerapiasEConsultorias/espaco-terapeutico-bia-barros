@@ -1,7 +1,7 @@
 /* Preços da gráfica: a Bia (e a consultoria) mudam o cardápio sem mexer em código.
    Fica em config/precosGrafica { grupos: [{ grupo, itens: [{ nome, valor }] }] }. Sem o documento, Vendas usa a lista de fábrica (listas.js). */
-import { db, $, esc, exigirAcesso, lerValor, aviso, erroBanco } from "./comum.js?v=202612211408";
-import { PRECOS_GRAFICA } from "./listas.js?v=202612211408";
+import { db, $, esc, exigirAcesso, lerValor, aviso, erroBanco } from "./comum.js?v=202612211419";
+import { PRECOS_GRAFICA } from "./listas.js?v=202612211419";
 import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const { user } = await exigirAcesso(["admin", "consultor"], "Preços da gráfica");

@@ -1,10 +1,11 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita } from "./comum.js?v=202612211408";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612211408";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612211408";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612211419";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612211419";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612211419";
 import {
-  collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp
+  collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp, getDocs, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { encerrarPlano } from "./entradas.js?v=202612211419";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Clientes");
 // valor combinado, cobrança e desconto ficam em valoresClientes/{id}: a recepção (Michelle) não vê nem grava
@@ -168,9 +169,20 @@ $("form").addEventListener("submit", async (e) => {
   const b = $("salvar"); b.disabled = true;
   try {
     if (editando) {
+      const antes = clientes.find((c) => c.id === editando);
       await updateDoc(doc(db, "clientes", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
       await gravarValores(editando);
       aviso("Cliente atualizado.");
+      // terminou ou abandonou o tratamento: oferece encerrar a cobrança (Bia e consultoria; a recepção não mexe em cobrança)
+      if (["Concluído", "Não seguiu"].includes(dados.status) && antes && antes.status !== dados.status && ["admin", "consultor"].includes(papel)) {
+        try {
+          const ativos = (await getDocs(query(collection(db, "planos"), where("clienteId", "==", editando)))).docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.status === "ativo");
+          if (ativos.length && confirm(dados.nome + " agora está como “" + dados.status + "”.\n\nEncerrar também a cobrança (" + ativos.map((p) => p.servico).join(", ") + ")?\nAs cobranças que vencem depois de hoje e ainda não foram pagas são canceladas. O que já foi pago continua no DRE.")) {
+            let n = 0; for (const pl of ativos) n += await encerrarPlano(db, user, pl, hojeISO());
+            aviso("Cobrança de " + dados.nome + " encerrada" + (n ? " (" + n + " futura(s) cancelada(s))" : "") + ".");
+          }
+        } catch (e) { aviso("Cliente salvo, mas não deu para encerrar a cobrança agora: encerre em Cobranças.", true); }
+      }
     } else {
       // número sequencial: sobe o contador e cria o cliente na mesma gravação
       const novoRef = doc(collection(db, "clientes"));
