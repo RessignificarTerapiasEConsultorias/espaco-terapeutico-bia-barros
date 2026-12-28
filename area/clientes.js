@@ -1,11 +1,11 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612281823";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612281823";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612281823";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612282141";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612282141";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612282141";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp, getDocs, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { encerrarPlano } from "./entradas.js?v=202612281823";
+import { encerrarPlano } from "./entradas.js?v=202612282141";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao", "consulta"], "Clientes");
 // "consulta" (Daniel): só vê o cadastro. Sem valores, sem cadastrar, sem mudar nada (as regras do banco também bloqueiam).
@@ -67,11 +67,11 @@ function filtrados() {
 
 function seloAniv(c) {
   const n = diasAte(c.nascimento); if (n === null || n > 30) return "";
-  return ' <span class="selo-aniv" title="Aniversário">🎂 ' + (n === 0 ? "hoje" : n === 1 ? "amanhã" : "em " + n + " dias") + "</span>";
+  return ' <span class="selo-aniv" title="Aniversário">🎂 ' + (n === 0 ? "hoje" : n === 1 ? "amanhã" : "faltam " + n + " dias") + "</span>";
 }
 
 function desenhar() {
-  desenharAniversarios($("aniversarios"), clientes, 7);
+  desenharAniversarios($("aniversarios"), clientes, 30);
   const l = filtrados();
   $("contagem").textContent = clientes.length + (clientes.length === 1 ? " cliente cadastrado" : " clientes cadastrados") +
     (l.length !== clientes.length ? " · " + l.length + " no filtro" : "");

@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612281823";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612281823";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612281823";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612281823";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco, mascaraTel, linkWhats } from "./comum.js?v=202612282141";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612282141";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612282141";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612282141";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -111,7 +111,7 @@ $("itens").addEventListener("click", (e) => {
 
 function limpar() {
   editando = null; $("tNova").textContent = "Nova venda"; $("salvar").textContent = "Registrar venda"; $("limpar").textContent = "Limpar";
-  itens = []; $("cliente").value = ""; $("obs").value = ""; $("msgVenda").textContent = ""; conheceu = "";
+  itens = []; $("cliente").value = ""; $("telContato").value = ""; $("obs").value = ""; $("msgVenda").textContent = ""; conheceu = "";
   $("conheceu").querySelectorAll(".cc").forEach((x) => x.classList.remove("ativo"));
   desenharItens();
 }
@@ -122,6 +122,14 @@ onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) 
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.excluido);
   $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
 }, () => {});
+
+/* nome e telefone de quem comprou (para a Bia entrar em contato depois). Cliente cadastrado: o telefone vem do cadastro. */
+mascaraTel($("telContato"));
+$("cliente").addEventListener("change", () => {
+  const c = clientes.find((x) => numeroCliente(x.numero) + " · " + x.nome === $("cliente").value.trim());
+  if (c && c.whatsapp && !$("telContato").value.trim()) $("telContato").value = c.whatsapp;
+});
+const telContato = () => $("telContato").value.trim();
 
 /* ---------- salvar ---------- */
 $("salvar").addEventListener("click", async () => {
@@ -141,7 +149,7 @@ $("salvar").addEventListener("click", async () => {
   const venda = {
     data: hojeISO(), hora: String(agora.getHours()).padStart(2, "0") + ":" + String(agora.getMinutes()).padStart(2, "0"),
     tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
-    clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu, contaId,
+    clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, contatoTel: telContato(), obs: $("obs").value.trim(), status: "ok", comoConheceu: conheceu, contaId,
     restrito: tipo === "Serviço" && !contasAbertas.has(contaId),
     criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
   };
@@ -167,6 +175,7 @@ function abrirEdicao(v) {
   $("caixaVenc").hidden = true;
   const c = clientes.find((x) => x.id === v.clienteId);
   $("cliente").value = c ? numeroCliente(c.numero) + " · " + c.nome : (v.clienteNome || "");
+  $("telContato").value = v.contatoTel || "";
   $("obs").value = v.obs || ""; conheceu = v.comoConheceu || "";
   $("conheceu").querySelectorAll(".cc").forEach((x) => x.classList.toggle("ativo", x.dataset.c === conheceu));
   $("msgVenda").textContent = "";
@@ -184,7 +193,7 @@ async function salvarEdicao(validos, total, c, txtCli, contaId) {
   try {
     await updateDoc(doc(db, "vendas", v.id), {
       tipo, itens: validos.map((i) => ({ descricao: i.descricao.trim(), qtd: i.qtd, unit: i.unit })), total, forma,
-      clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, obs: $("obs").value.trim(), comoConheceu: conheceu, contaId, restrito,
+      clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, contatoTel: telContato(), obs: $("obs").value.trim(), comoConheceu: conheceu, contaId, restrito,
       atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email
     });
     aviso("Venda corrigida: " + moeda(total) + " (" + forma + ").");
@@ -206,7 +215,7 @@ async function venderAReceber(validos, total, c, txtCli, contaId) {
     const refPR = await addDoc(collection(db, "pagarReceber"), {
       tipo: "receber", descricao: validos.map((i) => (i.qtd > 1 ? i.qtd + "× " : "") + i.descricao.trim()).join(", "), valor: total, vencimento: venc,
       contaId: conta, restrito: restrita, status: "aberto", pagoEm: "", lancamentoId: "", grupoRepeticao: "",
-      clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, servico: tipo === "Serviço" ? validos[0].descricao.trim() : tipo,
+      clienteId: c ? c.id : "", clienteNome: c ? c.nome : txtCli, contatoTel: telContato(), servico: tipo === "Serviço" ? validos[0].descricao.trim() : tipo,
       tipoVenda: tipo, comoConheceu: conheceu, obs: $("obs").value.trim(),
       criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email
     });
@@ -385,7 +394,8 @@ function desenhar() {
     html += '<div class="item venda' + (v.status === "cancelada" ? " apagado" : "") + '">' +
       '<span class="hora">' + esc(v.hora) + "<small>" + esc(v.tipo) + "</small></span>" +
       '<span class="item-corpo"><b>' + esc(v.clienteNome ? v.clienteNome + " · " + itensTxt(v) : itensTxt(v)) + "</b>" +
-        "<small>" + esc([v.forma, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
+        "<small>" + (v.contatoTel ? '📞 <a href="' + esc(linkWhats(v.contatoTel)) + '" target="_blank" rel="noopener">' + esc(v.contatoTel) + "</a> · " : "") +
+        esc([v.forma, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
         (soLeitura ? "" : v.status === "cancelada" || v.origemPR ? "" : '<button type="button" class="link editar nao-imprimir" data-id="' + esc(v.id) + '">Editar</button>') +
         (soLeitura || v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar nao-imprimir" data-id="' + esc(v.id) + '">Apagar</button>'
@@ -402,11 +412,11 @@ $("exportar").addEventListener("click", () => {
   if (!lista.length) { aviso("Não há vendas neste período para baixar.", true); return; }
   const c = (x) => '"' + String(x ?? "").replace(/"/g, '""') + '"';
   const n = (x) => (Number(x) || 0).toFixed(2).replace(".", ",");
-  const linhas = [["Data", "Hora", "Tipo", "Itens", "Quantidade", "Forma de pagamento", "Cliente", "Como conheceu", "Observação", "Situação", "Total (R$)", "Lançada por"].map(c).join(";")];
-  lista.forEach((v) => linhas.push([dataBonita(v.data, false), v.hora, v.tipo, itensTxt(v), (v.itens || []).reduce((s, it) => s + (Number(it.qtd) || 0), 0), v.forma, v.clienteNome, v.comoConheceu, v.obs,
-    v.status === "cancelada" ? "Cancelada" : "Ok", n(v.total), v.criadoPorEmail].map((x, k) => k === 10 ? x : c(x)).join(";")));
+  const linhas = [["Data", "Hora", "Tipo", "Itens", "Quantidade", "Forma de pagamento", "Cliente / contato", "Telefone", "Como conheceu", "Observação", "Situação", "Total (R$)", "Lançada por"].map(c).join(";")];
+  lista.forEach((v) => linhas.push([dataBonita(v.data, false), v.hora, v.tipo, itensTxt(v), (v.itens || []).reduce((s, it) => s + (Number(it.qtd) || 0), 0), v.forma, v.clienteNome, v.contatoTel || "", v.comoConheceu, v.obs,
+    v.status === "cancelada" ? "Cancelada" : "Ok", n(v.total), v.criadoPorEmail].map((x, k) => k === 11 ? x : c(x)).join(";")));
   const validas = lista.filter((v) => v.status !== "cancelada");
-  linhas.push("", [c("Total do período"), "", "", "", "", "", "", "", "", "", n(validas.reduce((s, v) => s + v.total, 0))].join(";"));
+  linhas.push("", [c("Total do período"), "", "", "", "", "", "", "", "", "", "", n(validas.reduce((s, v) => s + v.total, 0))].join(";"));
   const blob = new Blob(["\ufeff" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "vendas-" + (tipoF ? { "Serviço": "servicos", "Gráfica": "grafica", "Outro": "outros" }[tipoF] + "-" : "") + (i === f ? i : i + "-a-" + f) + ".csv"; document.body.appendChild(a); a.click(); a.remove();

@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612281823">
-<link rel="stylesheet" href="guia.css?v=202612281823">
+<link rel="stylesheet" href="area.css?v=202612282141">
+<link rel="stylesheet" href="guia.css?v=202612282141">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -46,10 +46,14 @@
       <p class="rotulo">Como conheceu? <span class="opcional">(pergunte a quem é novo)</span></p>
       <div class="formas" id="conheceu"></div>
 
-      <label>Cliente (opcional)
-        <input id="cliente" list="listaClientes" autocomplete="off" placeholder="Nome ou número do cliente">
-        <datalist id="listaClientes"></datalist>
-      </label>
+      <div class="dois contato-venda">
+        <label>Nome (para contato)
+          <input id="cliente" list="listaClientes" autocomplete="off" maxlength="120" placeholder="Nome de quem comprou, ou o cliente cadastrado">
+          <datalist id="listaClientes"></datalist>
+        </label>
+        <label>Telefone / WhatsApp<input id="telContato" inputmode="tel" maxlength="16" placeholder="(22) 99999-9999"></label>
+      </div>
+      <p class="ajuda peq">Anote nome e telefone de quem compra: fica guardado para a Bia entrar em contato depois (vai também na planilha).</p>
       <label>Observação (opcional)<input id="obs" maxlength="200" placeholder="Ex.: retira amanhã"></label>
       <p class="msg" id="msgVenda" role="alert"></p>
       <div class="janela-acoes">
@@ -112,9 +116,9 @@
   </section>
 </main>
 
-<script src="../firebase-config.js?v=202612281823"></script>
-<script type="module" src="vendas.js?v=202612281823"></script>
-<script src="guia-roteiros.js?v=202612281823"></script>
-<script src="guia.js?v=202612281823"></script>
+<script src="../firebase-config.js?v=202612282141"></script>
+<script type="module" src="vendas.js?v=202612282141"></script>
+<script src="guia-roteiros.js?v=202612282141"></script>
+<script src="guia.js?v=202612282141"></script>
 </body>
 </html>

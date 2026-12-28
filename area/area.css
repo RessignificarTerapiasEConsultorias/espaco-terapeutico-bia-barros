@@ -428,3 +428,12 @@ body.casca #modulos{display:none}
 .btn.perigo{color:#A33;border-color:#E3B9B0}
 .btn.perigo:hover{background:#FBEDEA}
 .caixa-repetir small{display:block;color:var(--suave);font-size:.8rem;margin-top:2px}
+/* aniversários: contagem regressiva (número grande de dias que faltam) */
+.aniv-item{justify-content:flex-start}
+.aniv-item .btn{margin-left:auto}
+.aniv-cont{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;padding:3px 6px;border-radius:10px;background:var(--creme);border:1px solid var(--borda);font-weight:800;font-size:1.15rem;line-height:1.1;color:var(--ouro-esc)}
+.aniv-cont small{font-size:.66rem;font-weight:700;color:var(--suave)}
+.aniv-cont.perto{background:#FFF3DC;border-color:var(--ouro);color:var(--oliva-esc)}
+.contato-venda{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:640px){.contato-venda{grid-template-columns:1fr}}
+.item.venda{flex-wrap:wrap}.item.venda .item-corpo{min-width:150px}.item.venda .item-corpo b,.item.venda .item-corpo small{white-space:normal}

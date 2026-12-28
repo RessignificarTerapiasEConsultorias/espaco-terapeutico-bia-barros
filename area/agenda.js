@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612281823";
-import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612281823";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612281823";
+} from "./comum.js?v=202612282141";
+import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612282141";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612282141";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -107,7 +107,7 @@ function desenharHistorico(cli, ignorar) {
   const dc = diasAte(cli.nascimento);
   el.innerHTML = '<p class="h-titulo">📋 ' + esc(primeiroNome(cli.nome)) + ": " + veio.length + (veio.length === 1 ? " vez que veio" : " vezes que veio") +
       (faltou.length ? " · " + faltou.length + " falta(s)/não vou" : "") + " · " + vem.length + " marcado(s) daqui para a frente" +
-      (dc !== null && dc <= 30 ? " · 🎂 " + (dc === 0 ? "aniversário hoje!" : "aniversário em " + dc + (dc === 1 ? " dia" : " dias")) : "") + "</p>" +
+      (dc !== null && dc <= 30 ? " · 🎂 " + (dc === 0 ? "aniversário hoje!" : "aniversário: faltam " + dc + (dc === 1 ? " dia" : " dias")) : "") + "</p>" +
     (vem.length ? '<p class="h-linha"><b>Vai vir:</b> ' + vem.slice(0, 12).map(marca).join("") + (vem.length > 12 ? " …" : "") + "</p>" : "") +
     (veio.length ? '<p class="h-linha"><b>Já veio:</b> ' + veio.slice(-12).reverse().map(marca).join("") + (veio.length > 12 ? " …" : "") + "</p>" : "") +
     (faltou.length ? '<p class="h-linha"><b>Faltou / não foi:</b> ' + faltou.slice(-6).reverse().map(marca).join("") + "</p>" : "") +
@@ -117,7 +117,7 @@ function desenharHistorico(cli, ignorar) {
 /* ---------- clientes (para escolher no agendamento) ---------- */
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  desenharAniversarios($("aniversarios"), clientes, 7);
+  desenharAniversarios($("aniversarios"), clientes, 30);
   $("listaClientes").innerHTML = clientes.filter((c) => !c.excluido).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '"' + (rotuloLongo(c) ? ' label="' + esc(rotulo(c) + " — " + rotuloLongo(c)) + '"' : "") + ">").join("");
   const pre = new URLSearchParams(location.search).get("cliente");
   if (pre && clientes.length) {
@@ -133,7 +133,7 @@ const quemE = (i) => { const c = clientes.find((x) => x.id === i.clienteId); ret
 const acharCliente = (txt) => clientes.find((c) => !c.excluido && rotulo(c) === txt.trim());
 // 🎂 na linha do atendimento quando o aniversário do cliente está perto (contagem regressiva de 7 dias)
 const anivTxt = (i) => { const c = clientes.find((x) => x.id === i.clienteId); const n = c ? diasAte(c.nascimento) : null;
-  return n === null || n > 7 ? "" : "🎂 " + (n === 0 ? "aniversário hoje" : n === 1 ? "aniversário amanhã" : "aniversário em " + n + " dias"); };
+  return n === null || n > 7 ? "" : "🎂 " + (n === 0 ? "aniversário hoje" : n === 1 ? "aniversário amanhã" : "aniversário: faltam " + n + " dias"); };
 
 /* ---------- período e leitura ---------- */
 function periodo() {

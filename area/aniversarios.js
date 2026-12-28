@@ -53,7 +53,7 @@ export function aniversariantes(clientes, dias = 7, hoje = hojeISO()) {
     .sort((a, b) => a.n - b.n || (a.c.nome || "").localeCompare(b.c.nome || "", "pt-BR"));
 }
 
-const quando = (n) => n === 0 ? "hoje" : n === 1 ? "amanhã" : "em " + n + " dias";
+export const quando = (n) => n === 0 ? "é hoje! 🎉" : n === 1 ? "é amanhã" : "faltam " + n + " dias";
 
 /* caixa "🎂 Aniversários" (some quando não há ninguém no período) */
 export function desenharAniversarios(el, clientes, dias = 7) {
@@ -62,12 +62,12 @@ export function desenharAniversarios(el, clientes, dias = 7) {
   el.hidden = !l.length;
   if (!l.length) { el.innerHTML = ""; return; }
   const hoje = l.filter((x) => x.n === 0).length;
-  el.innerHTML = '<p class="aniv-titulo">🎂 Aniversários ' + (hoje ? "· <b>" + hoje + " hoje</b>" : "nos próximos " + dias + " dias") + "</p>" +
+  el.innerHTML = '<p class="aniv-titulo">🎂 Aniversários ' + (hoje ? "· <b>" + hoje + " hoje</b>" : "· contagem regressiva dos próximos " + dias + " dias") + "</p>" +
     l.map(({ c, n }) => {
       const wa = n === 0 && c.whatsapp ? mensagemParabens(c) : "";
       const idade = idadeQueFaz(c.nascimento);
-      return '<div class="aniv-item' + (n === 0 ? " hoje" : "") + '"><span><b>' + esc(c.nome) + "</b> <small>" +
-        esc([numeroCliente(c.numero), idade ? idade + " anos" : "", quando(n) + (n ? " (" + c.nascimento.slice(8, 10) + "/" + c.nascimento.slice(5, 7) + ")" : "")].filter(Boolean).join(" · ")) +
+      return '<div class="aniv-item' + (n === 0 ? " hoje" : "") + '"><span class="aniv-cont' + (n <= 7 ? " perto" : "") + '">' + (n === 0 ? "🎂<small>hoje</small>" : n + "<small>" + (n === 1 ? "dia" : "dias") + "</small>") + "</span><span><b>" + esc(c.nome) + "</b> <small>" +
+        esc([numeroCliente(c.numero), idade ? "faz " + idade + " anos" : "", c.nascimento.slice(8, 10) + "/" + c.nascimento.slice(5, 7), quando(n)].filter(Boolean).join(" · ")) +
         "</small></span>" + (wa ? '<a class="btn peq zap" target="_blank" rel="noopener" href="' + esc(wa) + '">Parabéns no WhatsApp</a>' : "") + "</div>";
     }).join("");
 }

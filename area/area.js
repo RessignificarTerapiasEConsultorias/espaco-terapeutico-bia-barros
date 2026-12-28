@@ -7,11 +7,11 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { desenharAniversarios } from "./aniversarios.js?v=202612281823";
-import { montarCasca } from "./casca.js?v=202612281823";
-import { desenharHoje } from "./painel-hoje.js?v=202612281823";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612281823";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612281823";
+import { desenharAniversarios } from "./aniversarios.js?v=202612282141";
+import { montarCasca } from "./casca.js?v=202612282141";
+import { desenharHoje } from "./painel-hoje.js?v=202612282141";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612282141";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612282141";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -102,7 +102,7 @@ async function abrirPainel(user) {
   // aviso de aniversários (equipe que atende os clientes)
   if (["admin", "consultor", "recepcao", "consulta"].includes(papel)) {
     getDocs(collection(db, "clientes")).then((snap) => {
-      desenharAniversarios($("aniversarios"), snap.docs.map((d) => ({ id: d.id, ...d.data() })), 7);
+      desenharAniversarios($("aniversarios"), snap.docs.map((d) => ({ id: d.id, ...d.data() })), 30);
     }).catch(() => {});
   }
 }
