@@ -22,14 +22,16 @@ export const NOMES = {
 const EQ = ["admin", "consultor", "recepcao"];
 const DRE = ["admin", "consultor", "recepcao", "financeiro"];
 const DRE_COMPLETO = ["admin", "consultor", "financeiro"];
-const TODOS = ["admin", "consultor", "recepcao", "financeiro", "pendente"];
+const TODOS = ["admin", "consultor", "recepcao", "financeiro", "pendente", "consulta"];
+const VER = ["admin", "consultor", "recepcao", "consulta"];          // Clientes e Vendas: a "consulta" (Daniel) só vê
+const RECIBO = ["admin", "consultor", "recepcao", "financeiro", "pendente"];
 const BC = ["admin", "consultor"];
 
 /* [ícone, nome, endereço, papéis, aviso] — sem endereço = ainda não existe (aparece apagado com o aviso) */
 const MENU = [
   ["Início", [["🏠", "O meu dia", "./", TODOS]]],
-  ["Atendimento", [["📅", "Agenda", "agenda.html", EQ], ["👥", "Clientes", "clientes.html", EQ], ["📝", "Contratos", "contratos.html", BC], ["💳", "Cobranças", "cobrancas.html", DRE_COMPLETO]]],
-  ["Gráfica e vendas", [["🖨️", "Vendas", "vendas.html", EQ], ["🧾", "Recibo", "recibo.html", TODOS]]],
+  ["Atendimento", [["📅", "Agenda", "agenda.html", EQ], ["👥", "Clientes", "clientes.html", VER], ["📝", "Contratos", "contratos.html", BC], ["💳", "Cobranças", "cobrancas.html", DRE_COMPLETO]]],
+  ["Gráfica e vendas", [["🖨️", "Vendas", "vendas.html", VER], ["🧾", "Recibo", "recibo.html", RECIBO]]],
   ["Financeiro", [["➕", "Lançamentos", "dre.html?aba=lancar", DRE], ["📌", "A pagar e receber", "dre.html?aba=contas-pr", DRE], ["📊", "DRE do ano", "dre.html?aba=dre", DRE],
     ["📈", "Painel e leituras", "dre.html?aba=painel", DRE], ["🏡", "Finanças da casa", "dre.html?livro=casa", DRE_COMPLETO]]],
   ["Equipe", [["🧭", "Guia do sistema", "guia.html", TODOS]]],
@@ -71,7 +73,7 @@ export function montarCasca(op) {
   if (document.getElementById("casca-menu")) return;
   const papel = op.papel || "pendente";
   const grupos = MENU.map(([g, itens]) => [g, itens.filter((i) => i[3].includes(papel))]).filter(([, it]) => it.length);
-  const PAPEL = { admin: "Bia · administradora", consultor: "Consultoria", recepcao: "Recepção", financeiro: "Financeiro", pendente: "Acesso em configuração" };
+  const PAPEL = { admin: "Bia · administradora", consultor: "Consultoria", recepcao: "Recepção", financeiro: "Financeiro", consulta: "Consulta (clientes e gráfica)", pendente: "Acesso em configuração" };
 
   const menu = document.createElement("aside");
   menu.id = "casca-menu"; menu.setAttribute("aria-label", "Menu");

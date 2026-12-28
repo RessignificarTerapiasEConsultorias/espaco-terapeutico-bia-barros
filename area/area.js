@@ -7,11 +7,11 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { desenharAniversarios } from "./aniversarios.js?v=202612280755";
-import { montarCasca } from "./casca.js?v=202612280755";
-import { desenharHoje } from "./painel-hoje.js?v=202612280755";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612280755";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612280755";
+import { desenharAniversarios } from "./aniversarios.js?v=202612281809";
+import { montarCasca } from "./casca.js?v=202612281809";
+import { desenharHoje } from "./painel-hoje.js?v=202612281809";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612281809";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612281809";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -34,14 +34,15 @@ const PAPEIS = {
   consultor: "Consultoria: clientes, agenda, vendas e financeiro.",
   recepcao: "Recepção: clientes, agenda e vendas de produtos.",
   financeiro: "Financeiro: DRE.",
+  consulta: "Consulta: ver os clientes e as vendas da gráfica (sem valores de atendimento e sem mudar nada).",
   pendente: "Seu acesso está sendo configurado. Em breve os módulos aparecem aqui."
 };
 
 // Módulos do painel e quem vê cada um. "pronto: false" = em construção.
 const MODULOS = [
-  { titulo: "Clientes", desc: "Cadastro numerado de todos os clientes, inclusive quem ainda não fechou contrato.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "clientes.html" },
+  { titulo: "Clientes", desc: "Cadastro numerado de todos os clientes, inclusive quem ainda não fechou contrato.", papeis: ["admin", "consultor", "recepcao", "consulta"], pronto: true, link: "clientes.html" },
   { titulo: "Agenda", desc: "Horários, confirmações pelo WhatsApp e faltas.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "agenda.html" },
-  { titulo: "Vendas", desc: "Vendas da gráfica e dos serviços, com total do dia e do mês.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "vendas.html" },
+  { titulo: "Vendas", desc: "Vendas da gráfica e dos serviços, com total do dia e do mês.", papeis: ["admin", "consultor", "recepcao", "consulta"], pronto: true, link: "vendas.html" },
   { titulo: "Recibo", desc: "Preencha o recibo do Espaço e baixe em PDF ou imprima.", papeis: ["admin", "consultor", "recepcao", "financeiro", "pendente"], pronto: true, link: "recibo.html" },
   { titulo: "Clínica Automatizada", desc: "Fichas, anamnese, sessão com registro, evolução e videochamada. Só a Bia vê.", papeis: ["admin"], pronto: true, link: "clinica.html" },
   { titulo: "Resultados dos testes", desc: "Travas Mentais, Travas em Família e outros. Só a Bia vê.", papeis: ["admin"], pronto: false },
@@ -88,7 +89,8 @@ async function abrirPainel(user) {
   // botão principal de cada um: Bia e Michelle agendam e vendem; Roberto lança
   const eq = ["admin", "consultor", "recepcao"].includes(papel), fin = ["admin", "consultor", "recepcao", "financeiro"].includes(papel);
   $("mdAcoes").innerHTML = (eq ? '<a class="btn contorno" href="vendas.html">+ Venda</a><a class="btn" href="agenda.html?novo=1">+ Agendar</a>'
-    : fin ? '<a class="btn" href="dre.html?aba=lancar">+ Lançar</a>' : "");
+    : fin ? '<a class="btn" href="dre.html?aba=lancar">+ Lançar</a>'
+    : papel === "consulta" ? '<a class="btn contorno" href="vendas.html">Vendas da gráfica</a><a class="btn" href="clientes.html">Ver clientes</a>' : "");
   $("quemSou").textContent = user.email;
   $("papelTxt").textContent = PAPEIS[papel] || PAPEIS.pendente;
   const meus = MODULOS.filter((m) => m.papeis.includes(papel));
@@ -98,7 +100,7 @@ async function abrirPainel(user) {
   mostrar("telaPainel");
   desenharHoje($("hoje"), db, papel).catch(() => {});
   // aviso de aniversários (equipe que atende os clientes)
-  if (["admin", "consultor", "recepcao"].includes(papel)) {
+  if (["admin", "consultor", "recepcao", "consulta"].includes(papel)) {
     getDocs(collection(db, "clientes")).then((snap) => {
       desenharAniversarios($("aniversarios"), snap.docs.map((d) => ({ id: d.id, ...d.data() })), 7);
     }).catch(() => {});

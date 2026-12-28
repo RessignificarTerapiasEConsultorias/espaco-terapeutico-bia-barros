@@ -418,3 +418,4 @@ body.casca #modulos{display:none}
 .filtros-receber label{display:flex;align-items:center;gap:6px;font-weight:700;color:var(--suave);font-size:.88rem}
 .filtros-receber input[type=date]{width:auto;padding:.45em .6em}
 .filtros-receber input[type=search]{width:200px;padding:.45em .7em}
+.so-leitura .vendas-grade{grid-template-columns:minmax(0,1fr)}

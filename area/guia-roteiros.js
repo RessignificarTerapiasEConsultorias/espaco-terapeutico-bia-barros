@@ -23,7 +23,8 @@
   var EQUIPE = ['admin', 'consultor', 'recepcao'];
   var DRE = ['admin', 'consultor', 'recepcao', 'financeiro'];
   var DRE_COMPLETO = ['admin', 'consultor', 'financeiro'];
-  var TODOS = ['admin', 'consultor', 'recepcao', 'financeiro', 'pendente'];
+  var TODOS = ['admin', 'consultor', 'recepcao', 'financeiro', 'pendente', 'consulta'];
+  var VER = ['admin', 'consultor', 'recepcao', 'consulta'];
   var P = function () { return window.__papel || ''; };
   var michelle = function () { return P() === 'recepcao'; };
 
@@ -148,7 +149,7 @@
   });
   R.push({
     id: 'cli-achar', i: '🔎', t: 'Achar e organizar clientes', s: 'Busca, filtros, ordem e agendar pelo cadastro',
-    papeis: EQUIPE, so: function () { return pagina('clientes'); },
+    papeis: VER, so: function () { return pagina('clientes'); },
     passos: function () {
       return [
         { id: 'cont', alvo: '#contagem', manual: true, so: function () { return vis('#contagem'); },
@@ -680,7 +681,7 @@
     passos: function () {
       return [
         { id: 'oi', centro: true, manual: true, manualT: 'Vamos lá ▶',
-          texto: 'Bem-vinda ao sistema do Espaço! 💚 Vou te mostrar tudo, um passo de cada vez. Você pode tocar em <b>🔊 Ouvir</b> para eu ler em voz alta, e em <b>◀ Voltar</b> se quiser rever.' },
+          texto: 'Boas-vindas ao sistema do Espaço! 💚 Vou te mostrar tudo, um passo de cada vez. Você pode tocar em <b>🔊 Ouvir</b> para eu ler em voz alta, e em <b>◀ Voltar</b> se quiser rever.' },
         { id: 'cab', alvo: '#ola', manual: true, texto: 'Esta é a tela <b>O meu dia</b>. Ela abre sempre que você entra e mostra tudo o que importa hoje, sem precisar procurar.' },
         { id: 'ag', alvo: '#hjAgenda', manual: true, so: function () { return !!q('#hjAgenda'); },
           texto: '<b>Agenda de hoje</b>: os atendimentos em ordem, numerados (1º, 2º…). O ☕ mostra os intervalos. Do lado de cada pessoa: ✅ confirmou, ⏳ ainda não respondeu, ❌ avisou que não vem.' },
@@ -755,7 +756,7 @@
   /* ======================= ROTEIROS NOVOS DAS TELAS ======================= */
   R.push({
     id: 'cli-aniv', i: '🎂', t: 'Aniversários dos clientes', s: 'Quem faz aniversário e o parabéns pronto no WhatsApp',
-    papeis: EQUIPE, so: function () { return pagina('clientes'); },
+    papeis: VER, so: function () { return pagina('clientes'); },
     passos: function () {
       return [
         { id: 'cx', alvo: '#aniversarios', manual: true, so: function () { var a = q('#aniversarios'); return !!a && !a.hidden; },
@@ -838,7 +839,7 @@
   });
   R.push({
     id: 'vd-relatorio', i: '📊', t: 'Ver as vendas da semana, do mês ou de um período e baixar', s: 'Totais, mais vendidos, planilha (Excel) e PDF',
-    papeis: EQUIPE, so: function () { return pagina('vendas'); },
+    papeis: VER, so: function () { return pagina('vendas'); },
     passos: function () {
       return [
         { id: 'vis', alvo: '#visoes', manual: true, texto: 'Escolha como ver: <b>Dia</b>, <b>Semana</b>, <b>Mês</b> ou <b>Período</b> (de uma data até outra).' },

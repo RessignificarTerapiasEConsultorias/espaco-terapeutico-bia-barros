@@ -1,21 +1,28 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612280755";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612280755";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612280755";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612280755";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612281809";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612281809";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612281809";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612281809";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Vendas");
+const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao", "consulta"], "Vendas");
+// "consulta" (Daniel): só VÊ as vendas da gráfica (as não restritas), o relatório e a planilha. Não lança nem corrige.
+const soLeitura = papel === "consulta";
 // Michelle (recepção) vê venda de produto (gráfica, xerox, outros) e de sublocação de sala.
 // Ela pode LANÇAR venda de serviço de atendimento, mas depois de salva a venda é restrita e não aparece para ela.
-const soProdutos = papel === "recepcao";
+const soProdutos = papel === "recepcao" || soLeitura;
+if (soLeitura) {
+  document.body.classList.add("so-leitura");
+  const nova = document.querySelector('section[aria-labelledby="tNova"]'); if (nova) nova.hidden = true;
+  const rec = document.querySelector(".entradas-caixa"); if (rec) rec.hidden = true;
+}
 if (soProdutos) {
   document.querySelectorAll(".so-servicos").forEach((e) => e.remove());
   const t = document.getElementById("tReceber"); if (t) t.textContent = "A receber";
 }
-if (soProdutos) caixaEscondidos($("meusEscondidos"), user);
+if (soProdutos && !soLeitura) caixaEscondidos($("meusEscondidos"), user);
 // contas abertas para a recepção (ex.: sublocação); serviço de conta restrita ou desconhecida fica escondido
 let contasAbertas = new Set();
 onSnapshot(collection(db, "planoContas"), (snap) => { contasAbertas = new Set(snap.docs.filter((d) => !d.data().restrita).map((d) => d.id)); }, () => {});
@@ -230,7 +237,7 @@ async function registrarPacotes(validos, c, origem) {
 
 /* ---------- entradas a receber de clientes ---------- */
 let receber = [], todasPR = null, planosV = null, mantendo = false;
-onSnapshot(soProdutos ? query(collection(db, "pagarReceber"), where("restrito", "==", false)) : collection(db, "pagarReceber"), (snap) => {
+if (!soLeitura) onSnapshot(soProdutos ? query(collection(db, "pagarReceber"), where("restrito", "==", false)) : collection(db, "pagarReceber"), (snap) => {
   todasPR = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   receber = todasPR.filter((p) => p.tipo === "receber" && p.status !== "pago" && p.status !== "cancelada");
   desenharReceber(); emDia();
@@ -380,8 +387,8 @@ function desenhar() {
       '<span class="item-corpo"><b>' + esc(v.clienteNome ? v.clienteNome + " · " + itensTxt(v) : itensTxt(v)) + "</b>" +
         "<small>" + esc([v.forma, v.comoConheceu ? "conheceu: " + v.comoConheceu : "", v.obs, v.status === "cancelada" ? "CANCELADA" : ""].filter(Boolean).join(" · ")) + "</small></span>" +
       '<span class="item-acoes"><b class="valor">' + moeda(v.total) + "</b>" +
-        (v.status === "cancelada" || v.origemPR ? "" : '<button type="button" class="link editar nao-imprimir" data-id="' + esc(v.id) + '">Editar</button>') +
-        (v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar nao-imprimir" data-id="' + esc(v.id) + '">Apagar</button>'
+        (soLeitura ? "" : v.status === "cancelada" || v.origemPR ? "" : '<button type="button" class="link editar nao-imprimir" data-id="' + esc(v.id) + '">Editar</button>') +
+        (soLeitura || v.status === "cancelada" ? "" : soProdutos && meuRecente(v, user) && !v.origemPR ? '<button type="button" class="link apagar nao-imprimir" data-id="' + esc(v.id) + '">Apagar</button>'
           : '<button type="button" class="link cancelar nao-imprimir" data-id="' + esc(v.id) + '">Cancelar</button>') +
       "</span></div>";
   });

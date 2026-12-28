@@ -1,13 +1,16 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612280755";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612280755";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612280755";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612281809";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612281809";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612281809";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp, getDocs, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { encerrarPlano } from "./entradas.js?v=202612280755";
+import { encerrarPlano } from "./entradas.js?v=202612281809";
 
-const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Clientes");
+const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao", "consulta"], "Clientes");
+// "consulta" (Daniel): só vê o cadastro. Sem valores, sem cadastrar, sem mudar nada (as regras do banco também bloqueiam).
+const soLeitura = papel === "consulta";
+if (soLeitura) { $("novo").hidden = true; $("salvar").hidden = true; document.body.classList.add("so-leitura"); }
 // valor combinado, cobrança e desconto ficam em valoresClientes/{id}: a recepção (Michelle) não vê nem grava
 const veValores = ["admin", "consultor"].includes(papel);
 if (!veValores) document.querySelectorAll(".so-valores").forEach((e) => e.remove());
@@ -134,8 +137,13 @@ function abrir(id) {
   $("btnAgendar").hidden = !c; if (c) $("btnAgendar").href = "agenda.html?cliente=" + encodeURIComponent(c.id);
   $("btnFicha").hidden = !c || papel !== "admin"; if (c) $("btnFicha").href = "clinica.html#/c/" + c.id;   // ficha clínica: só a Bia
   $("infoRegistro").textContent = c && c.criadoEm ? "Cadastrado em " + dataBonita(isoDoTimestamp(c.criadoEm), false) + (c.criadoPorEmail ? " por " + c.criadoPorEmail : "") : "";
+  if (soLeitura) {
+    if (!c) return;
+    $("form").querySelectorAll("input, select, textarea").forEach((e) => { e.disabled = true; });
+    $("btnAgendar").hidden = true;
+  }
   $("dlg").showModal();
-  $("nome").focus();
+  if (!soLeitura) $("nome").focus();
 }
 
 function isoDoTimestamp(t) { const d = t.toDate ? t.toDate() : new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
