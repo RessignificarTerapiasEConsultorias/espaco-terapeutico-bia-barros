@@ -7,11 +7,11 @@ import {
   updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { desenharAniversarios } from "./aniversarios.js?v=202612211500";
-import { montarCasca } from "./casca.js?v=202612211500";
-import { desenharHoje } from "./painel-hoje.js?v=202612211500";
-import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612211500";
-import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612211500";
+import { desenharAniversarios } from "./aniversarios.js?v=202612280755";
+import { montarCasca } from "./casca.js?v=202612280755";
+import { desenharHoje } from "./painel-hoje.js?v=202612280755";
+import { validarSenhaNova, traduzirErro, olhinhos } from "./senha.js?v=202612280755";
+import { verificarSessao, encerrar, motivoSaida, marcarSenhaNova, sairDeTodos, vigiarSessao } from "./sessao.js?v=202612280755";
 
 const app = initializeApp(window.FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -43,7 +43,7 @@ const MODULOS = [
   { titulo: "Agenda", desc: "Horários, confirmações pelo WhatsApp e faltas.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "agenda.html" },
   { titulo: "Vendas", desc: "Vendas da gráfica e dos serviços, com total do dia e do mês.", papeis: ["admin", "consultor", "recepcao"], pronto: true, link: "vendas.html" },
   { titulo: "Recibo", desc: "Preencha o recibo do Espaço e baixe em PDF ou imprima.", papeis: ["admin", "consultor", "recepcao", "financeiro", "pendente"], pronto: true, link: "recibo.html" },
-  { titulo: "Fichas e anamnese", desc: "Informações clínicas dos pacientes. Só a Bia vê.", papeis: ["admin"], pronto: false },
+  { titulo: "Clínica Automatizada", desc: "Fichas, anamnese, sessão com registro, evolução e videochamada. Só a Bia vê.", papeis: ["admin"], pronto: true, link: "clinica.html" },
   { titulo: "Resultados dos testes", desc: "Travas Mentais, Travas em Família e outros. Só a Bia vê.", papeis: ["admin"], pronto: false },
   { titulo: "Contratos", desc: "Contrato de cada cliente a partir do modelo, assinado pelo celular com link no WhatsApp.", papeis: ["admin", "consultor"], pronto: true, link: "contratos.html" },
   { titulo: "Cobranças", desc: "Planos de cobrança de cada cliente, atrasados com aviso pelo WhatsApp e o que entra nos próximos dias.", papeis: ["admin", "consultor", "financeiro"], pronto: true, link: "cobrancas.html" },

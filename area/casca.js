@@ -33,7 +33,7 @@ const MENU = [
   ["Financeiro", [["➕", "Lançamentos", "dre.html?aba=lancar", DRE], ["📌", "A pagar e receber", "dre.html?aba=contas-pr", DRE], ["📊", "DRE do ano", "dre.html?aba=dre", DRE],
     ["📈", "Painel e leituras", "dre.html?aba=painel", DRE], ["🏡", "Finanças da casa", "dre.html?livro=casa", DRE_COMPLETO]]],
   ["Equipe", [["🧭", "Guia do sistema", "guia.html", TODOS]]],
-  ["Só a Bia", [["🔒", "Fichas e anamnese", "", ["admin"], "em breve"], ["🔒", "Resultados dos testes", "", ["admin"], "em breve"]]],
+  ["Só a Bia", [["🌿", "Clínica Automatizada", "clinica.html", ["admin"]], ["🔒", "Resultados dos testes", "", ["admin"], "em breve"]]],
   ["Ajustes", [["⚙️", "Plano de contas", "dre.html?aba=plano", BC], ["🏷️", "Preços da gráfica", "precos.html", BC], ["🔑", "Pessoas e acessos", "", BC, "em breve"]]]
 ];
 

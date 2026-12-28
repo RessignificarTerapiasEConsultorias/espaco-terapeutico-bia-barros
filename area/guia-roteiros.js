@@ -867,5 +867,52 @@
     }
   });
 
+  /* =============================== CLÍNICA AUTOMATIZADA (só a Bia) =============================== */
+  var SO_BIA = ['admin'], naClinica = function () { return pagina('clinica'); };
+  var naSessao = function () { return /^#\/s\//.test(location.hash); }, naFicha = function () { return /^#\/c\//.test(location.hash); };
+  var passoFicha = { id: 'cli', alvo: '#listaC || #buscaC', feito: naFicha, texto: 'Na lista de <b>Clientes</b>, toque no nome da pessoa para abrir a ficha. Não está na lista? Tire a marca de <b>Só em atendimento</b> ou busque pelo nome.', onde: 'São os mesmos clientes do cadastro: não precisa cadastrar de novo.' };
+  var passoSessao = { id: 'abre', alvo: '#clHoje || #btIniciar', feito: naSessao, texto: 'Em <b>Sessões de hoje</b>, toque em <b>Iniciar sessão</b>. Se a pessoa não está na Agenda de hoje, use <b>+ Atender agora</b>.' };
+  var abaF = function (v, nome) { return { id: 'aba-' + v, alvo: '[data-aba-f="' + v + '"]', feito: function () { return !!q('[data-aba-f="' + v + '"].ativo'); }, texto: 'Toque na aba <b>' + nome + '</b>.' }; };
+  var abaS = function (v, nome) { return { id: 'abas-' + v, alvo: '[data-ac="aba-s"][data-v="' + v + '"]', feito: function () { return !!q('[data-ac="aba-s"][data-v="' + v + '"].ativo'); }, texto: 'Toque na aba <b>' + nome + '</b>.' }; };
+  R.push({ id: 'cl-comecar', i: '🌿', t: 'Conhecer a Clínica', s: 'O que tem aqui e quem vê', papeis: SO_BIA, so: naClinica,
+    passos: function () { return [
+      { id: 'ola', centro: true, manual: true, manualT: 'Vamos lá', texto: 'Aqui ficam as fichas, as sessões e a evolução de quem você atende. <b>Só você vê</b>: a recepção, o financeiro e a consultoria não têm acesso.' },
+      { id: 'hoje', alvo: '#clHoje', manual: true, texto: '<b>Sessões de hoje</b> vem direto da Agenda. Dali você abre a ficha ou inicia a sessão.' },
+      { id: 'lista', alvo: '#listaC', manual: true, texto: 'Todos os <b>clientes</b> do cadastro. Toque no nome para abrir a ficha.' }
+    ]; }, fim: 'Pronto! O próximo passo é preencher a ficha de alguém.' });
+  R.push({ id: 'cl-ficha', i: '📋', t: 'Preencher a ficha e a anamnese', s: 'Perguntas de criança ou de adulto', papeis: SO_BIA, so: naClinica,
+    passos: function () { return [ passoFicha, abaF('anamnese', 'Anamnese'),
+      { id: 'pub', alvo: '#publico', manual: true, texto: 'Escolha <b>Criança ou adolescente</b> ou <b>Adulto ou idoso</b>. As perguntas mudam. O sistema já marca pela data de nascimento.' },
+      { id: 'resp', alvo: '.cl-anam textarea', manual: true, texto: 'Escreva as respostas. <b>Salva sozinho</b> enquanto você digita. Não precisa responder tudo no mesmo dia.' },
+      abaF('resumo', 'Resumo'),
+      { id: 'obj', alvo: '#objetivos', manual: true, texto: 'Escreva os <b>objetivos</b> do acompanhamento.', onde: 'Eles podem ser mostrados para o cliente na sessão, na tela de projeção.' }
+    ]; } });
+  R.push({ id: 'cl-sessao', i: '🗒️', t: 'Atender e registrar a sessão', s: 'Do começo ao encerramento', papeis: SO_BIA, so: naClinica,
+    passos: function () { return [ passoSessao, abaS('vivo', 'Registro'),
+      { id: 'che', alvo: '.cs-escala', manual: true, texto: 'Marque de 0 a 10 <b>como a pessoa chegou</b>. Se for criança, pode ser a nota do responsável.', onde: 'É o começo da linha no gráfico da evolução.' },
+      { id: 'tema', alvo: '[data-reg="tema"]', manual: true, texto: 'Escreva o <b>tema</b> e, embaixo, as suas <b>anotações</b>.', onde: 'As anotações são só suas: nunca aparecem na projeção.' },
+      { id: 'comb', alvo: '#acTexto', manual: true, texto: 'O que ficou <b>combinado</b>: escreva, diga quem faz e até quando, e toque em <b>Incluir</b>.', onde: 'Vira ação na ficha e, se atrasar, aparece em “Pede a sua atenção”.' },
+      { id: 'res', alvo: '[data-reg="resumo"]', manual: true, texto: 'No fim, marque <b>como a pessoa saiu</b> e escreva o <b>resumo</b> em palavras simples.' },
+      { id: 'enc', alvo: '#btEncerrar', manual: true, manualT: 'Entendi ✓', texto: 'Toque em <b>Encerrar sessão</b>. O horário vira Realizado na Agenda e você pode mandar o resumo pelo WhatsApp.' }
+    ]; } });
+  R.push({ id: 'cl-online', i: '💻', t: 'Atender por vídeo', s: 'O cliente entra pelo link, sem login', papeis: SO_BIA, so: naClinica,
+    passos: function () { return [
+      { id: 'mod', centro: true, manual: true, texto: 'Na Agenda, o horário precisa estar como <b>Online</b>. Se estiver presencial, dá para mudar na tela da sessão.' }, passoSessao,
+      { id: 'ger', alvo: '[data-ac="gerar-sala"] || .cs-pe', feito: function () { return !!q('.cs-pe .cl-link'); }, texto: 'Toque em <b>Gerar o link da sala</b>.' },
+      { id: 'man', alvo: '.cs-pe .cl-acs', manual: true, texto: '<b>Copie o link</b> ou toque em <b>Mandar no WhatsApp</b>. A pessoa toca no link, escreve o nome e entra.' },
+      { id: 'ent', alvo: '#csSala', manual: true, texto: 'Confira a câmera e o microfone e toque em <b>Entrar na sala</b>. A chamada fica do lado do registro.' },
+      { id: 'fim', alvo: '#btEncerrar', manual: true, manualT: 'Entendi ✓', texto: '<b>Encerrar sessão</b> fecha a chamada e o link deixa de funcionar.' }
+    ]; } });
+  R.push({ id: 'cl-projetar', i: '🖥️', t: 'Mostrar a tela para o cliente', s: 'Gráficos, ações e resumo, sem as suas anotações', papeis: SO_BIA, so: naClinica,
+    passos: function () { return [ passoSessao, abaS('projetar', 'Projetar'),
+      { id: 'cena', alvo: '.cs-cenas', manual: true, texto: 'Escolha o que mostrar. Abre uma janela separada, que muda quando você toca em outra opção.' },
+      { id: 'como', centro: true, manual: true, manualT: 'Entendi ✓', texto: '<b>Presencial:</b> leve a janela para a TV ou vire o notebook. <b>Online:</b> na sala, toque em <b>Mostrar tela</b> e escolha a janela “Sessão de…”. Funciona no computador.' }
+    ]; } });
+  R.push({ id: 'cl-evolucao', i: '📈', t: 'Ver a evolução', s: 'Sessão a sessão, por mês ou por período', papeis: SO_BIA, so: naClinica,
+    passos: function () { return [ passoFicha, abaF('evolucao', 'Evolução'),
+      { id: 'per', alvo: '#fPer', manual: true, texto: 'Escolha o <b>período</b>: desde o início, um mês ou as datas que quiser.' },
+      { id: 'graf', alvo: '#grafEvo', manual: true, texto: 'Cada linha é uma sessão: começa em <b>como chegou</b> e termina em <b>como saiu</b>. Subindo, saiu melhor.' }
+    ]; } });
+
   window.GUIA_ROTEIROS = R;
 })();

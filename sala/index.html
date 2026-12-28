@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sala de sessão | Espaço Bia Barros</title>
+<meta name="robots" content="noindex, nofollow">
+<!-- o código da sala vai no endereço: não repassar o endereço a outros sites -->
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#171D12">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="sala.css?v=202612280755">
+</head>
+<body>
+<!-- Sala de sessão: videochamada dentro do site. Quem recebe o link entra sem login; quem atende entra logado e tem os controles da sala. -->
+<main class="sl" id="sala" data-estado="carregando">
+  <header class="sl-topo">
+    <div class="sl-marca"><img src="../img/logo-espaco.png" alt=""><b>Espaço Bia Barros</b></div>
+    <div class="sl-info"><span id="slTitulo">Sala de sessão</span><span class="gv-luz" id="gvLuz" role="status" hidden></span><span class="sl-tempo" id="slTempo" aria-label="Tempo na sala" hidden>00:00</span></div>
+  </header>
+
+  <section class="sl-centro" data-tela="carregando"><p class="sl-apoio" role="status">Abrindo a sala…</p></section>
+
+  <section class="sl-centro" data-tela="fim" hidden>
+    <div class="sl-cartao"><h1 id="fimTitulo"></h1><p class="sl-apoio" id="fimTexto"></p><div class="sl-linha" id="fimAcoes"></div></div>
+  </section>
+
+  <section class="sl-antes" data-tela="antes" hidden>
+    <div class="sl-previa">
+      <video id="previa" muted playsinline autoplay></video>
+      <p class="sl-previa-msg" id="previaMsg" hidden></p>
+      <div class="sl-nivel" role="img" aria-label="Nível do microfone"><i id="nivel"></i></div>
+      <div class="sl-previa-botoes">
+        <button class="sl-c" type="button" data-mic aria-pressed="false" aria-label="Desligar o microfone"><i></i><span>Microfone</span></button>
+        <button class="sl-c" type="button" data-cam aria-pressed="false" aria-label="Desligar a câmera"><i></i><span>Câmera</span></button>
+        <button class="sl-c" type="button" data-ajustes aria-haspopup="dialog" aria-label="Trocar a câmera, o microfone ou o som" hidden><i></i><span>Ajustes</span></button>
+      </div>
+    </div>
+    <div class="sl-cartao">
+      <h1 id="antesTitulo">Sala de sessão</h1>
+      <p class="sl-apoio" id="antesTexto">Confira a câmera e o microfone e toque em entrar.</p>
+      <div class="sl-campo" id="campoNome"><label for="nome">Seu nome</label><input id="nome" maxlength="40" autocomplete="name" autocapitalize="words" enterkeyhint="go" placeholder="Como você se chama"></div>
+      <div id="painelLinkAntes" hidden></div>
+      <button class="sl-btn largo" type="button" id="entrar" disabled>Entrar na sala</button>
+      <p class="sl-aviso" id="antesAviso" role="alert" hidden></p>
+      <p class="sl-mini">A chamada acontece aqui mesmo, no site. Ela não é gravada. O navegador vai pedir para usar a câmera e o microfone: toque em permitir.</p>
+    </div>
+  </section>
+
+  <section class="sl-chamada" data-tela="chamada" hidden>
+    <div class="sl-palco">
+      <div class="sl-grade" id="grade" data-n="0"></div>
+      <div class="sl-espera" id="espera"><div><p id="esperaTexto">Esperando a outra pessoa entrar</p><small id="esperaNota"></small></div></div>
+      <div class="sl-eu"><video id="eu" muted playsinline autoplay></video><span id="euSemCam" hidden>Sua câmera está desligada</span></div>
+      <div class="sl-faixa" id="faixa" role="status" hidden></div>
+    </div>
+    <div class="gv-barra" id="gvBarra" role="status" hidden></div>
+    <div class="sl-controles">
+      <button class="sl-c" type="button" data-mic aria-pressed="false" aria-label="Desligar o microfone"><i></i><span>Microfone</span></button>
+      <button class="sl-c" type="button" data-cam aria-pressed="false" aria-label="Desligar a câmera"><i></i><span>Câmera</span></button>
+      <button class="sl-c" type="button" id="cVirar" aria-label="Trocar entre a câmera da frente e a de trás" hidden><i></i><span>Virar</span></button>
+      <button class="sl-c" type="button" id="cTela" aria-label="Mostrar a minha tela" hidden><i></i><span>Mostrar tela</span></button>
+      <button class="sl-c" type="button" id="cGravar" aria-haspopup="dialog" aria-label="Gravar a sessão" hidden><i></i><span>Gravar</span></button>
+      <button class="sl-c" type="button" id="cAjustes" data-ajustes aria-haspopup="dialog" aria-label="Trocar a câmera, o microfone ou o som" hidden><i></i><span>Ajustes</span></button>
+      <button class="sl-c" type="button" id="cSala" aria-label="Link da sala e encerrar" aria-controls="painelHost" aria-expanded="true" hidden><i></i><span>Sala</span></button>
+      <button class="sl-c sair" type="button" id="cSair" aria-label="Sair da sala"><i></i><span>Sair</span></button>
+    </div>
+    <aside class="sl-painel" id="painelHost" aria-label="Link da sala" hidden></aside>
+  </section>
+
+  <section class="sl-centro" data-tela="saiu" hidden>
+    <div class="sl-cartao"><h1 id="saiuTitulo"></h1><p class="sl-apoio" id="saiuTexto"></p><div class="gv-fim" id="gvFim" role="status" hidden></div><div class="sl-linha" id="saiuAcoes"></div></div>
+  </section>
+</main>
+<!-- Ajustes: qual câmera, qual microfone e onde o som sai. Só aparece quando o aparelho tem mais de uma opção. -->
+<div class="sl-veu" id="aparelhos" hidden>
+  <div class="sl-cartao sl-ap" role="dialog" aria-modal="true" aria-labelledby="apTitulo">
+    <h2 id="apTitulo">Câmera, microfone e som</h2>
+    <div class="sl-campo" id="apCamCx"><label for="apCam">Câmera</label><select id="apCam"></select></div>
+    <div class="sl-campo" id="apMicCx"><label for="apMic">Microfone</label><select id="apMic"></select><div class="sl-nivel ap" role="img" aria-label="Nível do microfone"><i id="apNivel"></i></div></div>
+    <div class="sl-campo" id="apSomCx"><label for="apSom">Som (onde você ouve)</label><select id="apSom"></select></div>
+    <p class="sl-aviso" id="apAviso" role="alert" hidden></p>
+    <p class="sl-mini" id="apNota"></p>
+    <button class="sl-btn largo" type="button" data-ap-fechar>Pronto</button>
+  </div>
+</div>
+<div class="sl-sons" id="audios"></div>
+<script src="sala.js?v=202612280755"></script>
+</body>
+</html>

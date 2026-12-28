@@ -1,11 +1,11 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612211500";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612211500";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612211500";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612280755";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612280755";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612280755";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp, getDocs, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { encerrarPlano } from "./entradas.js?v=202612211500";
+import { encerrarPlano } from "./entradas.js?v=202612280755";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao"], "Clientes");
 // valor combinado, cobrança e desconto ficam em valoresClientes/{id}: a recepção (Michelle) não vê nem grava
@@ -132,6 +132,7 @@ function abrir(id) {
   const wa = c && linkWhats(c.whatsapp, "Olá, " + primeiroNome(c.nome) + "! Aqui é do Espaço Terapêutico Bia Barros.");
   $("btnWhats").hidden = !wa; if (wa) $("btnWhats").href = wa;
   $("btnAgendar").hidden = !c; if (c) $("btnAgendar").href = "agenda.html?cliente=" + encodeURIComponent(c.id);
+  $("btnFicha").hidden = !c || papel !== "admin"; if (c) $("btnFicha").href = "clinica.html#/c/" + c.id;   // ficha clínica: só a Bia
   $("infoRegistro").textContent = c && c.criadoEm ? "Cadastrado em " + dataBonita(isoDoTimestamp(c.criadoEm), false) + (c.criadoPorEmail ? " por " + c.criadoPorEmail : "") : "";
   $("dlg").showModal();
   $("nome").focus();

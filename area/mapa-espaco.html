@@ -203,7 +203,7 @@ const MENU = [
   ["Gráfica e vendas", [["🖨️", "Vendas"], ["🧾", "Recibo"]]],
   ["Financeiro", [["➕", "Lançamentos"], ["📌", "A pagar e receber", "3"], ["📊", "DRE do ano"], ["📈", "Painel e leituras"], ["🏡", "Finanças da casa"]]],
   ["Equipe", [["✅", "Checklist da recepção"], ["🧭", "Guia do sistema"]]],
-  ["Só a Bia", [["🔒", "Fichas e anamnese", "", "so"], ["🔒", "Resultados dos testes", "", "so"]]],
+  ["Só a Bia", [["🌿", "Clínica Automatizada", "", "so"], ["🔒", "Resultados dos testes", "", "so"]]],
   ["Ajustes", [["⚙️", "Plano de contas"], ["🏷️", "Preços da gráfica"], ["🔑", "Pessoas e acessos"]]]
 ];
 const menu = (tema) => '<aside class="mn"><div class="mn-marca"><img src="' + LOGO + '" alt=""><b>Espaço Terapêutico<br>Bia Barros</b></div>' +
@@ -231,7 +231,7 @@ const TELAS = [
   ["Gráfica e vendas", [["Vendas", "Cardápio da gráfica, serviços, total do dia e do mês, editar e apagar.", "+ Venda", "BMC", "vendas.html"], ["Recibo", "Recibo em PDF.", "Gerar recibo", "BMRC", "recibo.html"]]],
   ["Financeiro", [["Lançamentos", "Entradas e despesas do mês, com busca.", "+ Lançar", "BMRC", "dre.html › Lançar"], ["A pagar e receber", "Contas futuras, baixa, atrasadas.", "+ Conta", "BMRC", "dre.html › A pagar e receber"], ["DRE do ano", "Linha a linha, mês a mês.", "Imprimir", "BRC", "dre.html › DRE do ano"], ["Painel e leituras", "Gráficos e leituras em texto simples.", "—", "BRC", "dre.html › Painel e leituras"], ["Finanças da casa", "Renda e gastos pessoais, separados do Espaço.", "+ Lançar", "BRC", "dre.html?livro=casa"]]],
   ["Equipe", [["Checklist da recepção", "As tarefas do dia da Michelle, marcando o que fez (depois do POP validado).", "Marcar feito", "BMC", "— (novo)", "novo"], ["Guia do sistema", "A orientação guiada passo a passo (hoje é o botão da bússola).", "—", "BMRC", "botão da bússola"]]],
-  ["Só a Bia", [["Fichas e anamnese", "Informações clínicas. Só a Bia.", "—", "B", "em construção"], ["Resultados dos testes", "Só a Bia.", "—", "B", "em construção"]]],
+  ["Só a Bia", [["Clínica Automatizada", "Fichas, anamnese, sessão, evolução e videochamada. Só a Bia.", "Iniciar sessão", "B", "clinica.html"], ["Resultados dos testes", "Só a Bia.", "—", "B", "em construção"]]],
   ["Ajustes", [["Plano de contas", "Contas de entrada e saída.", "+ Conta", "BC", "dre.html › Plano de contas"], ["Preços da gráfica", "Mudar preço sem precisar de mim (só Bia e consultoria).", "Editar preço", "BC", "— (novo; hoje fica no código)", "novo"], ["Pessoas e acessos", "Quem entra e o que vê. Desligar quem sai (como o Lucas).", "+ Pessoa", "BC", "— (novo; hoje é feito por mim)", "novo"]]]
 ];
 document.getElementById("tab").innerHTML = "<tr><th>Tela</th><th>Para que serve</th><th>Botão principal</th><th>Quem vê</th><th>Onde está hoje</th></tr>" +
