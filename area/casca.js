@@ -27,6 +27,10 @@ const VER = ["admin", "consultor", "recepcao", "consulta"];          // Clientes
 const RECIBO = ["admin", "consultor", "recepcao", "financeiro", "pendente"];
 const BC = ["admin", "consultor"];
 
+/* Pasta do Google Drive do Espaço (arquivos da equipe). Cole aqui o link da pasta (https://drive.google.com/drive/folders/...).
+   Vazio = aparece no menu como "falta o link". Abre no Google Drive: só entra quem a Bia compartilhou a pasta. */
+const PASTA_DRIVE = "";
+
 /* [ícone, nome, endereço, papéis, aviso] — sem endereço = ainda não existe (aparece apagado com o aviso) */
 const MENU = [
   ["Início", [["🏠", "O meu dia", "./", TODOS]]],
@@ -34,7 +38,7 @@ const MENU = [
   ["Gráfica e vendas", [["🖨️", "Vendas", "vendas.html", VER], ["🧾", "Recibo", "recibo.html", RECIBO]]],
   ["Financeiro", [["➕", "Lançamentos", "dre.html?aba=lancar", DRE], ["📌", "A pagar e receber", "dre.html?aba=contas-pr", DRE], ["📊", "DRE do ano", "dre.html?aba=dre", DRE],
     ["📈", "Painel e leituras", "dre.html?aba=painel", DRE], ["🏡", "Finanças da casa", "dre.html?livro=casa", DRE_COMPLETO]]],
-  ["Equipe", [["🧭", "Guia do sistema", "guia.html", TODOS]]],
+  ["Equipe", [["📁", "Arquivos (Google Drive)", PASTA_DRIVE, EQ, "falta o link da pasta"], ["🧭", "Guia do sistema", "guia.html", TODOS]]],
   ["Só a Bia", [["🌿", "Clínica Automatizada", "clinica.html", ["admin"]], ["🔒", "Resultados dos testes", "", ["admin"], "em breve"]]],
   ["Ajustes", [["⚙️", "Plano de contas", "dre.html?aba=plano", BC], ["🏷️", "Preços da gráfica", "precos.html", BC], ["🔑", "Pessoas e acessos", "", BC, "em breve"]]]
 ];
@@ -80,7 +84,7 @@ export function montarCasca(op) {
   menu.innerHTML =
     '<a class="cm-marca" href="./"><img src="../img/logo-espaco.png" alt="" width="38" height="39"><b>Espaço Terapêutico<br>Bia Barros</b></a>' +
     '<nav class="cm-nav">' + grupos.map(([g, it]) => '<p class="cm-g">' + esc(g) + "</p>" + it.map(([ic, n, href, , aviso]) => href
-      ? '<a class="cm-i" href="' + href + '" data-href="' + href + '"><span class="cm-ic" aria-hidden="true">' + ic + "</span>" + esc(n) + "</a>"
+      ? '<a class="cm-i" href="' + href + '" data-href="' + href + '"' + (/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "") + '><span class="cm-ic" aria-hidden="true">' + ic + "</span>" + esc(n) + "</a>"
       : '<span class="cm-i apagado" title="' + esc(aviso || "") + '"><span class="cm-ic" aria-hidden="true">' + ic + "</span>" + esc(n) + '<em>' + esc(aviso || "") + "</em></span>").join("")).join("") + "</nav>" +
     '<div class="cm-pe"><div class="cm-quem"><b>' + esc(op.nome || op.email || "") + "</b><small>" + esc(PAPEL[papel] || "") + "</small></div>" +
       '<div class="cm-bts"><button type="button" class="cm-bt" id="cascaOlho" aria-pressed="' + !!op.oculto + '">' + OLHO(op.oculto) + "<span>" + (op.oculto ? "Mostrar valores" : "Ocultar valores") + "</span></button>" +

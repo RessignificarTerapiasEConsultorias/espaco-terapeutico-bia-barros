@@ -3,9 +3,9 @@
      Michelle lança o dia a dia; contas restritas (palestras, NR-1, imersões) ficam só com Bia, Roberto e consultoria.
    - Casa (dre.html?livro=casa): renda e gastos pessoais. Só Bia, Roberto e consultoria.
    O pró-labore sai do Espaço (despesa) e entra na Casa (renda) numa gravação só. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612281809";
-import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612281809";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612281809";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, aviso, erroBanco, numeroCliente, OCULTO } from "./comum.js?v=202612281823";
+import { viraVenda, darEntrada, desfazerEntrada, janelaEntrada } from "./entradas.js?v=202612281823";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612281823";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, deleteDoc, setDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -388,7 +388,7 @@ document.querySelectorAll("[data-pr]").forEach((b) => b.addEventListener("click"
 /* clientes para ligar a entrada ao cadastro (só quem vê clientes; o Roberto lança sem cliente) */
 let clientesPR = [];
 if (!CASA) onSnapshot(collection(db, "clientes"), (snap) => {
-  clientesPR = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  clientesPR = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.excluido).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   $("prListaClientes").innerHTML = clientesPR.map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
 }, () => {});
 $("prAguardando").addEventListener("change", () => { $("prVenc").disabled = $("prAguardando").checked; });

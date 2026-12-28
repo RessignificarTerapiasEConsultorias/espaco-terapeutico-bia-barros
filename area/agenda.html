@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612281809">
-<link rel="stylesheet" href="guia.css?v=202612281809">
+<link rel="stylesheet" href="area.css?v=202612281823">
+<link rel="stylesheet" href="guia.css?v=202612281823">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -63,6 +63,7 @@
         <datalist id="listaClientes"></datalist>
         <small><a href="clientes.html?novo=1">Cliente novo? Cadastre primeiro aqui.</a></small>
       </label>
+      <div class="largo historico-cli so-atendimento" id="historicoCli" hidden></div>
       <label>Data *<input id="data" type="date" required></label>
       <label>Horário *<input id="hora" type="time" step="300" required></label>
       <label>Duração
@@ -87,6 +88,12 @@
       <label class="so-valores so-atendimento">Valor (R$)<input id="valor" inputmode="decimal" placeholder="0,00" maxlength="12"></label>
       <label class="so-atendimento">Pagamento<select id="forma"></select></label>
       <label class="check so-atendimento"><input type="checkbox" id="pago"> Já foi pago</label>
+      <div class="largo dois caixa-repetir" id="caixaRepetir">
+        <label>Horário fixo (repetir)
+          <select id="repetir"><option value="">Não repetir</option><option value="7">Toda semana, mesmo dia e hora</option><option value="14">A cada 2 semanas</option></select>
+        </label>
+        <label id="rotRepVezes" hidden>Quantas vezes a mais<input id="repVezes" type="number" min="1" max="52" value="8" inputmode="numeric"><small id="repAte"></small></label>
+      </div>
       <label class="largo">Observações
         <textarea id="obs" rows="2" maxlength="500" placeholder="Ex.: vem com a avó, trazer relatório da escola"></textarea>
         <small class="alerta">Sem informações clínicas aqui.</small>
@@ -95,6 +102,7 @@
     <p class="msg" id="msgForm" role="alert"></p>
     <div class="janela-acoes">
       <button type="button" class="btn contorno" id="btnConfirmar" hidden>Confirmar no WhatsApp</button>
+      <button type="button" class="btn contorno perigo" id="excluir" hidden>Excluir</button>
       <span class="espaco"></span>
       <button type="button" class="btn contorno" data-fechar>Cancelar</button>
       <button type="submit" class="btn" id="salvar">Salvar</button>
@@ -143,9 +151,9 @@
   </form>
 </dialog>
 
-<script src="../firebase-config.js?v=202612281809"></script>
-<script type="module" src="agenda.js?v=202612281809"></script>
-<script src="guia-roteiros.js?v=202612281809"></script>
-<script src="guia.js?v=202612281809"></script>
+<script src="../firebase-config.js?v=202612281823"></script>
+<script type="module" src="agenda.js?v=202612281823"></script>
+<script src="guia-roteiros.js?v=202612281823"></script>
+<script src="guia.js?v=202612281823"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 /* Contratos: gerar o contrato do cliente a partir do modelo, mandar o link de assinatura pelo WhatsApp,
    a Bia assina pelo Espaço, acompanhar quem já assinou, cancelar. */
-import { db, $, esc, exigirAcesso, hojeISO, dataBonita, moeda, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco } from "./comum.js?v=202612281809";
+import { db, $, esc, exigirAcesso, hojeISO, dataBonita, moeda, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco } from "./comum.js?v=202612281823";
 import { collection, doc, onSnapshot, query, where, addDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { MODELOS, montarTexto, impressao, aparelho, campoAssinatura } from "./contratos-modelos.js?v=202612281809";
-import { textoFrequencia } from "./entradas.js?v=202612281809";
+import { MODELOS, montarTexto, impressao, aparelho, campoAssinatura } from "./contratos-modelos.js?v=202612281823";
+import { textoFrequencia } from "./entradas.js?v=202612281823";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor"], "Contratos");
 const ehBia = papel === "admin";
@@ -13,7 +13,7 @@ onSnapshot(collection(db, "valoresClientes"), (snap) => { valores = {}; snap.doc
 const link = (id) => new URL("assinar.html?c=" + id, location.href).href;
 
 onSnapshot(collection(db, "clientes"), (snap) => {
-  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
+  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.excluido).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
   $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
 }, (e) => aviso(erroBanco(e), true));
 onSnapshot(collection(db, "planos"), (snap) => { planos = snap.docs.map((d) => ({ id: d.id, ...d.data() })); }, () => {});

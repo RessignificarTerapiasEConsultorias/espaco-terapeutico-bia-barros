@@ -1,12 +1,12 @@
 /* Cobranças: planos de cobrança por cliente, atrasados, próximos vencimentos, "Dar entrada", gráfico e resultado por cliente.
    As cobranças são as entradas a receber (coleção pagarReceber, tipo "receber"); os planos ficam em "planos". */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612281809";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, lerValor, numeroCliente, primeiroNome, linkWhats, aviso, erroBanco, OCULTO } from "./comum.js?v=202612281823";
 import {
   collection, doc, onSnapshot, query, where, addDoc, updateDoc, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   darEntrada, desfazerEntrada, janelaEntrada, viraVenda, manterEmDia, datasDoPlano, valorDaCobranca, textoFrequencia, FREQUENCIAS, HORIZONTE_DIAS, MESES, somaMeses, encerrarPlano
-} from "./entradas.js?v=202612281809";
+} from "./entradas.js?v=202612281823";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "financeiro"], "Cobranças");
 const completo = ["admin", "consultor", "financeiro"].includes(papel);
@@ -24,7 +24,7 @@ onSnapshot(collection(db, "planoContas"), (snap) => {
   $("pConta").innerHTML = contas.map((c) => '<option value="' + esc(c.id) + '">' + (c.restrita ? "🔒 " : "") + esc(c.nome) + "</option>").join("");
 }, (e) => aviso(erroBanco(e), true));
 onSnapshot(collection(db, "clientes"), (snap) => {
-  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
+  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.excluido).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" }));
   $("listaClientes").innerHTML = clientes.map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
   desenhar();
 }, () => {});   // o Roberto não vê clientes: segue sem WhatsApp

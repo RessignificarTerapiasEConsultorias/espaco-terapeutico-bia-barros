@@ -5,7 +5,7 @@
    Cada pessoa só vê o que as regras do banco já deixam ver (a Michelle não vê os números do financeiro).
    Sem importar comum.js (o Painel inicia o Firebase sozinho). */
 import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { aniversariantes, mensagemParabens, idadeQueFaz } from "./aniversarios.js?v=202612281809";
+import { aniversariantes, mensagemParabens, idadeQueFaz } from "./aniversarios.js?v=202612281823";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -17,7 +17,7 @@ const dm = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
 const tenta = async (f, padrao) => { try { return await f(); } catch (e) { return padrao; } };
 
 function linhaSessao(i, n) {
-  const resp = i.confResposta === "ok" || i.status === "Confirmado" ? "✅" : i.confResposta === "nao" ? "❌" : i.confResposta === "remarcar" ? "🔄" : i.status === "Realizado" ? "✔️" : "⏳";
+  const resp = i.confResposta === "ok" || i.status === "Confirmado" ? "✅" : i.confResposta === "nao" || i.status === "Não vou" ? "❌" : i.confResposta === "remarcar" ? "🔄" : i.status === "Realizado" ? "✔️" : "⏳";
   return '<li class="hj-sessao' + (i.status === "Realizado" ? " feito" : "") + '"><span class="hj-n">' + (i.tipo === "compromisso" ? "📌" : n + "º") + "</span>" +
     '<span class="hj-h">' + esc(i.hora) + '</span><span class="hj-q"><b>' + esc(i.clienteNome || "—") + "</b><small>" +
     esc([i.servico === "Compromisso" ? "" : i.servico, i.pacoteTexto, i.modalidade === "Online" || i.confModalidade === "Online" ? "online" : "presencial"].filter(Boolean).join(" · ")) + "</small></span>" +
@@ -50,7 +50,7 @@ export async function desenharHoje(el, db, papel) {
 
   /* 1) agenda do dia */
   if (ag) {
-    const lista = ag.filter((i) => i.status !== "Cancelado").sort((a, b) => a.hora.localeCompare(b.hora));
+    const lista = ag.filter((i) => i.status !== "Cancelado" && i.status !== "Não vou" && !i.excluido).sort((a, b) => a.hora.localeCompare(b.hora));
     let n = 0, html = "", fimAnt = null;
     lista.forEach((i) => {
       const gap = min(i.hora) - (fimAnt || 0);

@@ -1,8 +1,8 @@
 /* Vendas do balcão (gráfica) e de serviços, com total do dia e do mês. */
-import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612281809";
-import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612281809";
-import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612281809";
-import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612281809";
+import { db, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, moeda, moedaSempre, lerValor, numeroCliente, aviso, erroBanco } from "./comum.js?v=202612281823";
+import { PRECOS_GRAFICA, SERVICOS, FORMAS_PAGAMENTO, COMO_CONHECEU, CONTA_DO_SERVICO, SERVICOS_PRODUTO } from "./listas.js?v=202612281823";
+import { darEntrada, janelaEntrada, manterEmDia } from "./entradas.js?v=202612281823";
+import { meuRecente, anotarEscondido, caixaEscondidos } from "./meus.js?v=202612281823";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, deleteDoc, serverTimestamp, getDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -119,7 +119,7 @@ $("limpar").addEventListener("click", limpar);
 
 /* ---------- clientes (opcional na venda) ---------- */
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
-  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.excluido);
   $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(numeroCliente(c.numero) + " · " + c.nome) + '">').join("");
 }, () => {});
 

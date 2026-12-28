@@ -419,3 +419,12 @@ body.casca #modulos{display:none}
 .filtros-receber input[type=date]{width:auto;padding:.45em .6em}
 .filtros-receber input[type=search]{width:200px;padding:.45em .7em}
 .so-leitura .vendas-grade{grid-template-columns:minmax(0,1fr)}
+/* Agenda: histórico do cliente, horário fixo e excluir */
+.historico-cli{background:var(--creme);border:1px solid var(--borda);border-radius:12px;padding:10px 12px;font-size:.88rem}
+.historico-cli .h-titulo{margin:0 0 6px;font-weight:800;color:var(--oliva-esc)}
+.historico-cli .h-linha{margin:4px 0;line-height:1.9}
+.h-dia{display:inline-block;background:var(--papel);border:1px solid var(--borda);border-radius:8px;padding:0 .45em;margin:0 4px 2px 0;font-size:.82rem;white-space:nowrap}
+.h-dia.este{border-color:var(--oliva);font-weight:700}
+.btn.perigo{color:#A33;border-color:#E3B9B0}
+.btn.perigo:hover{background:#FBEDEA}
+.caixa-repetir small{display:block;color:var(--suave);font-size:.8rem;margin-top:2px}

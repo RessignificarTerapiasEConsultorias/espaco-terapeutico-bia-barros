@@ -1,5 +1,5 @@
 /* Recibo: preenchimento, valor por extenso, dados do cadastro, PDF e impressão. Nada é salvo no banco. */
-import { db, $, esc, exigirAcesso, lerValor, mascaraTel, numeroCliente, aviso } from "./comum.js?v=202612281809";
+import { db, $, esc, exigirAcesso, lerValor, mascaraTel, numeroCliente, aviso } from "./comum.js?v=202612281823";
 import { collection, getDocs, getDoc, doc, query, orderBy, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const { papel } = await exigirAcesso(["admin", "consultor", "recepcao", "financeiro", "pendente"], "Recibo");
@@ -75,7 +75,7 @@ $("saldo").addEventListener("blur", () => { const v = lerValor($("saldo").value)
 if (["admin", "consultor", "recepcao"].includes(papel)) {
   try {
     const snap = await getDocs(query(collection(db, "clientes"), orderBy("numero", "desc")));
-    const clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    const clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.excluido)
       .sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" }));
     const rotulo = (c) => numeroCliente(c.numero) + " · " + c.nome;
     // na lista aparece também o responsável e o apelido, para achar por qualquer um deles
@@ -98,7 +98,7 @@ if (["admin", "consultor", "recepcao"].includes(papel)) {
       let sessoes = [];
       try {
         sessoes = (await getDocs(query(collection(db, "agenda"), where("clienteId", "==", c.id)))).docs.map((d) => ({ id: d.id, ...d.data() }))
-          .filter((x) => x.data && x.data.startsWith(mes) && x.tipo !== "compromisso" && !["Cancelado"].includes(x.status)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+          .filter((x) => x.data && x.data.startsWith(mes) && x.tipo !== "compromisso" && !["Cancelado", "Não vou"].includes(x.status) && !x.excluido).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
       } catch (e) { /* sem agenda: segue */ }
       if (sessoes.length) {
         const serv = [...new Set(sessoes.map((x) => x.servico).filter(Boolean))].join(", ");

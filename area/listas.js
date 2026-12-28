@@ -43,7 +43,10 @@ export const STATUS_CLIENTE = [
   "Não seguiu"
 ];
 
-export const STATUS_AGENDA = ["Agendado", "Confirmado", "Realizado", "Faltou", "Remarcar", "Cancelado"];
+// "Não vou" = o cliente avisou (WhatsApp, telefone) que não vem: libera o horário e fica registrado, sem reposição.
+export const STATUS_AGENDA = ["Agendado", "Confirmado", "Realizado", "Faltou", "Não vou", "Remarcar", "Cancelado"];
+// fora da agenda (não conta como atendimento nem ocupa o horário)
+export const STATUS_FORA = ["Cancelado", "Não vou"];
 
 // Em que linha do DRE cada serviço entra (contas do plano do Espaço). Serviço fora da lista vai para "Serviços lançados em Vendas".
 export const CONTA_DO_SERVICO = {
@@ -61,7 +64,7 @@ export const MODALIDADES = { pacote: "Pacote de sessões", avulsa: "Sessão avul
 export const PROFISSIONAIS = ["Bia Barros", "Roberto William", "Bia Barros e Roberto William", "Equipe do Espaço"];
 
 // Horário de atendimento da Bia no Espaço. Fora disso a Agenda avisa (às vezes ela encaixa às 8h).
-export const HORARIO_BIA = { inicio: "09:00", fim: "18:00" };
+export const HORARIO_BIA = { inicio: "08:00", fim: "19:00" };
 
 // Cardápio da Bia Barros Produções (valores por unidade). Encadernação entra quando começar.
 export const PRECOS_GRAFICA = [

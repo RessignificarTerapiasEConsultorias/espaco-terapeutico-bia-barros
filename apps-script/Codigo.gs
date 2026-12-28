@@ -152,7 +152,8 @@ function aplicar_(agenda, it, chave) {
   var ev = it.gEventId ? buscarEvento_(agenda, it.gEventId) : null;
   if (!ev) ev = buscarPorTag_(agenda, it);   // caso o ID tenha se perdido
 
-  if (it.status === 'Cancelado') {
+  // cancelado, "não vou" (o cliente avisou que não vem) ou excluído pelo site: sai da Google Agenda da Bia
+  if (it.status === 'Cancelado' || it.status === 'Não vou' || it.excluido) {
     if (ev) ev.deleteEvent();
     gravar_(it.id, { gEventId: '', gSync: chave, gErro: '' });
     return ev ? 'removidos' : 'sem_mudanca';

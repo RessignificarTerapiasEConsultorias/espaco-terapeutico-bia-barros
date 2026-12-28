@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612281809";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612281809";
-import { desenharAniversarios } from "./aniversarios.js?v=202612281809";
+} from "./comum.js?v=202612281823";
+import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612281823";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612281823";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -51,13 +51,74 @@ let editando = null;
 let pararAgenda = null;
 let bloqueios = [], detalhes = {}, pararBloq = null, pararDet = null; // compromissos que já estavam na Google Agenda da Bia
 
-const CORES = { Agendado: "azul", Confirmado: "verde", Realizado: "cinza", Faltou: "vermelho", Remarcar: "amarelo", Cancelado: "cinza riscado" };
+const CORES = { Agendado: "azul", Confirmado: "verde", Realizado: "cinza", Faltou: "vermelho", "Não vou": "vermelho", Remarcar: "amarelo", Cancelado: "cinza riscado" };
+const fora = (i) => STATUS_FORA.includes(i.status) || i.excluido;
+
+/* ---------- e-mail ao cliente só depois da confirmação pelo WhatsApp ----------
+   O robô da Google Agenda (Apps Script) manda e-mail quando a marca eAviso/eLembrete não bate com o horário.
+   Enquanto ninguém mandou a confirmação pelo WhatsApp, o site já grava as marcas: nenhum e-mail sai.
+   Ao mandar pelo WhatsApp, as marcas são limpas (emailLiberado): daí em diante o cliente recebe a confirmação e o lembrete por e-mail. */
+function semEmail(d, antigo) {
+  if (antigo && antigo.emailLiberado) return {};
+  const status = d.status || (antigo && antigo.status), data = d.data || (antigo && antigo.data), hora = d.hora || (antigo && antigo.hora);
+  return { eAviso: status === "Cancelado" ? "cancelado" : data + " " + hora, eLembrete: data + " " + hora };
+}
+const liberarEmail = (i) => { if (i && i.id && !i.emailLiberado) { i.emailLiberado = true; updateDoc(doc(db, "agenda", i.id), { emailLiberado: true, eAviso: "", eLembrete: "" }).catch(() => {}); } };
+
+/* ---------- histórico de cada cliente (quantas vezes veio, quais dias está marcado) ---------- */
+const hist = {};                 // clienteId -> [agendamentos de todas as datas]
+const pedindo = new Set();
+async function carregarHistorico(ids) {
+  const faltam = [...new Set(ids)].filter((id) => id && !hist[id] && !pedindo.has(id));
+  if (!faltam.length) return;
+  faltam.forEach((id) => pedindo.add(id));
+  try {
+    for (let k = 0; k < faltam.length; k += 30) {
+      const parte = faltam.slice(k, k + 30);
+      const s = await getDocs(query(collection(db, "agenda"), where("clienteId", "in", parte)));
+      parte.forEach((id) => { hist[id] = hist[id] || []; });
+      s.docs.forEach((d) => { const x = { id: d.id, ...d.data() }; const l = hist[x.clienteId]; if (!l.some((y) => y.id === x.id)) l.push(x); });
+    }
+  } catch (e) { /* sem rede: tenta de novo na próxima */ }
+  faltam.forEach((id) => pedindo.delete(id));
+  desenhar();
+}
+function juntarNoHistorico(lista) {
+  lista.forEach((x) => { const l = hist[x.clienteId]; if (!l) return; const k = l.findIndex((y) => y.id === x.id); if (k >= 0) l[k] = x; else l.push(x); });
+}
+/* 1ª, 2ª, 3ª… daquele serviço para o cliente (sem contar cancelados, "não vou" e excluídos) */
+function ordemNoServico(i) {
+  const l = hist[i.clienteId]; if (!l || !i.servico || fora(i) || sublocacao(i)) return "";
+  const mesmos = l.filter((x) => x.servico === i.servico && !fora(x)).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  const n = mesmos.findIndex((x) => x.id === i.id) + 1;
+  return n ? n + "ª " + (/consulta/i.test(i.servico) ? "consulta" : /avalia/i.test(i.servico) ? "da avaliação" : "sessão") : "";
+}
+const ddmm = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
+function desenharHistorico(cli, ignorar) {
+  const el = $("historicoCli");
+  if (!cli) { el.hidden = true; el.innerHTML = ""; return; }
+  const l = hist[cli.id];
+  el.hidden = false;
+  if (!l) { el.innerHTML = '<p class="ajuda">Carregando os dias de ' + esc(primeiroNome(cli.nome)) + "…</p>"; carregarHistorico([cli.id]).then(() => desenharHistorico(cli, ignorar)); return; }
+  const hoje = hojeISO(), ord = l.filter((x) => !x.excluido && x.tipo !== "compromisso").sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  const veio = ord.filter((x) => x.status === "Realizado"), faltou = ord.filter((x) => x.status === "Faltou" || x.status === "Não vou");
+  const vem = ord.filter((x) => x.data >= hoje && ["Agendado", "Confirmado", "Remarcar"].includes(x.status));
+  const marca = (x) => '<span class="h-dia' + (x.id === ignorar ? " este" : "") + '">' + ddmm(x.data) + (x.data.slice(0, 4) !== hoje.slice(0, 4) ? "/" + x.data.slice(2, 4) : "") + " " + esc(x.hora) + (x.servico ? " · " + esc(x.servico) : "") + "</span>";
+  const dc = diasAte(cli.nascimento);
+  el.innerHTML = '<p class="h-titulo">📋 ' + esc(primeiroNome(cli.nome)) + ": " + veio.length + (veio.length === 1 ? " vez que veio" : " vezes que veio") +
+      (faltou.length ? " · " + faltou.length + " falta(s)/não vou" : "") + " · " + vem.length + " marcado(s) daqui para a frente" +
+      (dc !== null && dc <= 30 ? " · 🎂 " + (dc === 0 ? "aniversário hoje!" : "aniversário em " + dc + (dc === 1 ? " dia" : " dias")) : "") + "</p>" +
+    (vem.length ? '<p class="h-linha"><b>Vai vir:</b> ' + vem.slice(0, 12).map(marca).join("") + (vem.length > 12 ? " …" : "") + "</p>" : "") +
+    (veio.length ? '<p class="h-linha"><b>Já veio:</b> ' + veio.slice(-12).reverse().map(marca).join("") + (veio.length > 12 ? " …" : "") + "</p>" : "") +
+    (faltou.length ? '<p class="h-linha"><b>Faltou / não foi:</b> ' + faltou.slice(-6).reverse().map(marca).join("") + "</p>" : "") +
+    (!ord.length ? '<p class="ajuda">Primeiro agendamento deste cliente.</p>' : "");
+}
 
 /* ---------- clientes (para escolher no agendamento) ---------- */
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   desenharAniversarios($("aniversarios"), clientes, 7);
-  $("listaClientes").innerHTML = clientes.slice().sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '"' + (rotuloLongo(c) ? ' label="' + esc(rotulo(c) + " — " + rotuloLongo(c)) + '"' : "") + ">").join("");
+  $("listaClientes").innerHTML = clientes.filter((c) => !c.excluido).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '"' + (rotuloLongo(c) ? ' label="' + esc(rotulo(c) + " — " + rotuloLongo(c)) + '"' : "") + ">").join("");
   const pre = new URLSearchParams(location.search).get("cliente");
   if (pre && clientes.length) {
     history.replaceState(null, "", location.pathname);
@@ -69,7 +130,10 @@ const rotulo = (c) => numeroCliente(c.numero) + " · " + c.nome;
 // na lista de escolha, mostra também o responsável e o apelido (ex.: "mãe do Miguel"), para achar por qualquer um deles
 const rotuloLongo = (c) => [c.responsavel ? "resp.: " + c.responsavel : "", c.apelido || ""].filter(Boolean).join(" · ");
 const quemE = (i) => { const c = clientes.find((x) => x.id === i.clienteId); return c ? [c.apelido ? "“" + c.apelido + "”" : "", c.responsavel ? "resp.: " + c.responsavel : ""].filter(Boolean).join(" · ") : ""; };
-const acharCliente = (txt) => clientes.find((c) => rotulo(c) === txt.trim());
+const acharCliente = (txt) => clientes.find((c) => !c.excluido && rotulo(c) === txt.trim());
+// 🎂 na linha do atendimento quando o aniversário do cliente está perto (contagem regressiva de 7 dias)
+const anivTxt = (i) => { const c = clientes.find((x) => x.id === i.clienteId); const n = c ? diasAte(c.nascimento) : null;
+  return n === null || n > 7 ? "" : "🎂 " + (n === 0 ? "aniversário hoje" : n === 1 ? "aniversário amanhã" : "aniversário em " + n + " dias"); };
 
 /* ---------- período e leitura ---------- */
 function periodo() {
@@ -96,7 +160,9 @@ function carregar() {
     });
     itens = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+    juntarNoHistorico(itens);
     desenhar();
+    carregarHistorico(itens.filter((i) => i.clienteId && i.tipo !== "compromisso").map((i) => i.clienteId));
   }, (e) => { $("resumo").textContent = erroBanco(e); });
 
   // compromissos da Google Agenda da Bia: a equipe vê só o horário; o título e o Meet, só a Bia
@@ -124,17 +190,18 @@ function linhaBloqueio(b) {
 }
 
 function desenhar() {
-  const ativos = itens.filter((i) => i.status !== "Cancelado");
+  const visiveis = itens.filter((i) => !i.excluido);
+  const ativos = visiveis.filter((i) => !fora(i));
   const conf = ativos.filter((i) => i.status === "Confirmado").length;
   const falta = ativos.filter((i) => i.status === "Agendado").length;
   $("resumo").textContent = ativos.length
     ? ativos.length + (ativos.length === 1 ? " atendimento" : " atendimentos") + " · " + conf + " confirmado(s)" + (falta ? " · " + falta + " a confirmar" : "") +
-      (ativos.filter((i) => i.confResposta === "nao").length ? " · " + ativos.filter((i) => i.confResposta === "nao").length + " avisou(aram) que não vem" : "") +
+      (visiveis.filter((i) => i.confResposta === "nao" || i.status === "Não vou").length ? " · " + visiveis.filter((i) => i.confResposta === "nao" || i.status === "Não vou").length + " avisou(aram) que não vem" : "") +
       (ativos.filter((i) => i.confResposta === "remarcar").length ? " · " + ativos.filter((i) => i.confResposta === "remarcar").length + " quer(em) remarcar" : "")
     : "Nenhum atendimento " + (visao === "dia" ? "neste dia." : "nesta semana.");
-  if (!itens.length && !bloqueios.length) { $("lista").innerHTML = '<p class="vazio">Agenda livre. Toque em “+ Novo agendamento”.</p>'; return; }
+  if (!visiveis.length && !bloqueios.length) { $("lista").innerHTML = '<p class="vazio">Agenda livre. Toque em “+ Novo agendamento”.</p>'; return; }
 
-  const tudo = itens.map((i) => ({ t: "a", i, k: i.data + i.hora }))
+  const tudo = visiveis.map((i) => ({ t: "a", i, k: i.data + i.hora }))
     .concat(bloqueios.map((b) => ({ t: "b", i: b, k: b.data + (b.diaTodo ? "00:00" : b.hora) })))
     .sort((x, y) => x.k.localeCompare(y.k));
   let html = "", ultimoDia = "";
@@ -143,10 +210,10 @@ function desenhar() {
     if (t === "b") { html += linhaBloqueio(i); return; }
     const wa = mensagemConfirmacao(i);
     html +=
-      '<div class="item agenda-item' + (i.status === "Cancelado" ? " apagado" : "") + '">' +
+      '<div class="item agenda-item' + (fora(i) ? " apagado" : "") + '">' +
         '<span class="hora">' + esc(i.hora) + "<small>" + esc(i.duracao || 50) + " min</small></span>" +
         '<button type="button" class="item-corpo abre" data-id="' + esc(i.id) + '"><b>' + (i.tipo === "compromisso" ? "📌 " : "") + esc(i.clienteNome || "—") + "</b>" +
-          "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", quemE(i), i.modalidade === "Online" ? "💻 online" : "", i.servico, i.pacoteTexto, i.profissional].filter(Boolean).join(" · ")) +
+          "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", quemE(i), i.modalidade === "Online" ? "💻 online" : "", i.servico, i.pacoteTexto || ordemNoServico(i), i.serieId ? "horário fixo" : "", i.profissional, anivTxt(i)].filter(Boolean).join(" · ")) +
           (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small>" + linhaResposta(i) + "</button>" +
         '<span class="item-acoes">' +
           (papel === "admin" && i.clienteId && i.tipo !== "compromisso" && !["Cancelado", "Faltou"].includes(i.status) ? '<a class="btn peq contorno" href="clinica.html#/s/' + esc(i.clienteId) + "/" + esc(i.id) + '">🌿 Sessão</a>' : "") +
@@ -224,6 +291,7 @@ async function abrirZap(i) {
   const url = linkWhats(tel, textoConfirmacao(i, etapa));
   if (w) w.location.href = url; else location.href = url;
   if (etapa) updateDoc(doc(db, "agenda", i.id), { ["avisos." + etapa]: serverTimestamp() }).catch(() => {});
+  liberarEmail(i);
 }
 function rotuloZap(i) {
   if (i.confResposta) return "WhatsApp";
@@ -272,7 +340,7 @@ function oferecerConfirmacao(i) {
   $("zapTexto").value = textoConfirmacao(i);
   const atualizar = () => { $("zapAbrir").href = linkWhats(tel, $("zapTexto").value); };
   $("zapTexto").oninput = atualizar; atualizar();
-  $("zapAbrir").onclick = () => setTimeout(() => $("dlgZap").close(), 300);
+  $("zapAbrir").onclick = () => { liberarEmail(i); setTimeout(() => $("dlgZap").close(), 300); };
   $("dlgZap").showModal();
 }
 
@@ -292,8 +360,9 @@ $("lista").addEventListener("click", (e) => {
 $("lista").addEventListener("change", async (e) => {
   const s = e.target.closest(".status-rapido"); if (!s) return;
   try {
-    await updateDoc(doc(db, "agenda", s.dataset.id), { status: s.value, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Status: " + s.value); avisarGoogle(s.dataset.id);
-    if (s.value === "Cancelado") marcarCancelado(itens.find((x) => x.id === s.dataset.id));
+    const velho = itens.find((x) => x.id === s.dataset.id);
+    await updateDoc(doc(db, "agenda", s.dataset.id), { status: s.value, ...semEmail({ status: s.value }, velho), atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email }); aviso("Status: " + s.value); avisarGoogle(s.dataset.id);
+    if (STATUS_FORA.includes(s.value)) marcarCancelado(velho);
     publicarLivres();
   }
   catch (err) { aviso(erroBanco(err), true); desenhar(); }
@@ -306,6 +375,7 @@ $("cliente").addEventListener("change", () => {
   const c = acharCliente($("cliente").value);
   if (veValores && combinado(c) && !lerValor($("valor").value)) $("valor").value = String(combinado(c).toFixed(2)).replace(".", ",");
   if (c && c.interesse && !$("servico").value) $("servico").value = c.interesse;
+  desenharHistorico(c, editando);
   atualizarProduto();
 });
 $("servico").addEventListener("change", atualizarProduto);
@@ -338,7 +408,7 @@ async function atualizarProduto() {
         getDocs(query(collection(db, "agenda"), where("clienteId", "==", c.id)))
       ]);
       pacotesCli = ps.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.servico === $("servico").value);
-      ag.docs.forEach((d) => { const x = d.data(); if (x.pacoteId && x.status !== "Cancelado" && d.id !== editando) usoPacote[x.pacoteId] = (usoPacote[x.pacoteId] || 0) + 1; });
+      ag.docs.forEach((d) => { const x = d.data(); if (x.pacoteId && !STATUS_FORA.includes(x.status) && !x.excluido && d.id !== editando) usoPacote[x.pacoteId] = (usoPacote[x.pacoteId] || 0) + 1; });
     } catch (e) { /* sem rede: só deixa registrar */ }
   }
   const visiveis = pacotesCli.filter((p) => p.ativo !== false || p.id === pacoteAtual)
@@ -400,6 +470,7 @@ function escolherModo(m) {
   document.querySelectorAll("#form .so-atendimento").forEach((e) => { e.hidden = m === "compromisso"; });
   $("rotProf").textContent = m === "compromisso" ? "Com quem (de quem é o compromisso)" : "Profissional";
   $("caixaProduto").hidden = !ehProduto();
+  if (m === "compromisso") desenharHistorico(null);
 }
 $("modos").addEventListener("click", (e) => { const b = e.target.closest("[data-modo]"); if (b) { escolherModo(b.dataset.modo); (modo === "compromisso" ? $("titulo") : $("cliente")).focus(); } });
 
@@ -430,6 +501,9 @@ function abrir(id, clientePre) {
   const wa = i && i.tipo !== "compromisso" && mensagemConfirmacao(i);
   $("btnConfirmar").hidden = !wa;
   $("btnConfirmar").onclick = (ev) => { ev.preventDefault(); abrirZap(i); };
+  $("excluir").hidden = !i;
+  $("repetir").value = ""; mostrarRepetir();
+  desenharHistorico(modo === "compromisso" ? null : c, id);
   $("dlg").showModal();
   (c ? $("hora") : $("cliente")).focus();
 }
@@ -477,9 +551,8 @@ $("form").addEventListener("submit", async (e) => {
   const bloq = /bia/i.test(dados.profissional) && bloqueios.find((x) => x.data === dados.data &&
     (x.diaTodo || (minutos(x.hora) < fim && minutos(x.hora) + (x.duracao || 0) > ini)));
   if (bloq && !confirm("A Bia já tem um compromisso na Google Agenda " + (bloq.diaTodo ? "neste dia (dia todo)" : "às " + bloq.hora) + ".\n\nAgendar mesmo assim?")) return;
-  const choque = itens.find((x) => x.id !== editando && x.data === dados.data && x.status !== "Cancelado"
-    && (x.profissional || "") === dados.profissional && minutos(x.hora) < fim && minutos(x.hora) + (x.duracao || 50) > ini);
-  if (choque && !confirm("Já tem " + choque.clienteNome + " às " + choque.hora + " com " + (choque.profissional || "o mesmo profissional") + ".\n\nAgendar mesmo assim?")) return;
+  const problema = choqueCom(dados, itens, editando);
+  if (problema && !confirm(problema + "\n\nAgendar mesmo assim?")) return;
 
   const b = $("salvar"); b.disabled = true;
   let confirmar = null;
@@ -487,20 +560,20 @@ $("form").addEventListener("submit", async (e) => {
     // Therapy Sênior: nascimento obrigatório e sessão ligada ao produto vendido
     if (!compromisso) { const vinc = await vinculoProduto(c || (antigo && clientes.find((x) => x.id === antigo.clienteId)), msg, antigo); if (!vinc) return; Object.assign(dados, vinc); }
     if (editando) {
-      await updateDoc(doc(db, "agenda", editando), { ...dados, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+      await updateDoc(doc(db, "agenda", editando), { ...dados, ...semEmail(dados, antigo), atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
       await gravarValor(editando, dados.data);
       avisarGoogle(editando);
       aviso("Agendamento atualizado.");
       const mudouHora = antigo && (antigo.data !== dados.data || antigo.hora !== dados.hora);
       const atual = { ...antigo, ...dados, id: editando };
-      if (dados.status === "Cancelado") marcarCancelado(antigo);
+      if (STATUS_FORA.includes(dados.status)) marcarCancelado(antigo);
       else if (antigo && antigo.confToken && !compromisso) {
         // mudou dia/hora: link novo (o antigo deixa de valer); senão, só atualiza o resumo público
         await garantirConfirmacao(atual, mudouHora).catch(() => {});
       }
       if (mudouHora) confirmar = atual;
     } else {
-      const novoRef = await addDoc(collection(db, "agenda"), { ...dados, criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+      const novoRef = await addDoc(collection(db, "agenda"), { ...dados, ...semEmail(dados), criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
       await gravarValor(novoRef.id, dados.data);
       avisarGoogle(novoRef.id);
       // cliente que ainda estava em contato passa para "Agendado"
@@ -510,6 +583,9 @@ $("form").addEventListener("submit", async (e) => {
       aviso("Agendado: " + dados.clienteNome + ", " + dataBonita(dados.data, false) + " às " + dados.hora + ".");
       confirmar = { ...dados, id: novoRef.id };
     }
+    // horário fixo: cria as próximas semanas (pula as que batem com outro horário)
+    const base = editando ? { ...antigo, ...dados, id: editando } : confirmar;
+    if ($("repetir").value && base) await repetirHorario(base, Number($("repetir").value), Math.min(52, Math.max(1, Number($("repVezes").value) || 0)));
     $("dlg").close();
     if (confirmar && confirmar.tipo !== "compromisso" && telConfirmacao(confirmar)) {
       try { await garantirConfirmacao(confirmar); } catch (e) { /* sem rede: a mensagem vai sem os links */ }
@@ -519,6 +595,69 @@ $("form").addEventListener("submit", async (e) => {
     publicarLivres();
   } catch (err) { msg.textContent = erroBanco(err); }
   finally { b.disabled = false; }
+});
+
+/* ---------- horário em conflito ----------
+   - o mesmo profissional em dois atendimentos ao mesmo tempo;
+   - a sala: dois atendimentos PRESENCIAIS ao mesmo tempo (o online é de casa e não ocupa a sala).
+   Online + sala sublocada (ou outro atendimento presencial de outra pessoa) no mesmo horário pode: é o caso da Bia atender de casa
+   enquanto a sala está com quem sublocou. Só avisa; às vezes é proposital. */
+const presencial = (x) => x.tipo !== "compromisso" && x.modalidade !== "Online";
+const sublocacao = (x) => /subloca/i.test(x.servico || "");
+function choqueCom(d, lista, ignorar) {
+  const ini = minutos(d.hora), fim = ini + (Number(d.duracao) || 50);
+  const bate = (x) => x.id !== ignorar && x.data === d.data && !fora(x) && minutos(x.hora) < fim && minutos(x.hora) + (Number(x.duracao) || 50) > ini;
+  const p = lista.find((x) => bate(x) && (x.profissional || "") === (d.profissional || "") && !sublocacao(x) && !sublocacao(d));
+  if (p) return "Já tem " + p.clienteNome + " às " + p.hora + " com " + (p.profissional || "o mesmo profissional") + ".";
+  const s = d.tipo !== "compromisso" && d.modalidade !== "Online" && lista.find((x) => bate(x) && presencial(x));
+  if (s) return "A sala já está ocupada às " + s.hora + " (" + s.clienteNome + (sublocacao(s) ? " · sala sublocada" : ", presencial") + "). Dá para marcar se este for online.";
+  return "";
+}
+
+/* ---------- horário fixo: repetir toda semana ou a cada 2 semanas ---------- */
+function mostrarRepetir() {
+  const r = Number($("repetir").value), n = Math.min(52, Math.max(1, Number($("repVezes").value) || 0));
+  $("rotRepVezes").hidden = !r;
+  $("repAte").textContent = r && $("data").value ? "Até " + dataBonita(somaDias($("data").value, r * n), false) + " (" + n + " além deste)" : "";
+}
+$("repetir").addEventListener("change", mostrarRepetir);
+$("repVezes").addEventListener("input", mostrarRepetir);
+$("data").addEventListener("change", mostrarRepetir);
+async function repetirHorario(base, passo, vezes) {
+  const datas = Array.from({ length: vezes }, (_, k) => somaDias(base.data, passo * (k + 1)));
+  let ag = [];
+  try { ag = (await getDocs(query(collection(db, "agenda"), where("data", ">", base.data), where("data", "<=", datas[datas.length - 1])))).docs.map((d) => ({ id: d.id, ...d.data() })); } catch (e) { /* sem conferir */ }
+  const serieId = base.serieId || base.id;
+  const campos = ["hora", "duracao", "servico", "profissional", "modalidade", "obs", "tipo", "local", "clienteId", "clienteNome", "clienteNumero", "clienteWhatsapp", "pacoteId"];
+  const criados = [], pulados = [];
+  for (let k = 0; k < datas.length; k++) {
+    const novo = { data: datas[k], status: "Agendado", forma: "", pago: false, serieId };
+    campos.forEach((c) => { if (base[c] !== undefined && base[c] !== null) novo[c] = base[c]; });
+    if (base.pacoteId && base.pacoteSessao) { novo.pacoteSessao = base.pacoteSessao + k + 1; novo.pacoteTexto = String(base.pacoteTexto || "").replace(/sessão \d+/, "sessão " + novo.pacoteSessao); }
+    if (ag.some((x) => !fora(x) && x.data === novo.data && x.clienteId && x.clienteId === novo.clienteId && x.hora === novo.hora)) continue;   // já existe
+    const problema = choqueCom(novo, ag, null);
+    if (problema) { pulados.push(dataBonita(novo.data, false).slice(0, 5) + " (" + problema.split(" (")[0].replace(/\.$/, "") + ")"); continue; }
+    const ref = await addDoc(collection(db, "agenda"), { ...novo, ...semEmail(novo), criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
+    if (veValores && lerValor($("valor").value)) setDoc(doc(db, "valoresAgenda", ref.id), { valor: lerValor($("valor").value), data: novo.data, atualizadoEm: serverTimestamp() }).catch(() => {});
+    avisarGoogle(ref.id);
+    criados.push(novo.data);
+  }
+  if (!base.serieId) updateDoc(doc(db, "agenda", base.id), { serieId }).catch(() => {});
+  if (base.clienteId) delete hist[base.clienteId];
+  aviso("Horário fixo: " + criados.length + " horário(s) criado(s)" + (criados.length ? " até " + dataBonita(criados[criados.length - 1], false) : "") +
+    (pulados.length ? ". Não criei em " + pulados.join("; ") + ": marque esses à mão." : "."), !!pulados.length);
+}
+
+/* ---------- excluir um agendamento (lançado por engano) ----------
+   Sai da lista, da Google Agenda da Bia e das contas de sessões. Fica guardado como cancelado (a Bia consegue ver no banco). */
+$("excluir").addEventListener("click", async () => {
+  const i = editando && itens.find((x) => x.id === editando); if (!i) return;
+  if (!confirm("Excluir o agendamento de " + i.clienteNome + " (" + dataBonita(i.data, false).slice(0, 5) + " às " + i.hora + ")?\n\nEle sai da agenda e da Google Agenda da Bia. Se foi só uma falta ou desmarcação, use o status (Faltou, Não vou ou Cancelado).")) return;
+  try {
+    await updateDoc(doc(db, "agenda", i.id), { status: "Cancelado", excluido: true, ...semEmail({ status: "Cancelado" }, i), excluidoEm: serverTimestamp(), excluidoPorEmail: user.email, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+    marcarCancelado(i); avisarGoogle(i.id);
+    $("dlg").close(); aviso("Agendamento excluído.");
+  } catch (err) { $("msgForm").textContent = erroBanco(err); }
 });
 
 /* ---------- remarcar (a pedido do cliente ou do Espaço) ----------
@@ -532,7 +671,7 @@ function livresNoDia(data, prof, duracao, ag, bl, ignorar) {
   const agora = new Date(), hoje = hojeISO(), minAgora = agora.getHours() * 60 + agora.getMinutes() + 60;
   for (let m = ini; m + duracao <= fim; m += 60) {
     if (data === hoje && m < minAgora) continue;
-    const bate = ag.some((x) => x.id !== ignorar && x.data === data && x.status !== "Cancelado" && doMesmo(x, prof) &&
+    const bate = ag.some((x) => x.id !== ignorar && x.data === data && !fora(x) && doMesmo(x, prof) &&
       minutos(x.hora) < m + duracao && minutos(x.hora) + (Number(x.duracao) || 50) > m)
       || (ehBia(prof) && bl.some((x) => x.data === data && (x.diaTodo || (minutos(x.hora) < m + duracao && minutos(x.hora) + (x.duracao || 0) > m))));
     if (!bate) out.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"));
@@ -584,7 +723,7 @@ $("formRemarcar").addEventListener("submit", async (e) => {
   try {
     const [ag, bl] = await Promise.all([lerDia("agenda", data), lerDia("bloqueios", data)]);
     const m = minutos(hora);
-    const choque = ag.find((x) => x.id !== i.id && x.status !== "Cancelado" && doMesmo(x, i.profissional) && minutos(x.hora) < m + dur && minutos(x.hora) + (Number(x.duracao) || 50) > m);
+    const choque = ag.find((x) => x.id !== i.id && !fora(x) && doMesmo(x, i.profissional) && minutos(x.hora) < m + dur && minutos(x.hora) + (Number(x.duracao) || 50) > m);
     if (choque && !confirm("Já tem " + choque.clienteNome + " às " + choque.hora + " neste dia.\n\nRemarcar mesmo assim?")) return;
     const bq = ehBia(i.profissional) && bl.find((x) => x.diaTodo || (minutos(x.hora) < m + dur && minutos(x.hora) + (x.duracao || 0) > m));
     if (bq && !confirm("A Bia tem um compromisso na Google Agenda " + (bq.diaTodo ? "neste dia" : "às " + bq.hora) + ".\n\nRemarcar mesmo assim?")) return;
@@ -593,7 +732,7 @@ $("formRemarcar").addEventListener("submit", async (e) => {
   try {
     const de = dataBonita(i.data, false).slice(0, 5) + " às " + i.hora, quem = $("remQuem").value, motivo = $("remMotivo").value.trim();
     const obs = ("Remarcado de " + de + " (" + (quem === "cliente" ? "pedido do cliente" : "pedido do Espaço") + (motivo ? ": " + motivo : "") + ")" + (i.obs ? "\n" + i.obs : "")).slice(0, 1000);
-    const mud = { data, hora, status: "Agendado", remarcadoDe: de, remarcadoPor: quem, remarcacoes: (Number(i.remarcacoes) || 0) + 1, obs,
+    const mud = { data, hora, status: "Agendado", ...semEmail({ data, hora, status: "Agendado" }, i), remarcadoDe: de, remarcadoPor: quem, remarcacoes: (Number(i.remarcacoes) || 0) + 1, obs,
       confResposta: "", confRecado: "", confPedidoData: "", confPedidoHora: "", atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email };
     await updateDoc(doc(db, "agenda", i.id), mud);
     if (veValores && valorDe(i)) setDoc(doc(db, "valoresAgenda", i.id), { data, atualizadoEm: serverTimestamp() }, { merge: true }).catch(() => {});

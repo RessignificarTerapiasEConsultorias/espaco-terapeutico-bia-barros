@@ -49,7 +49,7 @@ export function mensagemParabens(c) {
 /* clientes que fazem aniversário nos próximos `dias` dias (0 = só hoje), do mais próximo ao mais distante */
 export function aniversariantes(clientes, dias = 7, hoje = hojeISO()) {
   return clientes.map((c) => ({ c, n: diasAte(c.nascimento, hoje) }))
-    .filter((x) => x.n !== null && x.n <= dias && x.c.status !== "Não seguiu")
+    .filter((x) => x.n !== null && x.n <= dias && x.c.status !== "Não seguiu" && !x.c.excluido)
     .sort((a, b) => a.n - b.n || (a.c.nome || "").localeCompare(b.c.nome || "", "pt-BR"));
 }
 

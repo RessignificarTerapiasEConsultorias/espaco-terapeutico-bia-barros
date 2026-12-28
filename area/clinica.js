@@ -1,9 +1,9 @@
 /* Clínica Automatizada (só a Bia): início, ficha do cliente e tela da sessão.
    Endereços: #/ (início) · #/c/{cliente}/{aba} (ficha) · #/s/{cliente}/{horário da Agenda} (sessão).
    Os clientes e os horários são os mesmos do sistema; aqui entram a anamnese, os registros, as ações e a evolução. */
-import { auth, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco } from "./comum.js?v=202612281809";
-import { SERVICOS } from "./listas.js?v=202612281809";
-import * as D from "./clinica-dados.js?v=202612281809";
+import { auth, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco } from "./comum.js?v=202612281823";
+import { SERVICOS } from "./listas.js?v=202612281823";
+import * as D from "./clinica-dados.js?v=202612281823";
 
 const { user } = await exigirAcesso(["admin"], "Clínica Automatizada");
 const tela = $("tela"), Dg = window.Diagonal;
@@ -18,7 +18,7 @@ function idade(n) {
   if (!/^\d{4}-\d\d-\d\d$/.test(n || "")) return null;
   const h = hojeISO(); return Number(h.slice(0, 4)) - Number(n.slice(0, 4)) - (h.slice(5) < n.slice(5) ? 1 : 0);
 }
-const atendimento = (i) => i.tipo !== "compromisso" && i.clienteId && !["Cancelado", "Faltou"].includes(i.status);
+const atendimento = (i) => i.tipo !== "compromisso" && i.clienteId && !["Cancelado", "Faltou", "Não vou"].includes(i.status) && !i.excluido;
 /* para quem é a ficha: o que a Bia escolheu; senão, pela idade; senão, criança se tem responsável */
 const publicoDe = (c, ficha) => (ficha && ficha.publico) || (idade(c.nascimento) === null ? (c.responsavel ? "crianca" : "adulto") : idade(c.nascimento) < 18 ? "crianca" : "adulto");
 const quemRecebe = (c) => primeiroNome(c.responsavel || c.nome);

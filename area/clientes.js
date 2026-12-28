@@ -1,11 +1,11 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612281809";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612281809";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612281809";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612281823";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612281823";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612281823";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp, getDocs, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { encerrarPlano } from "./entradas.js?v=202612281809";
+import { encerrarPlano } from "./entradas.js?v=202612281823";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao", "consulta"], "Clientes");
 // "consulta" (Daniel): só vê o cadastro. Sem valores, sem cadastrar, sem mudar nada (as regras do banco também bloqueiam).
@@ -30,7 +30,8 @@ let editando = null; // id do cliente aberto, ou null para novo
 const CORES = { "Lead": "laranja", "Novo contato": "azul", "Em conversa": "amarelo", "Agendado": "lilas", "Em atendimento": "verde", "Concluído": "cinza", "Não seguiu": "vermelho" };
 
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
-  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  // cadastro excluído (ex.: repetido) fica guardado no banco, mas some de todas as listas
+  clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => !c.excluido);
   desenhar();
   abrirPeloEndereco();
 }, (e) => { $("contagem").textContent = erroBanco(e); });
@@ -65,7 +66,7 @@ function filtrados() {
 }
 
 function seloAniv(c) {
-  const n = diasAte(c.nascimento); if (n === null || n > 7) return "";
+  const n = diasAte(c.nascimento); if (n === null || n > 30) return "";
   return ' <span class="selo-aniv" title="Aniversário">🎂 ' + (n === 0 ? "hoje" : n === 1 ? "amanhã" : "em " + n + " dias") + "</span>";
 }
 
@@ -142,6 +143,7 @@ function abrir(id) {
     $("form").querySelectorAll("input, select, textarea").forEach((e) => { e.disabled = true; });
     $("btnAgendar").hidden = true;
   }
+  $("excluirCli").hidden = !c || soLeitura;
   $("dlg").showModal();
   if (!soLeitura) $("nome").focus();
 }
@@ -157,6 +159,47 @@ function abrirPeloEndereco() {
   else if (q.get("id")) abrir(q.get("id"));
   if (q.toString()) history.replaceState(null, "", location.pathname);
 }
+
+/* ---------- excluir cadastro (ex.: cliente cadastrado duas vezes) ----------
+   Se for repetido, os agendamentos passam para o cadastro que fica, e os dados que faltam nele são completados com os deste.
+   O cadastro excluído some das listas, mas continua guardado no banco (dá para a Bia recuperar). */
+const mesmoNome = (a, b) => semAcento(a.nome).trim() === semAcento(b.nome).trim();
+$("excluirCli").addEventListener("click", async () => {
+  const c = clientes.find((x) => x.id === editando); if (!c) return;
+  const msg = $("msgForm"); msg.textContent = "";
+  const parecido = clientes.find((x) => x.id !== c.id && (mesmoNome(x, c) || (soDigitos(c.whatsapp).length >= 10 && soDigitos(x.whatsapp) === soDigitos(c.whatsapp))));
+  let fica = null;
+  if (parecido && confirm("Parece repetido de " + numeroCliente(parecido.numero) + " · " + parecido.nome + ".\n\nFica o " + numeroCliente(parecido.numero) + " e sai este (" + numeroCliente(c.numero) + ")?\nOs agendamentos deste passam para o " + numeroCliente(parecido.numero) + ".")) fica = parecido;
+  if (!fica) {
+    const r = prompt("Excluir " + numeroCliente(c.numero) + " · " + c.nome + ".\n\nSe for cadastro repetido, escreva o NÚMERO do cadastro que vai FICAR (ex.: 6): os agendamentos passam para ele.\nSe não for repetido, deixe em branco e toque em OK.", "");
+    if (r === null) return;
+    if (r.trim()) {
+      fica = clientes.find((x) => x.id !== c.id && String(x.numero) === String(Number(soDigitos(r))));
+      if (!fica) { msg.textContent = "Não achei o cadastro nº " + r.trim() + ". Nada foi excluído."; return; }
+    } else if (!confirm("Excluir " + numeroCliente(c.numero) + " · " + c.nome + "? Ele some das listas.")) return;
+  }
+  const b = $("excluirCli"); b.disabled = true;
+  try {
+    let movidos = 0;
+    if (fica) {
+      const ag = await getDocs(query(collection(db, "agenda"), where("clienteId", "==", c.id)));
+      for (const d of ag.docs) {
+        await updateDoc(doc(db, "agenda", d.id), { clienteId: fica.id, clienteNome: fica.nome, clienteNumero: fica.numero, clienteWhatsapp: fica.whatsapp || d.data().clienteWhatsapp || "",
+          atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+        movidos++;
+      }
+      // completa no cadastro que fica o que só este tinha (CPF, e-mail, nascimento, endereço…)
+      const falta = {};
+      CAMPOS.forEach((k) => { if (!fica[k] && c[k]) falta[k] = c[k]; });
+      if (Object.keys(falta).length) await updateDoc(doc(db, "clientes", fica.id), { ...falta, atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+    }
+    await updateDoc(doc(db, "clientes", c.id), { excluido: true, excluidoEm: serverTimestamp(), excluidoPorEmail: user.email, juntadoCom: fica ? fica.id : "",
+      atualizadoEm: serverTimestamp(), atualizadoPorEmail: user.email });
+    $("dlg").close();
+    aviso(numeroCliente(c.numero) + " excluído" + (fica ? ". Ficou o " + numeroCliente(fica.numero) + (movidos ? ", com " + movidos + " agendamento(s) passado(s) para ele" : "") : "") + ".");
+  } catch (err) { msg.textContent = erroBanco(err); }
+  finally { b.disabled = false; }
+});
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
