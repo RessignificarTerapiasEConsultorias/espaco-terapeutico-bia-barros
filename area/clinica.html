@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Clínica Automatizada · Espaço Terapêutico Bia Barros</title>
+<link rel="icon" href="../img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="area.css?v=202612280755">
+<link rel="stylesheet" href="guia.css?v=202612280755">
+<link rel="stylesheet" href="clinica.css?v=202612280755">
+</head>
+<body class="modulo-pg clinica">
+<main class="conteudo" id="tela" aria-live="off"><p class="vazio">Carregando…</p></main>
+
+<dialog id="dlg" class="janela" aria-labelledby="dlgTitulo">
+  <form id="dlgForm" novalidate>
+    <div class="janela-topo"><h2 id="dlgTitulo"></h2><button type="button" class="fechar" data-fechar aria-label="Fechar">×</button></div>
+    <div id="dlgCorpo"></div>
+    <p class="msg" id="dlgMsg" role="alert"></p>
+    <div class="janela-acoes" id="dlgAcoes"></div>
+  </form>
+</dialog>
+
+<script src="../firebase-config.js?v=202612280755"></script>
+<script src="clinica-diagonal.js?v=202612280755"></script>
+<script type="module" src="clinica.js?v=202612280755"></script>
+<script src="guia-roteiros.js?v=202612280755"></script>
+<script src="guia.js?v=202612280755"></script>
+</body>
+</html>

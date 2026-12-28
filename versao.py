@@ -8,7 +8,7 @@ v = time.strftime("%Y%m%d%H%M")
 js_imp = re.compile(r'''((?:from|import)\s*["'])(\.{1,2}/[^"'?]+\.js)(\?v=[^"']*)?(["'])''')
 html_ref = re.compile(r'''((?:src|href)=")(?!https?:|//|#|mailto:|tel:)([^"?]+\.(?:js|css))(\?v=[^"]*)?(")''')
 mudou = 0
-for f in glob.glob("*.html") + glob.glob("area/*.html") + glob.glob("*.js") + glob.glob("area/*.js"):
+for f in glob.glob("*.html") + glob.glob("area/*.html") + glob.glob("*.js") + glob.glob("area/*.js") + glob.glob("sala/*.html"):
     s = open(f, encoding="utf-8").read()
     n = html_ref.sub(lambda m: m.group(1) + m.group(2) + "?v=" + v + m.group(4), s) if f.endswith(".html") else s
     n = js_imp.sub(lambda m: m.group(1) + m.group(2) + "?v=" + v + m.group(4), n)

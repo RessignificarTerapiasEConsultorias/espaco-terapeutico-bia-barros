@@ -1,6 +1,6 @@
 /* Guia do sistema: todas as trilhas e roteiros da orientação guiada, com ✓ no que a pessoa já fez (neste aparelho).
    Tocar num roteiro leva para a tela dele já com o guia ligado (pagina.html?guia=ID). */
-import { $, esc, exigirAcesso } from "./comum.js?v=202612211500";
+import { $, esc, exigirAcesso } from "./comum.js?v=202612280755";
 
 const { papel } = await exigirAcesso(["admin", "consultor", "recepcao", "financeiro", "pendente"], "Guia do sistema");
 const TRILHAS = [
@@ -9,6 +9,8 @@ const TRILHAS = [
   ["👥", "Clientes", "Cadastrar, achar e cuidar do cadastro.", [["cli-novo", "clientes.html"], ["cli-achar", "clientes.html"], ["cli-aniv", "clientes.html"]]],
   ["📅", "Agenda", "Marcar, confirmar, lembrar e acompanhar o dia.",
     [["ag-novo", "agenda.html"], ["ag-senior", "agenda.html"], ["ag-dia", "agenda.html"], ["ag-lembretes", "agenda.html"], ["ag-remarcar", "agenda.html"]]],
+  ["🌿", "Clínica Automatizada", "Fichas, sessões, evolução e videochamada. Só a Bia vê.",
+    [["cl-comecar", "clinica.html"], ["cl-ficha", "clinica.html"], ["cl-sessao", "clinica.html"], ["cl-online", "clinica.html"], ["cl-projetar", "clinica.html"], ["cl-evolucao", "clinica.html"]]],
   ["🖨️", "Gráfica e vendas", "Vender no balcão, corrigir e fazer recibo.", [["vd-nova", "vendas.html"], ["vd-editar", "vendas.html"], ["vd-relatorio", "vendas.html"], ["rc", "recibo.html"]]],
   ["💰", "Financeiro", "Lançar, pagar, receber e entender o resultado.",
     [["dre-mapa", "dre.html"], ["dre-lancar", "dre.html"], ["dre-pr", "dre.html"], ["dre-pl", "dre.html"], ["dre-ler", "dre.html"], ["dre-plano", "dre.html"], ["casa-mapa", "dre.html?livro=casa"]]],

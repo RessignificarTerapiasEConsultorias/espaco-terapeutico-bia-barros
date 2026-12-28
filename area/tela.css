@@ -1,0 +1,27 @@
+:root{--t-suave:#6B705F;--t-linha:#E3D9C5;--t-ok:#5B7B31;--t-erro:#B4553F;--t-ouro-bruto:#B8964E;--t-ouro:#8A6A2A;--t-titulo:#3D4922;--t-texto:#2B3024;--t-cartao:#FFFDF8}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:radial-gradient(ellipse at 92% 0,#C9D8D5 0,transparent 42%),#FBF7EF;color:var(--t-texto);font:400 clamp(18px,1.55vw,28px)/1.45 "Nunito Sans",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:1rem;padding:1.1rem 3vw .3rem}
+header img{border-radius:50%}
+h1,h2{font-family:"Cormorant Garamond",Georgia,serif;color:var(--t-titulo);margin:0;line-height:1.08}
+h1{font-size:clamp(2rem,3.6vw,4rem);flex:1}
+#quem{font-weight:700;color:var(--t-ouro)}
+main{padding:.6rem 3vw;min-height:0;display:grid;align-items:center;overflow:auto}
+footer{display:flex;justify-content:space-between;align-items:center;padding:.4rem 3vw 1rem;color:var(--t-suave);font-size:.8em}
+footer button{font:700 1em "Nunito Sans";color:var(--t-suave);background:none;border:1px solid var(--t-linha);border-radius:99px;padding:.4em 1em;cursor:pointer}
+:fullscreen footer button{display:none}
+.diag{display:block;width:100%;max-height:70vh}
+.capa{text-align:center}.capa h2{font-size:clamp(2.6rem,6vw,6.4rem)}.capa p{font-size:1.25em;color:var(--t-suave);margin:.5em 0 0}
+.leg{display:flex;justify-content:center;gap:1.6em;font-size:.85em;color:var(--t-suave);margin:.4em 0 0}
+.leg span::before{content:"";display:inline-block;width:.75em;height:.75em;border-radius:50%;background:var(--t-suave);margin-right:.45em}.leg span+span::before{background:var(--t-ouro-bruto)}
+.duas{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:3vw;align-items:center}.duas.so{grid-template-columns:minmax(0,1fr)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:.55em}
+li{background:#FFFDF8;border:1px solid var(--t-linha);border-radius:.8em;padding:.6em .9em;font-weight:700}li small{display:block;font-weight:400;color:var(--t-suave)}
+li.ok{background:none;border:0;padding:.1em 0;font-weight:600;color:var(--t-ok)}li.ok::before{content:"✓ "}
+.sub{font-weight:800;color:var(--t-ouro);margin:.8em 0 .4em}.sub:first-child{margin-top:0}
+.obj li{font-size:1.25em;border-left:.35em solid var(--t-ouro-bruto)}
+.res{font-size:1.25em;white-space:pre-line;max-width:46em}
+.tl-jc{animation:sobe .7s both ease-out}@keyframes sobe{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.tl-jc{animation:none}}
+@media (max-width:760px){.duas{grid-template-columns:minmax(0,1fr)}header img{width:40px;height:41px}}

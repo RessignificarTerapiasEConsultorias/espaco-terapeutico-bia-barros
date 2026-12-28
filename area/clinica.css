@@ -1,0 +1,89 @@
+/* Clínica Automatizada: início, ficha e sessão. As cores vêm de area.css (Dia e Noite). */
+:root{--t-suave:var(--suave);--t-linha:var(--borda);--t-ok:#5B7B31;--t-erro:#A33A2A;--t-ouro-bruto:var(--ouro);--t-ouro:var(--ouro-esc);--t-titulo:var(--oliva-esc);--t-texto:var(--texto);--t-cartao:#fff}
+html[data-tema="noite"]{--t-ok:#A3C46A;--t-erro:#E58A76;--t-cartao:#202A1A}
+.clinica h2{font-size:1.45rem;margin:0}
+.clinica p{margin:0}
+.diag{display:block;width:100%;height:auto;font-family:"Nunito Sans",sans-serif}
+.cl-duas{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.cl-col{display:grid;gap:16px;min-width:0}
+.cl-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cl-lista{margin-top:22px;display:grid;gap:10px}
+a.item{text-decoration:none}a.item:hover b{color:var(--oliva)}
+.cl-foto{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;border:2px solid var(--ouro);color:var(--ouro-esc);font:700 1.05rem "Cormorant Garamond",serif;background:var(--papel)}
+.cl-foto.g{width:62px;height:62px;font-size:1.5rem}
+.cl-volta{display:inline-block;color:var(--oliva);font-weight:700;text-decoration:none;margin-bottom:8px}
+.cl-cab{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.cl-cab h1{font-size:2.1rem;margin:0}
+.cl-cab>div:nth-child(2){min-width:0;flex:1 1 220px}
+.cl-cab .btn,.cs-topo .btn{padding:.7em 1.25em}
+.cl-acs{display:flex;gap:8px;flex-wrap:wrap}
+.cl-abas{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--borda);border-radius:999px;padding:4px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.cl-abas a,.cl-abas button{font:700 .92rem "Nunito Sans",sans-serif;text-decoration:none;color:var(--suave);background:none;border:0;border-radius:999px;padding:.6em 1.05em;cursor:pointer;white-space:nowrap}
+.cl-abas .ativo{background:var(--oliva);color:#fff}
+.cl-abas i,.cl-h3 i{font-style:normal;font-size:.78rem;background:var(--creme);color:var(--ouro-esc);border-radius:999px;padding:.1em .55em}.cl-abas i:empty{display:none}
+.cl-salvo{margin-left:auto;padding:0 12px;font-size:.82rem;color:var(--suave);white-space:nowrap}.cl-salvo.erro{color:#A33A2A;white-space:normal;font-weight:700}
+#corpoF{display:grid;gap:16px}
+.clinica textarea{resize:vertical;font-weight:400;line-height:1.5}
+.cl-anam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.cl-grupo{margin:0;min-width:0}.cl-grupo legend{float:left;width:100%;font:700 1.35rem "Cormorant Garamond",serif;color:var(--oliva-esc);padding:0}.cl-grupo legend small{font:600 .8rem "Nunito Sans",sans-serif;color:var(--suave)}.cl-grupo legend+*{clear:both}
+.cl-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.82rem;color:var(--suave)}
+.cl-leg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--t-suave)}
+.cl-leg .l-sai::before{background:var(--ouro)}.cl-leg .l-sobe::before,.cl-leg .l-desce::before{width:18px;height:4px;border-radius:4px;vertical-align:middle;background:var(--t-ok)}.cl-leg .l-desce::before{background:var(--t-erro)}
+.cl-rola{overflow-x:auto}.cl-rola .diag{min-width:560px}
+.cl-sess{border:1px solid var(--borda);border-radius:14px;padding:12px 14px;display:grid;gap:6px;background:var(--papel)}
+.cl-tempo{display:grid;gap:10px}.cl-sess p{white-space:pre-line;overflow-wrap:anywhere}
+.cl-tema{font-weight:700;color:var(--oliva-esc)}
+.cl-priv{font-size:.92rem;color:var(--suave);background:var(--creme);border-radius:10px;padding:8px 10px}
+.cl-notas{font-weight:800;color:var(--ouro-esc);white-space:nowrap}.cl-notas.sobe{color:var(--t-ok)}.cl-notas.desce{color:var(--t-erro)}
+.cl-evo{list-style:none;margin:0;padding:0;display:grid}
+.cl-evo li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--borda)}.cl-evo li:first-child{border:0}.cl-evo small{display:block;color:var(--suave)}
+.cl-filtro{display:flex;gap:10px;flex-wrap:wrap}.cl-filtro label{min-width:190px}
+.clinica .resumo-caixas.quatro{margin:0}.clinica .resumo-caixas div{background:#fff;border:1px solid var(--borda)}
+.cl-obj{list-style:none;margin:0;padding:0;display:grid;gap:6px}.cl-obj li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--creme);border-radius:10px;padding:8px 10px}
+.cl-add{display:flex;gap:8px;margin:0}.cl-add .btn,.cl-nova .btn{padding:.6em 1.1em}
+.cl-nova{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0}.cl-nova #acTexto{grid-column:1/-1}.cl-nova select,.cl-nova input{padding:.65em .8em}
+.cl-nova{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.cl-acao{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid var(--borda)}.cl-acao input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--oliva)}.cl-acao b{overflow-wrap:anywhere}.cl-acao small{display:block;color:var(--suave)}.cl-acao small.atrasada{color:#A33A2A;font-weight:700}.cl-acao.feita b{color:var(--suave);text-decoration:line-through;font-weight:600}
+.clinica .tirar{width:32px}
+.cl-h3{font:800 .95rem "Nunito Sans",sans-serif;color:var(--oliva-esc);margin:8px 0 0}
+.cl-online{border-color:var(--ouro)}.cl-link{font-size:.88rem}
+.cl-marc{padding:6px 0}
+/* sessão */
+body.em-sessao.casca{padding-left:0}
+.em-sessao #casca-menu,.em-sessao #casca-topo,.em-sessao #casca-barra{display:none}
+.em-sessao .conteudo{max-width:none;padding:0}
+.cs-topo{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 18px;background:#FFFDF8;border-bottom:1px solid var(--borda)}
+.cs-x{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--borda);font-size:1.5rem;line-height:1;text-decoration:none;color:var(--oliva);flex:none}
+.cs-quem{min-width:0}.cs-quem b,.cs-quem small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cs-quem small{color:var(--suave)}
+.cs-tempo{white-space:nowrap}.cs-tempo b{font-size:1.3rem;color:var(--oliva-esc)}.cs-tempo small{color:var(--suave)}.cs-tempo.passou b{color:#A33A2A}
+.cs-corpo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;padding:18px;align-items:start}
+.cs-corpo.so{grid-template-columns:minmax(0,820px);justify-content:center}
+.cs-palco{position:sticky;top:80px;display:grid;gap:10px}
+.cs-palco iframe{width:100%;height:calc(100vh - 290px);min-height:360px;border:0;border-radius:18px;background:#1B2214;display:block}
+.cs-pe{display:grid;gap:8px}.cs-pe .ok{color:var(--t-ok);font-weight:800}
+.cs-pres{background:#fff;border:1px solid var(--borda);border-radius:18px;padding:26px;display:grid;gap:12px;justify-items:start}
+.cs-pres .btn{padding:.8em 1.4em}
+.cs-rot{width:100%}.cs-rot ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.cs-rot li{padding:9px 12px 9px 40px;position:relative;background:var(--creme);border-radius:10px}.cs-rot li::before{content:"";position:absolute;left:12px;top:50%;width:16px;height:16px;margin-top:-9px;border:2px solid var(--ouro);border-radius:50%}
+.cs-rot li.ok{color:var(--suave)}.cs-rot li.ok::before{content:"✓";border-color:var(--oliva);background:var(--oliva);color:#fff;font:800 .72rem/16px "Nunito Sans";text-align:center}
+.cs-breve{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--suave)}.cs-breve em{font-style:normal;font-weight:700;background:var(--creme);border-radius:999px;padding:.1em .6em;margin-left:4px}
+.cs-lado{min-width:0}#csAba{display:grid;gap:14px}
+.cs-lado .cl-abas{margin-bottom:14px}.cs-lado .cl-abas button{flex:1 0 auto;padding:.6em .7em}
+.cs-r{display:block}
+.cs-escala{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px;margin-top:8px}
+.cs-escala button{font:800 .95rem "Nunito Sans",sans-serif;min-height:42px;padding:0;border:1.5px solid var(--borda);border-radius:10px;background:var(--papel);color:var(--texto);cursor:pointer}.cs-escala button:hover{border-color:var(--oliva)}.cs-escala .ativo{background:var(--oliva);border-color:var(--oliva);color:#fff}
+.cs-ve{font-weight:600;font-size:.82rem;color:var(--ouro-esc)}
+.cs-cenas{display:flex;flex-wrap:wrap;gap:8px}.cs-cenas .pilula{padding:.7em 1.1em;font-weight:700}
+html[data-tema="noite"] :is(.cl-abas,.cs-topo,.cs-pres,.clinica .resumo-caixas div){background:#202A1A}
+html[data-tema="noite"] :is(.cl-abas .ativo,.cs-escala .ativo,.cs-rot li.ok::before){color:#141910}
+html[data-tema="noite"] :is(.cl-salvo.erro,.cs-tempo.passou b,.cl-acao small.atrasada){color:#E58A76}
+@media (max-width:1000px){.cs-corpo{grid-template-columns:minmax(0,1fr)}.cs-palco{position:static}.cs-palco iframe{height:min(62vh,520px)}}
+@media (max-width:900px){.cl-duas,.cl-anam{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){
+  .cs-topo{flex-wrap:wrap;padding:8px 12px;gap:8px}.cs-quem{flex:1 1 40%}.cs-topo .espaco{display:none}.cs-topo .btn{flex:1;padding:.6em .8em;font-size:.88rem}.cs-topo .cl-salvo{order:5;width:100%;margin:0;padding:0}.cs-topo .cl-salvo:empty{display:none}
+  .cs-corpo{padding:12px;gap:12px}.cs-pres{padding:18px}
+  .cs-escala{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .cl-acs{width:100%}.cl-acs .btn{flex:1}.cl-hoje .item-acoes{width:100%}.cl-hoje .item-acoes .btn{flex:1}
+  .cl-cab h1{font-size:1.7rem}.cl-abas{border-radius:16px}.cl-abas .cl-salvo{display:none}
+  .cl-evo li{grid-template-columns:78px minmax(0,1fr) auto}
+}

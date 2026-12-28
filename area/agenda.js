@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612211500";
-import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612211500";
-import { desenharAniversarios } from "./aniversarios.js?v=202612211500";
+} from "./comum.js?v=202612280755";
+import { SERVICOS, STATUS_AGENDA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612280755";
+import { desenharAniversarios } from "./aniversarios.js?v=202612280755";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -149,6 +149,7 @@ function desenhar() {
           "<small>" + esc([i.clienteNumero ? numeroCliente(i.clienteNumero) : "", quemE(i), i.modalidade === "Online" ? "💻 online" : "", i.servico, i.pacoteTexto, i.profissional].filter(Boolean).join(" · ")) +
           (valorDe(i) ? " · " + moeda(valorDe(i)) + (i.pago ? " (pago)" : " (a receber)") : (i.pago ? " · pago" : "")) + " " + seloGoogle(i) + "</small>" + linhaResposta(i) + "</button>" +
         '<span class="item-acoes">' +
+          (papel === "admin" && i.clienteId && i.tipo !== "compromisso" && !["Cancelado", "Faltou"].includes(i.status) ? '<a class="btn peq contorno" href="clinica.html#/s/' + esc(i.clienteId) + "/" + esc(i.id) + '">🌿 Sessão</a>' : "") +
           (wa && ["Agendado", "Remarcar"].includes(i.status) && i.tipo !== "compromisso" ? '<button type="button" class="btn peq zap" data-zap="' + esc(i.id) + '">' + rotuloZap(i) + "</button>" : "") +
           (podeRemarcar(i) ? '<button type="button" class="btn peq ' + (i.confPedidoData ? "" : "contorno") + '" data-rem="' + esc(i.id) + '">' + (i.confPedidoData ? "Aceitar novo horário" : "Remarcar") + "</button>" : "") +
           '<select class="status-rapido chip ' + (CORES[i.status] || "") + '" data-id="' + esc(i.id) + '" aria-label="Status">' +
