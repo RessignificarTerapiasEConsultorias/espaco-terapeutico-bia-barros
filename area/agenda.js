@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612282141";
-import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612282141";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612282141";
+} from "./comum.js?v=202612291358";
+import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612291358";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612291358";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -138,6 +138,7 @@ const anivTxt = (i) => { const c = clientes.find((x) => x.id === i.clienteId); c
 /* ---------- período e leitura ---------- */
 function periodo() {
   if (visao === "dia") return [dia, dia];
+  if (visao === "mes") { const [a, m] = dia.split("-").map(Number); return [dia.slice(0, 7) + "-01", dia.slice(0, 7) + "-" + String(new Date(a, m, 0).getDate()).padStart(2, "0")]; }
   const d = deISO(dia); const seg = somaDias(dia, -((d.getDay() + 6) % 7)); // semana de segunda a domingo
   return [seg, somaDias(seg, 6)];
 }
@@ -145,7 +146,7 @@ function periodo() {
 function carregar() {
   $("dia").value = dia;
   const [ini, fim] = periodo();
-  $("tituloDia").textContent = visao === "dia" ? dataBonita(dia) : "Semana de " + dataBonita(ini, false) + " a " + dataBonita(fim, false);
+  $("tituloDia").textContent = visao === "mes" ? MESES_NOME[Number(dia.slice(5, 7)) - 1] + " de " + dia.slice(0, 4) : visao === "dia" ? dataBonita(dia) : "Semana de " + dataBonita(ini, false) + " a " + dataBonita(fim, false);
   if (pararAgenda) pararAgenda();
   const q = ini === fim
     ? query(collection(db, "agenda"), where("data", "==", ini))
@@ -178,6 +179,30 @@ function carregar() {
   }, () => {});
 }
 
+/* ---------- visão do MÊS: calendário com horário e nome de cada um ---------- */
+const MESES_NOME = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+function desenharMes(lista) {
+  const [ini, fim] = periodo(), hoje = hojeISO();
+  const primeiro = deISO(ini), vazios = (primeiro.getDay() + 6) % 7;   // semana começa na segunda
+  const porDia = {};
+  lista.forEach((i) => { (porDia[i.data] = porDia[i.data] || []).push({ t: "a", i, k: i.hora }); });
+  bloqueios.forEach((b) => { (porDia[b.data] = porDia[b.data] || []).push({ t: "b", i: b, k: b.diaTodo ? "00:00" : b.hora }); });
+  let h = '<div class="cal-mes"><div class="cal-cab">' + ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => "<span>" + d + "</span>").join("") + '</div><div class="cal-grade">';
+  for (let k = 0; k < vazios; k++) h += '<div class="cal-dia vazio"></div>';
+  for (let d = ini; d <= fim; d = somaDias(d, 1)) {
+    const l = (porDia[d] || []).sort((a, b) => a.k.localeCompare(b.k));
+    const fds = [0, 6].includes(deISO(d).getDay());
+    h += '<div class="cal-dia' + (d === hoje ? " hoje" : "") + (fds ? " fds" : "") + '"><button type="button" class="cal-n" data-dia="' + d + '" title="Ver o dia">' + Number(d.slice(8)) + "</button>" +
+      l.map(({ t, i }) => t === "b"
+        ? '<span class="cal-it bloq" title="Ocupado na Google Agenda da Bia">' + (i.diaTodo ? "dia todo" : esc(i.hora)) + " 🔒 " + esc((detalhes[i.id] || {}).titulo || "Ocupado") + "</span>"
+        : '<button type="button" class="cal-it abre ' + (CORES[i.status] || "") + (fora(i) ? " fora" : "") + '" data-id="' + esc(i.id) + '" title="' + esc(i.hora + " · " + (i.clienteNome || "") + " · " + (i.servico || "") + " · " + i.status) + '">' +
+          "<b>" + esc(i.hora) + "</b> " + (i.tipo === "compromisso" ? "📌 " : "") + (i.modalidade === "Online" ? "💻 " : "") + esc(i.clienteNome || "—") + "</button>").join("") +
+      "</div>";
+  }
+  h += "</div></div>";
+  $("lista").innerHTML = h;
+}
+
 function linhaBloqueio(b) {
   const d = detalhes[b.id];
   const titulo = d ? d.titulo : "Ocupado · Bia (Google Agenda)";
@@ -198,7 +223,8 @@ function desenhar() {
     ? ativos.length + (ativos.length === 1 ? " atendimento" : " atendimentos") + " · " + conf + " confirmado(s)" + (falta ? " · " + falta + " a confirmar" : "") +
       (visiveis.filter((i) => i.confResposta === "nao" || i.status === "Não vou").length ? " · " + visiveis.filter((i) => i.confResposta === "nao" || i.status === "Não vou").length + " avisou(aram) que não vem" : "") +
       (ativos.filter((i) => i.confResposta === "remarcar").length ? " · " + ativos.filter((i) => i.confResposta === "remarcar").length + " quer(em) remarcar" : "")
-    : "Nenhum atendimento " + (visao === "dia" ? "neste dia." : "nesta semana.");
+    : "Nenhum atendimento " + (visao === "dia" ? "neste dia." : visao === "mes" ? "neste mês." : "nesta semana.");
+  if (visao === "mes") { desenharMes(visiveis); return; }
   if (!visiveis.length && !bloqueios.length) { $("lista").innerHTML = '<p class="vazio">Agenda livre. Toque em “+ Novo agendamento”.</p>'; return; }
 
   const tudo = visiveis.map((i) => ({ t: "a", i, k: i.data + i.hora }))
@@ -345,16 +371,26 @@ function oferecerConfirmacao(i) {
 }
 
 /* ---------- navegação ---------- */
-$("ant").addEventListener("click", () => { dia = somaDias(dia, visao === "dia" ? -1 : -7); carregar(); });
-$("prox").addEventListener("click", () => { dia = somaDias(dia, visao === "dia" ? 1 : 7); carregar(); });
+const mudarMes = (n) => { const [a, m] = dia.split("-").map(Number); const d = new Date(a, m - 1 + n, 1); dia = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01"; };
+$("ant").addEventListener("click", () => { if (visao === "mes") mudarMes(-1); else dia = somaDias(dia, visao === "dia" ? -1 : -7); carregar(); });
+$("prox").addEventListener("click", () => { if (visao === "mes") mudarMes(1); else dia = somaDias(dia, visao === "dia" ? 1 : 7); carregar(); });
 $("hoje").addEventListener("click", () => { dia = hojeISO(); carregar(); });
 $("dia").addEventListener("change", () => { if ($("dia").value) { dia = $("dia").value; carregar(); } });
-$("vDia").addEventListener("click", () => { visao = "dia"; $("vDia").classList.add("ativo"); $("vSemana").classList.remove("ativo"); carregar(); });
-$("vSemana").addEventListener("click", () => { visao = "semana"; $("vSemana").classList.add("ativo"); $("vDia").classList.remove("ativo"); carregar(); });
+function verComo(v) {
+  visao = v;
+  [["dia", "vDia"], ["semana", "vSemana"], ["mes", "vMes"]].forEach(([k, id]) => $(id).classList.toggle("ativo", k === v));
+  document.body.classList.toggle("agenda-mes", v === "mes");
+  try { localStorage.setItem("agendaVisao", v); } catch (e) { /* sem armazenamento */ }
+  carregar();
+}
+$("vDia").addEventListener("click", () => verComo("dia"));
+$("vSemana").addEventListener("click", () => verComo("semana"));
+$("vMes").addEventListener("click", () => verComo("mes"));
 
 $("lista").addEventListener("click", (e) => {
   const z = e.target.closest("[data-zap]"); if (z) { const i = itens.find((x) => x.id === z.dataset.zap); if (i) abrirZap(i); return; }
   const r = e.target.closest("[data-rem]"); if (r) { const i = itens.find((x) => x.id === r.dataset.rem); if (i) abrirRemarcar(i); return; }
+  const n = e.target.closest(".cal-n"); if (n) { dia = n.dataset.dia; verComo("dia"); return; }
   const b = e.target.closest(".abre"); if (b) abrir(b.dataset.id);
 });
 $("lista").addEventListener("change", async (e) => {
@@ -790,4 +826,6 @@ if (URL_GOOGLE) {
   });
 }
 
-carregar();
+// lembra se a pessoa prefere ver por dia, semana ou mês
+let visaoSalva = ""; try { visaoSalva = localStorage.getItem("agendaVisao") || ""; } catch (e) { /* sem armazenamento */ }
+if (["semana", "mes"].includes(visaoSalva)) verComo(visaoSalva); else carregar();

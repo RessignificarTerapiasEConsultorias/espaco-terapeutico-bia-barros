@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="area.css?v=202612282141">
-<link rel="stylesheet" href="guia.css?v=202612282141">
+<link rel="stylesheet" href="area.css?v=202612291358">
+<link rel="stylesheet" href="guia.css?v=202612291358">
 </head>
 <body class="modulo-pg">
 <main class="conteudo">
@@ -33,6 +33,7 @@
     <div class="alterna" role="group" aria-label="Visualização">
       <button type="button" id="vDia" class="ativo">Dia</button>
       <button type="button" id="vSemana">Semana</button>
+      <button type="button" id="vMes">Mês</button>
     </div>
   </div>
   <h2 class="titulo-dia" id="tituloDia"></h2>
@@ -83,7 +84,7 @@
         </div>
       </div>
       <label><span id="rotProf">Profissional</span><input id="profissional" list="listaProf" maxlength="80"><datalist id="listaProf"></datalist></label>
-      <label class="so-atendimento">Como vai ser<select id="modalidade"><option>Presencial</option><option>Online</option></select></label>
+      <label>Como vai ser<select id="modalidade"><option>Presencial</option><option>Online</option></select></label>
       <label>Status<select id="status"></select></label>
       <label class="so-valores so-atendimento">Valor (R$)<input id="valor" inputmode="decimal" placeholder="0,00" maxlength="12"></label>
       <label class="so-atendimento">Pagamento<select id="forma"></select></label>
@@ -151,9 +152,9 @@
   </form>
 </dialog>
 
-<script src="../firebase-config.js?v=202612282141"></script>
-<script type="module" src="agenda.js?v=202612282141"></script>
-<script src="guia-roteiros.js?v=202612282141"></script>
-<script src="guia.js?v=202612282141"></script>
+<script src="../firebase-config.js?v=202612291358"></script>
+<script type="module" src="agenda.js?v=202612291358"></script>
+<script src="guia-roteiros.js?v=202612291358"></script>
+<script src="guia.js?v=202612291358"></script>
 </body>
 </html>
