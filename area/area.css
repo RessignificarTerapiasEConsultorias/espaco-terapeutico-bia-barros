@@ -463,3 +463,4 @@ body.casca #modulos{display:none}
   .cal-cab span{font-size:.66rem;padding:6px 2px}
 }
 html[data-tema="noite"] .cal-mes{background:var(--papel)}html[data-tema="noite"] .cal-cab span{background:#182014}html[data-tema="noite"] .cal-dia.fds{background:rgba(255,255,255,.03)}html[data-tema="noite"] .cal-it{color:#2B3024}html[data-tema="noite"] .cal-it.bloq{background:#2A3224;color:var(--suave)}
+.cal-it.aniv{border-left-color:var(--ouro);background:#FFF3DC;cursor:default}

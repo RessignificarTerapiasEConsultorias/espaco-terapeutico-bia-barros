@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612291358";
-import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612291358";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612291358";
+} from "./comum.js?v=202612291913";
+import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612291913";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612291913";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -117,7 +117,7 @@ function desenharHistorico(cli, ignorar) {
 /* ---------- clientes (para escolher no agendamento) ---------- */
 onSnapshot(query(collection(db, "clientes"), orderBy("numero", "desc")), (snap) => {
   clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  desenharAniversarios($("aniversarios"), clientes, 30);
+  desenharAniversariosAgenda();
   $("listaClientes").innerHTML = clientes.filter((c) => !c.excluido).sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR", { sensitivity: "base" })).map((c) => '<option value="' + esc(rotulo(c)) + '"' + (rotuloLongo(c) ? ' label="' + esc(rotulo(c) + " — " + rotuloLongo(c)) + '"' : "") + ">").join("");
   const pre = new URLSearchParams(location.search).get("cliente");
   if (pre && clientes.length) {
@@ -143,9 +143,16 @@ function periodo() {
   return [seg, somaDias(seg, 6)];
 }
 
+/* aniversários contados a partir do dia que está na tela (hoje, se o período mostrado inclui hoje) */
+function desenharAniversariosAgenda() {
+  const [ini, fim] = periodo(), h = hojeISO();
+  const ref = visao === "dia" ? dia : (h >= ini && h <= fim ? h : ini);
+  desenharAniversarios($("aniversarios"), clientes, 30, ref);
+}
 function carregar() {
   $("dia").value = dia;
   const [ini, fim] = periodo();
+  desenharAniversariosAgenda();
   $("tituloDia").textContent = visao === "mes" ? MESES_NOME[Number(dia.slice(5, 7)) - 1] + " de " + dia.slice(0, 4) : visao === "dia" ? dataBonita(dia) : "Semana de " + dataBonita(ini, false) + " a " + dataBonita(fim, false);
   if (pararAgenda) pararAgenda();
   const q = ini === fim
@@ -187,13 +194,18 @@ function desenharMes(lista) {
   const porDia = {};
   lista.forEach((i) => { (porDia[i.data] = porDia[i.data] || []).push({ t: "a", i, k: i.hora }); });
   bloqueios.forEach((b) => { (porDia[b.data] = porDia[b.data] || []).push({ t: "b", i: b, k: b.diaTodo ? "00:00" : b.hora }); });
+  // 🎂 aniversário de cliente no próprio dia do calendário
+  clientes.filter((c) => !c.excluido && c.status !== "Não seguiu" && /^\d{4}-\d{2}-\d{2}$/.test(c.nascimento || "")).forEach((c) => {
+    const d = ini.slice(0, 4) + "-" + c.nascimento.slice(5);
+    if (d >= ini && d <= fim) (porDia[d] = porDia[d] || []).push({ t: "n", i: c, k: "00:00" });
+  });
   let h = '<div class="cal-mes"><div class="cal-cab">' + ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((d) => "<span>" + d + "</span>").join("") + '</div><div class="cal-grade">';
   for (let k = 0; k < vazios; k++) h += '<div class="cal-dia vazio"></div>';
   for (let d = ini; d <= fim; d = somaDias(d, 1)) {
     const l = (porDia[d] || []).sort((a, b) => a.k.localeCompare(b.k));
     const fds = [0, 6].includes(deISO(d).getDay());
     h += '<div class="cal-dia' + (d === hoje ? " hoje" : "") + (fds ? " fds" : "") + '"><button type="button" class="cal-n" data-dia="' + d + '" title="Ver o dia">' + Number(d.slice(8)) + "</button>" +
-      l.map(({ t, i }) => t === "b"
+      l.map(({ t, i }) => t === "n" ? '<span class="cal-it aniv" title="Aniversário">🎂 ' + esc(primeiroNome(i.nome)) + "</span>" : t === "b"
         ? '<span class="cal-it bloq" title="Ocupado na Google Agenda da Bia">' + (i.diaTodo ? "dia todo" : esc(i.hora)) + " 🔒 " + esc((detalhes[i.id] || {}).titulo || "Ocupado") + "</span>"
         : '<button type="button" class="cal-it abre ' + (CORES[i.status] || "") + (fora(i) ? " fora" : "") + '" data-id="' + esc(i.id) + '" title="' + esc(i.hora + " · " + (i.clienteNome || "") + " · " + (i.servico || "") + " · " + i.status) + '">' +
           "<b>" + esc(i.hora) + "</b> " + (i.tipo === "compromisso" ? "📌 " : "") + (i.modalidade === "Online" ? "💻 " : "") + esc(i.clienteNome || "—") + "</button>").join("") +

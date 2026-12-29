@@ -56,18 +56,24 @@ export function aniversariantes(clientes, dias = 7, hoje = hojeISO()) {
 export const quando = (n) => n === 0 ? "é hoje! 🎉" : n === 1 ? "é amanhã" : "faltam " + n + " dias";
 
 /* caixa "🎂 Aniversários" (some quando não há ninguém no período) */
-export function desenharAniversarios(el, clientes, dias = 7) {
+/* ref = a data a partir da qual conta (padrão: hoje). Na Agenda, é o dia que a pessoa está vendo. */
+export function desenharAniversarios(el, clientes, dias = 7, ref = hojeISO()) {
   if (!el) return;
-  const l = aniversariantes(clientes, dias);
+  const ehHoje = ref === hojeISO();
+  const l = aniversariantes(clientes, dias, ref);
   el.hidden = !l.length;
   if (!l.length) { el.innerHTML = ""; return; }
   const hoje = l.filter((x) => x.n === 0).length;
-  el.innerHTML = '<p class="aniv-titulo">🎂 Aniversários ' + (hoje ? "· <b>" + hoje + " hoje</b>" : "· contagem regressiva dos próximos " + dias + " dias") + "</p>" +
+  const dm = ref.slice(8, 10) + "/" + ref.slice(5, 7);
+  // contando de outro dia (Agenda em outra data): "3 dias depois de 04/01", não "faltam"
+  const quandoRef = (n) => ehHoje ? quando(n) : n === 0 ? "no dia " + dm : n === 1 ? "1 dia depois de " + dm : n + " dias depois de " + dm;
+  el.innerHTML = '<p class="aniv-titulo">🎂 Aniversários ' + (ehHoje ? (hoje ? "· <b>" + hoje + " hoje</b>" : "· contagem regressiva dos próximos " + dias + " dias")
+      : "· a partir de " + dm + " (o dia que você está vendo) · " + (hoje ? "<b>" + hoje + " no dia</b>" : "próximos " + dias + " dias")) + "</p>" +
     l.map(({ c, n }) => {
-      const wa = n === 0 && c.whatsapp ? mensagemParabens(c) : "";
-      const idade = idadeQueFaz(c.nascimento);
-      return '<div class="aniv-item' + (n === 0 ? " hoje" : "") + '"><span class="aniv-cont' + (n <= 7 ? " perto" : "") + '">' + (n === 0 ? "🎂<small>hoje</small>" : n + "<small>" + (n === 1 ? "dia" : "dias") + "</small>") + "</span><span><b>" + esc(c.nome) + "</b> <small>" +
-        esc([numeroCliente(c.numero), idade ? "faz " + idade + " anos" : "", c.nascimento.slice(8, 10) + "/" + c.nascimento.slice(5, 7), quando(n)].filter(Boolean).join(" · ")) +
+      const wa = n === 0 && ehHoje && c.whatsapp ? mensagemParabens(c) : "";
+      const idade = idadeQueFaz(c.nascimento, ref);
+      return '<div class="aniv-item' + (n === 0 ? " hoje" : "") + '"><span class="aniv-cont' + (n <= 7 ? " perto" : "") + '">' + (n === 0 ? "🎂<small>" + (ehHoje ? "hoje" : "no dia") + "</small>" : n + "<small>" + (n === 1 ? "dia" : "dias") + "</small>") + "</span><span><b>" + esc(c.nome) + "</b> <small>" +
+        esc([numeroCliente(c.numero), idade ? "faz " + idade + " anos" : "", c.nascimento.slice(8, 10) + "/" + c.nascimento.slice(5, 7), quandoRef(n)].filter(Boolean).join(" · ")) +
         "</small></span>" + (wa ? '<a class="btn peq zap" target="_blank" rel="noopener" href="' + esc(wa) + '">Parabéns no WhatsApp</a>' : "") + "</div>";
     }).join("");
 }
