@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612291913";
-import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612291913";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612291913";
+} from "./comum.js?v=202612291932";
+import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612291932";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612291932";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -678,12 +678,16 @@ async function repetirHorario(base, passo, vezes) {
   const serieId = base.serieId || base.id;
   const campos = ["hora", "duracao", "servico", "profissional", "modalidade", "obs", "tipo", "local", "clienteId", "clienteNome", "clienteNumero", "clienteWhatsapp", "pacoteId"];
   const criados = [], pulados = [];
+  let jaTinha = 0;
+  // é o mesmo horário que já existe (mesma série, ou mesmo cliente / mesmo compromisso na mesma hora)?
+  const mesmo = (x, n) => !fora(x) && x.data === n.data && x.hora === n.hora &&
+    ((x.serieId && x.serieId === serieId) || x.id === base.id || (n.clienteId ? x.clienteId === n.clienteId : x.tipo === "compromisso" && (x.clienteNome || "") === (n.clienteNome || "")));
   for (let k = 0; k < datas.length; k++) {
     const novo = { data: datas[k], status: "Agendado", forma: "", pago: false, serieId };
     campos.forEach((c) => { if (base[c] !== undefined && base[c] !== null) novo[c] = base[c]; });
     if (base.pacoteId && base.pacoteSessao) { novo.pacoteSessao = base.pacoteSessao + k + 1; novo.pacoteTexto = String(base.pacoteTexto || "").replace(/sessão \d+/, "sessão " + novo.pacoteSessao); }
-    if (ag.some((x) => !fora(x) && x.data === novo.data && x.clienteId && x.clienteId === novo.clienteId && x.hora === novo.hora)) continue;   // já existe
-    const problema = choqueCom(novo, ag, null);
+    if (ag.some((x) => mesmo(x, novo))) { jaTinha++; continue; }   // já existe: não cria de novo
+    const problema = choqueCom(novo, ag.filter((x) => !(x.serieId && x.serieId === serieId)), null);
     if (problema) { pulados.push(dataBonita(novo.data, false).slice(0, 5) + " (" + problema.split(" (")[0].replace(/\.$/, "") + ")"); continue; }
     const ref = await addDoc(collection(db, "agenda"), { ...novo, ...semEmail(novo), criadoEm: serverTimestamp(), criadoPor: user.uid, criadoPorEmail: user.email });
     if (veValores && lerValor($("valor").value)) setDoc(doc(db, "valoresAgenda", ref.id), { valor: lerValor($("valor").value), data: novo.data, atualizadoEm: serverTimestamp() }).catch(() => {});
@@ -692,7 +696,8 @@ async function repetirHorario(base, passo, vezes) {
   }
   if (!base.serieId) updateDoc(doc(db, "agenda", base.id), { serieId }).catch(() => {});
   if (base.clienteId) delete hist[base.clienteId];
-  aviso("Horário fixo: " + criados.length + " horário(s) criado(s)" + (criados.length ? " até " + dataBonita(criados[criados.length - 1], false) : "") +
+  aviso("Horário fixo: " + (criados.length ? criados.length + " horário(s) criado(s) até " + dataBonita(criados[criados.length - 1], false) : "nenhum horário novo") +
+    (jaTinha ? " · " + jaTinha + " já estava(m) na agenda" : "") +
     (pulados.length ? ". Não criei em " + pulados.join("; ") + ": marque esses à mão." : "."), !!pulados.length);
 }
 

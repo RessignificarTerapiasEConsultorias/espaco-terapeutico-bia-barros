@@ -2,8 +2,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { verificarSessao, encerrar, vigiarSessao, sairDeTodos } from "./sessao.js?v=202612291913";
-import { montarCasca, NOMES } from "./casca.js?v=202612291913";
+import { verificarSessao, encerrar, vigiarSessao, sairDeTodos } from "./sessao.js?v=202612291932";
+import { montarCasca, NOMES } from "./casca.js?v=202612291932";
 
 export const app = initializeApp(window.FIREBASE_CONFIG);
 export const auth = getAuth(app);
@@ -92,8 +92,15 @@ export function aviso(texto, erro = false) {
   if (!el) { el = document.createElement("div"); el.id = "avisoFlutuante"; el.setAttribute("role", "status"); document.body.appendChild(el); }
   el.textContent = texto;
   el.className = "aviso-flutuante mostrar" + (erro ? " erro" : "");
-  clearTimeout(el._t);
-  el._t = setTimeout(() => { el.className = "aviso-flutuante"; }, 3200);
+  el.title = "Toque para fechar";
+  // fica na tela o tempo de ler (mensagem longa fica mais), para enquanto o mouse está em cima e fecha ao tocar
+  const tempo = Math.min(20000, Math.max(4000, texto.length * 80));
+  const fechar = () => { el.className = "aviso-flutuante"; };
+  const contar = () => { clearTimeout(el._t); el._t = setTimeout(fechar, tempo); };
+  el.onclick = () => { clearTimeout(el._t); fechar(); };
+  el.onmouseenter = () => clearTimeout(el._t);
+  el.onmouseleave = contar;
+  contar();
 }
 export function erroBanco(e) {
   console.error(e && e.code);

@@ -1,11 +1,11 @@
 /* Cadastro de clientes com número sequencial. Sem dados clínicos (esses ficam na ficha, só da Bia). */
-import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612291913";
-import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612291913";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612291913";
+import { db, $, esc, exigirAcesso, mascaraTel, soDigitos, lerValor, moeda, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes, dataBonita, hojeISO } from "./comum.js?v=202612291932";
+import { SERVICOS, ORIGENS, STATUS_CLIENTE } from "./listas.js?v=202612291932";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612291932";
 import {
   collection, doc, onSnapshot, query, orderBy, runTransaction, updateDoc, setDoc, serverTimestamp, getDocs, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { encerrarPlano } from "./entradas.js?v=202612291913";
+import { encerrarPlano } from "./entradas.js?v=202612291932";
 
 const { user, papel } = await exigirAcesso(["admin", "consultor", "recepcao", "consulta"], "Clientes");
 // "consulta" (Daniel): só vê o cadastro. Sem valores, sem cadastrar, sem mudar nada (as regras do banco também bloqueiam).
