@@ -4,7 +4,7 @@
      s_{agendaId}     sessao  registro de uma sessão da Agenda (nota de chegada e de saída, anotações, resumo, sala)
      a_{código}       acao    o que foi combinado, com prazo e data em que foi feito
    Nada clínico vai para a Agenda nem para o cadastro, que a equipe lê. Só o status do horário vira "Realizado". */
-import { auth, db, hojeISO } from "./comum.js?v=202612291932";
+import { auth, db, hojeISO } from "./comum.js?v=202612292043";
 import {
   collection, doc, onSnapshot, query, where, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
