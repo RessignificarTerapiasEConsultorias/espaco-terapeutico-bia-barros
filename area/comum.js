@@ -2,8 +2,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { verificarSessao, encerrar, vigiarSessao, sairDeTodos } from "./sessao.js?v=202612292043";
-import { montarCasca, NOMES } from "./casca.js?v=202612292043";
+import { verificarSessao, encerrar, vigiarSessao, sairDeTodos } from "./sessao.js?v=202612302036";
+import { montarCasca, NOMES } from "./casca.js?v=202612302036";
 
 export const app = initializeApp(window.FIREBASE_CONFIG);
 export const auth = getAuth(app);
@@ -106,6 +106,7 @@ export function erroBanco(e) {
   console.error(e && e.code);
   if (e && e.code === "permission-denied") return "Você não tem permissão para isso.";
   if (e && e.code === "unavailable") return "Sem conexão. Confira a internet e tente de novo.";
+  if (e && e.code === "resource-exhausted") return "O banco do site chegou ao limite gratuito de hoje. Volta sozinho de madrugada (por volta das 5h).";
   return "Não foi possível salvar. Tente de novo.";
 }
 

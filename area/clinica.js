@@ -1,9 +1,9 @@
 /* Clínica Automatizada (só a Bia): início, ficha do cliente e tela da sessão.
    Endereços: #/ (início) · #/c/{cliente}/{aba} (ficha) · #/s/{cliente}/{horário da Agenda} (sessão).
    Os clientes e os horários são os mesmos do sistema; aqui entram a anamnese, os registros, as ações e a evolução. */
-import { auth, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco } from "./comum.js?v=202612292043";
-import { SERVICOS } from "./listas.js?v=202612292043";
-import * as D from "./clinica-dados.js?v=202612292043";
+import { auth, $, esc, exigirAcesso, hojeISO, somaDias, dataBonita, linkWhats, numeroCliente, primeiroNome, aviso, erroBanco } from "./comum.js?v=202612302036";
+import { SERVICOS } from "./listas.js?v=202612302036";
+import * as D from "./clinica-dados.js?v=202612302036";
 
 const { user } = await exigirAcesso(["admin"], "Clínica Automatizada");
 const tela = $("tela"), Dg = window.Diagonal;

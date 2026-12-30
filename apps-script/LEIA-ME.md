@@ -26,7 +26,7 @@ um evento de dia inteiro que se repete todo ano: **🎂 Aniversário: Nome do cl
 
 ## Google Agenda → site
 Os compromissos que já estão na Google Agenda da Bia (convites, reuniões, Meet, palestras, compromissos pessoais)
-aparecem na Agenda do site, de ontem até 60 dias à frente, atualizados a cada 5 minutos:
+aparecem na Agenda do site, de ontem até 60 dias à frente, atualizados a cada 15 minutos:
 - a **equipe** vê só **"🔒 Ocupado · Bia (Google Agenda)"** no horário, sem título;
 - a **Bia** vê o título, o local e o botão **Entrar no Meet**.
 Ao marcar um atendimento com a Bia em cima de um desses horários, o site avisa antes de salvar.
@@ -40,7 +40,7 @@ Cada e-mail é mandado uma vez só para cada situação.
 
 Para não deixar nada para trás:
 1. **Na hora:** o site avisa o Apps Script logo depois de salvar.
-2. **A cada 5 minutos:** o Apps Script confere a agenda sozinho e faz o que ficou pendente, e manda os lembretes.
+2. **A cada 15 minutos:** o Apps Script confere a agenda sozinho e faz o que ficou pendente, e manda os lembretes.
 3. **Botão "Sincronizar com Google"** (Agenda do site): sincroniza tudo de 30 dias atrás em diante,
    inclusive o que foi lançado antes da configuração.
 

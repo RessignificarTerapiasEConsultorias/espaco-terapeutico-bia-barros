@@ -1,6 +1,6 @@
 /* Guia do sistema: todas as trilhas e roteiros da orientação guiada, com ✓ no que a pessoa já fez (neste aparelho).
    Tocar num roteiro leva para a tela dele já com o guia ligado (pagina.html?guia=ID). */
-import { $, esc, exigirAcesso } from "./comum.js?v=202612292043";
+import { $, esc, exigirAcesso } from "./comum.js?v=202612302036";
 
 const { papel } = await exigirAcesso(["admin", "consultor", "recepcao", "financeiro", "pendente", "consulta"], "Guia do sistema");
 const TRILHAS = [

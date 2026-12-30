@@ -2,9 +2,9 @@
 import {
   db, auth, $, esc, exigirAcesso, hojeISO, somaDias, deISO, dataBonita, diaSemana, moeda, lerValor,
   linkWhats, numeroCliente, primeiroNome, aviso, erroBanco, opcoes
-} from "./comum.js?v=202612292043";
-import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612292043";
-import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612292043";
+} from "./comum.js?v=202612302036";
+import { SERVICOS, STATUS_AGENDA, STATUS_FORA, FORMAS_PAGAMENTO, PROFISSIONAIS, HORARIO_BIA, SERVICOS_PRODUTO, MODALIDADES } from "./listas.js?v=202612302036";
+import { desenharAniversarios, diasAte } from "./aniversarios.js?v=202612302036";
 import {
   collection, doc, onSnapshot, query, where, orderBy, addDoc, updateDoc, setDoc, getDocs, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -835,7 +835,7 @@ if (URL_GOOGLE) {
     const b = $("sincGoogle"); b.disabled = true; b.textContent = "Sincronizando…";
     try {
       const r = await chamarGoogle({ acao: "tudo" });
-      if (!r || !r.ok) aviso("Não deu para sincronizar: " + ((r && r.erro) || "sem resposta"), true);
+      if (!r || !r.ok) aviso(/429|quota|RESOURCE_EXHAUSTED|limite gratuito/i.test((r && r.erro) || "") ? "O banco do site chegou ao limite gratuito de leituras de hoje. A sincronização volta sozinha de madrugada (por volta das 5h)." : "Não deu para sincronizar: " + ((r && r.erro) || "sem resposta"), true);
       else aviso("Google Agenda em dia: " + r.criados + " criado(s), " + r.atualizados + " atualizado(s), " + r.removidos + " removido(s)" +
         (r.importados ? " · da agenda da Bia: " + (r.importados.novos + r.importados.atualizados) + " trazido(s)" : "") + (r.erros ? ", " + r.erros + " com erro" : "") + ".", !!r.erros);
     } catch (e) { aviso("Sem conexão com a Google Agenda. Tente de novo.", true); }

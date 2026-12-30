@@ -13,7 +13,7 @@
  *
  * Três caminhos chamam a mesma sincronização:
  *  1. o site, logo depois que alguém salva um agendamento (doPost, acao "item");
- *  2. o gatilho de 5 em 5 minutos (sincronizarPendentes), que pega o que tiver ficado para trás e manda os lembretes;
+ *  2. o gatilho de 15 em 15 minutos (sincronizarPendentes), que pega o que tiver ficado para trás e manda os lembretes;
  *  3. o botão "Sincronizar com Google" do site (doPost, acao "tudo").
  *
  * Instalação: veja apps-script/LEIA-ME.md.
@@ -25,6 +25,8 @@ var CONFIG = {
   API_KEY: 'AIzaSyCy-HyTiTxlN36M_3FJVM62u3KCDm2O9tc',      // chave pública do site (a mesma do firebase-config.js)
   PAPEIS_PERMITIDOS: ['admin', 'consultor', 'recepcao'],      // quem pode acionar pelo site
   DIAS_PARA_TRAS: 30,                                         // o botão "sincronizar tudo" olha 30 dias para trás
+  DIAS_A_FRENTE: 21,                                          // o ciclo automático só relê de ontem até 3 semanas à frente (economiza leituras do banco)
+  MINUTOS_CICLO: 15,                                          // de quanto em quanto tempo o ciclo automático roda (5, 10, 15 ou 30)
   FUSO: 'America/Sao_Paulo',
 
   // E-mails aos clientes (só para quem tem e-mail no cadastro)
@@ -57,7 +59,7 @@ function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'sincronizarPendentes') ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger('sincronizarPendentes').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('sincronizarPendentes').timeBased().everyMinutes(CONFIG.MINUTOS_CICLO).create();
   var r = sincronizar_({ tudo: true, semEmail: true }); // a primeira carga não manda e-mail para agendamentos antigos
   if (CONFIG.IMPORTAR_GOOGLE) r.importados = importarGoogle_();
   if (CONFIG.ANIVERSARIOS) { try { r.aniversarios = aniversarios_(true); } catch (e) { r.aniversarios = 'continua sozinho: ' + e; } }
@@ -73,7 +75,7 @@ function testarEmail() {
   Logger.log('Enviei 2 e-mails de exemplo para ' + Session.getEffectiveUser().getEmail());
 }
 
-/* ---------------- Gatilho de 5 em 5 minutos ---------------- */
+/* ---------------- Gatilho automático (de 15 em 15 minutos: CONFIG.MINUTOS_CICLO) ---------------- */
 function sincronizarPendentes() {
   sincronizar_({ tudo: false });
   if (CONFIG.IMPORTAR_GOOGLE) importarGoogle_();
@@ -118,7 +120,10 @@ function sincronizar_(opcoes) {
       itens = opcoes.ids.map(lerDoc_).filter(function (x) { return x; });
     } else {
       var desde = Utilities.formatDate(new Date(Date.now() - (opcoes.tudo ? CONFIG.DIAS_PARA_TRAS : 1) * 864e5), CONFIG.FUSO, 'yyyy-MM-dd');
-      itens = consultarDesde_(desde);
+      // O plano gratuito do banco tem limite de leituras por dia. O ciclo automático relê só uma janela curta
+      // (o que é salvo no site já vai na hora, item por item); o botão "Sincronizar com Google" relê tudo.
+      itens = opcoes.tudo ? consultarDesde_(desde)
+        : consultarEntre_(desde, Utilities.formatDate(new Date(Date.now() + CONFIG.DIAS_A_FRENTE * 864e5), CONFIG.FUSO, 'yyyy-MM-dd'));
     }
 
     var r = { ok: true, criados: 0, atualizados: 0, removidos: 0, sem_mudanca: 0, emails: 0, erros: 0 };
@@ -246,7 +251,7 @@ function lembretes_() {
   var agora = new Date();
   if (Number(Utilities.formatDate(agora, CONFIG.FUSO, 'H')) < CONFIG.LEMBRETE_A_PARTIR_DAS) return;
   var amanha = Utilities.formatDate(new Date(agora.getTime() + 864e5), CONFIG.FUSO, 'yyyy-MM-dd');
-  consultarDesde_(amanha).forEach(function (it) {
+  consultarEntre_(amanha, amanha).forEach(function (it) {   // só o dia de amanhã (antes lia tudo dali para a frente)
     if (it.data !== amanha || ['Agendado', 'Confirmado'].indexOf(it.status) < 0 || it.eLembrete === it.data + ' ' + it.hora) return;
     try {
       var c = it.clienteId ? lerDoc_(it.clienteId, 'clientes') : null;
@@ -413,6 +418,7 @@ function respostaOk_(r) {
   var c = r.getResponseCode();
   if (c === 401) { CacheService.getScriptCache().remove('tokenRobo'); throw new Error('Login do robô expirou; tente de novo.'); }
   if (c === 403) throw new Error('O robô da agenda não tem permissão no banco. Confira se as regras do site estão publicadas e se o e-mail do robô está certo.');
+  if (c === 429) throw new Error('O banco do site chegou ao limite gratuito de leituras de hoje. Volta sozinho de madrugada (por volta das 5h).');
   if (c !== 200) throw new Error('Firestore ' + c + ': ' + r.getContentText().slice(0, 200));
 }
 
@@ -427,6 +433,21 @@ function consultarDesde_(dataIso) {
   var corpo = { structuredQuery: {
     from: [{ collectionId: 'agenda' }],
     where: { fieldFilter: { field: { fieldPath: 'data' }, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: dataIso } } }
+  } };
+  var r = UrlFetchApp.fetch(BASE + ':runQuery', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), headers: cabecalho_(), muteHttpExceptions: true });
+  respostaOk_(r);
+  return JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { return converter_(x.document); });
+}
+
+/* agendamentos entre duas datas (inclusive) */
+function consultarEntre_(de, ate) {
+  var campo = { fieldPath: 'data' };
+  var corpo = { structuredQuery: {
+    from: [{ collectionId: 'agenda' }],
+    where: { compositeFilter: { op: 'AND', filters: [
+      { fieldFilter: { field: campo, op: 'GREATER_THAN_OR_EQUAL', value: { stringValue: de } } },
+      { fieldFilter: { field: campo, op: 'LESS_THAN_OR_EQUAL', value: { stringValue: ate } } }
+    ] } }
   } };
   var r = UrlFetchApp.fetch(BASE + ':runQuery', { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), headers: cabecalho_(), muteHttpExceptions: true });
   respostaOk_(r);
